@@ -71,6 +71,7 @@ function entryOf(id: string, entry: Partial<TaskEntryView> = {}): TaskEntryView 
     personIsAuthor: false,
     otherTask: null,
     linkKind: null,
+    time: null,
     ...entry,
   };
 }
@@ -89,6 +90,8 @@ function taskOf(entries: TaskEntryView[], total = entries.length): TaskView {
     status: 'in_progress',
     priority: 'normal',
     dueOn: null,
+    estimateMinutes: null,
+    time: { entries: [], totalMinutes: 0, mayLog: false, mayLogForOthers: false },
     description: { text: '', format: 'markdown', editedAt: null },
     createdBy: SAM,
     assignees: [],

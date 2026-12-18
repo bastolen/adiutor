@@ -4,7 +4,8 @@
  * and editing their texts (with the people they mention and their files),
  * who may upload a file for one, read it and remove it, assigning them
  * and subscribing to them, breaking them down into subtasks, keeping
- * their checklists and linking them to each other and to requests (whose
+ * their checklists, logging the time worked on them (decision 0093) and
+ * linking them to each other and to requests (whose
  * side the module that links them checks), reading one and listing a project's, listing the
  * reader's own across projects (My tasks), taking people off tasks
  * once they lost their place there, reading what an email about a task
@@ -55,6 +56,7 @@ export {
   MAX_EARLIER_TASK_CHUNKS,
   TASK_HISTORY_CHUNK,
   type TaskChecklistItemView,
+  type TaskEntryTimeView,
   type TaskEntryView,
   type TaskLinkedView,
   type TaskMentionedPerson,
@@ -62,6 +64,8 @@ export {
   type TaskSubtaskView,
   type TaskTextVersion,
   type TaskTextView,
+  type TaskTimeEntryView,
+  type TaskTimeView,
   type TaskView,
 } from './detail';
 export { editTaskComment, editTaskDescription, type TaskEditResult } from './edits';
@@ -116,6 +120,15 @@ export {
   changeTaskStatus,
   type TaskChangeResult,
   type TaskDetails,
+  type TaskEstimateInput,
   updateTaskDetails,
 } from './status';
+export {
+  type ChangeTaskTimeInput,
+  changeTaskTime,
+  type LogTaskTimeInput,
+  logTaskTime,
+  type RemoveTaskTimeInput,
+  removeTaskTime,
+} from './time';
 export { default as tidyTaskPeople, type TaskPeopleScope } from './tidy-people';

@@ -34,6 +34,8 @@ function taskOf(task: Partial<TaskView> = {}): TaskView {
     status: 'in_progress',
     priority: 'high',
     dueOn: null,
+    estimateMinutes: null,
+    time: { entries: [], totalMinutes: 0, mayLog: false, mayLogForOthers: false },
     description: { text: '', format: 'markdown', editedAt: null },
     createdBy: { userId: null, name: 'Sam Support', staff: true, isViewer: false, picture: null },
     assignees: [],

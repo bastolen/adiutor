@@ -62,6 +62,7 @@ import {
   task,
   taskChecklistItem,
   taskEntry,
+  taskTime,
   user,
   webhookDelivery,
 } from '@/db/schema';
@@ -340,6 +341,7 @@ import {
   addChecklistItem,
   addSubtask,
   changeTaskAssignees,
+  changeTaskTime,
   changeTaskStatus,
   changeTaskSubscribers,
   commentOnTask,
@@ -358,10 +360,12 @@ import {
   listTaskMentionable,
   listTasks,
   listTaskSubscribable,
+  logTaskTime,
   moveChecklistItem,
   removeChecklistItem,
   removeSubtask,
   removeTaskAttachment,
+  removeTaskTime,
   subscribeToTask,
   taskForNewSubtask,
   tickChecklistItem,
@@ -531,7 +535,9 @@ interface World {
    * Each has two tasks, numbers 1 and 2, the first with a checklist item (`items`), and the
    * acting user commented on project A's first (`ownComment`). Their files (decision 0089): one
    * on each first task's description, one more on project A's to remove, and one on the acting
-   * user's comment.
+   * user's comment. Each first task has time logged (decision 0093): an entry of the acting
+   * user's and one of the outsider's (`times`); `workerKey` names company A's Admin in project A,
+   * someone who works on it, to log time for.
    */
   projects: {
     own: string;
@@ -539,6 +545,8 @@ interface World {
     ownComment: string;
     items: { own: string; other: string };
     files: { own: string; other: string; removable: string; onOwnComment: string };
+    times: Record<'own' | 'other', { mine: string; others: string }>;
+    workerKey: string;
   };
 }
 
@@ -2171,6 +2179,61 @@ function listOperations(): Operation[] {
           }),
       ],
     ]) satisfies [string, (w: World) => Promise<unknown>][]),
+    // Time on tasks (decision 0093): logging, then each change to the acting user's entry and the
+    // outsider's on the first task, removing them last. A change keeps the values, so the entry
+    // stays at its first version for the removal.
+    ...((['own', 'other'] as const).flatMap((which) => {
+      const worked = { day: '2026-12-10', hours: '1', minutes: '30', description: 'Picked photos' };
+      /**
+       * Corrects an entry of time on the first task, keeping its values.
+       *
+       * @param w - The world.
+       * @param time - The entry.
+       * @returns What the change did.
+       */
+      const changeOf = (w: World, time: string) =>
+        changeTaskTime(ctx, w.actor, {
+          task: `${w.projects[which]}-1`,
+          time,
+          version: 1,
+          ...worked,
+        });
+      /**
+       * Removes an entry of time from the first task, at its first version.
+       *
+       * @param w - The world.
+       * @param time - The entry.
+       * @returns What the removal did.
+       */
+      const removalOf = (w: World, time: string) =>
+        removeTaskTime(ctx, w.actor, { task: `${w.projects[which]}-1`, time, version: 1 });
+      return [
+        [
+          `log task time (${which})`,
+          (w: World) =>
+            logTaskTime(ctx, w.actor, { task: `${w.projects[which]}-1`, worker: '', ...worked }),
+        ],
+        [
+          `log task time for someone else (${which})`,
+          (w: World) =>
+            logTaskTime(ctx, w.actor, {
+              task: `${w.projects[which]}-1`,
+              worker: w.projects.workerKey,
+              ...worked,
+            }),
+        ],
+        [`change task time (${which})`, (w: World) => changeOf(w, w.projects.times[which].mine)],
+        [
+          `change someone else's task time (${which})`,
+          (w: World) => changeOf(w, w.projects.times[which].others),
+        ],
+        [`remove task time (${which})`, (w: World) => removalOf(w, w.projects.times[which].mine)],
+        [
+          `remove someone else's task time (${which})`,
+          (w: World) => removalOf(w, w.projects.times[which].others),
+        ],
+      ];
+    }) satisfies [string, (w: World) => Promise<unknown>][]),
     [
       'remove a file from a task (own)',
       (w) =>
@@ -2968,6 +3031,20 @@ const EXPECTED: Record<string, string> = {
   'move checklist item (other)': 'NNNNNFF',
   'remove checklist item (own)': 'FAAAFAA',
   'remove checklist item (other)': 'NNNNNFF',
+  // Whoever works on a project logs time on its tasks and corrects their own; the lead and the
+  // staff Admins and Managers in it also log for others and correct anyone's (decision 0093).
+  'log task time (own)': 'FAAAFAA',
+  'log task time (other)': 'NNNNNFF',
+  'log task time for someone else (own)': 'FFFFFAA',
+  'log task time for someone else (other)': 'NNNNNFF',
+  'change task time (own)': 'FAAAFAA',
+  'change task time (other)': 'NNNNNFF',
+  "change someone else's task time (own)": 'FFFFFAA',
+  "change someone else's task time (other)": 'NNNNNFF',
+  'remove task time (own)': 'FAAAFAA',
+  'remove task time (other)': 'NNNNNFF',
+  "remove someone else's task time (own)": 'FFFFFAA',
+  "remove someone else's task time (other)": 'NNNNNFF',
   'archive project (own)': 'FFFFFAA',
   'restore project (own)': 'FFFFFAA',
   'view projects setting': 'FFFFFFA',
@@ -3108,12 +3185,16 @@ async function storeApiToken(userId: string): Promise<string> {
  * the staff, and `MATRIXB`, which only company B has access to.
  *
  * @param actor - The acting user.
+ * @param outsider - The other person, whose time is logged on both projects' first tasks.
+ * @param ownAdmin - Company A's Admin, who works on project A, for time logged for them.
  * @param ownId - Company A.
  * @param otherId - Company B.
  * @returns The projects' keys.
  */
 async function storeMatrixProjects(
   actor: Actor,
+  outsider: string,
+  ownAdmin: Actor,
   ownId: string,
   otherId: string,
 ): Promise<World['projects']> {
@@ -3176,10 +3257,45 @@ async function storeMatrixProjects(
       taskEntryId: comment.id,
     }),
   };
+  /**
+   * Stores an hour and a half that someone worked on a task.
+   *
+   * @param taskId - The task.
+   * @param userId - Who worked it.
+   * @returns The entry's ID.
+   */
+  const timeOf = async (taskId: string, userId: string) =>
+    firstRow(
+      await db
+        .insert(taskTime)
+        .values({
+          taskId,
+          userId,
+          workedOn: '2026-12-10',
+          minutes: 90,
+          description: 'Picked photos',
+        })
+        .returning({ id: taskTime.id }),
+      'an entry of time',
+    ).id;
+  const times = {
+    own: { mine: await timeOf(ownTask.id, actor.id), others: await timeOf(ownTask.id, outsider) },
+    other: {
+      mine: await timeOf(otherTask.id, actor.id),
+      others: await timeOf(otherTask.id, outsider),
+    },
+  };
+  // The key the page offers for company A's Admin, as their own list of who works on it says.
+  const workerKey = defined(
+    (await listAssignable(ctx, ownAdmin, `${ownProject.key}-1`)).find(({ isViewer }) => isViewer),
+    'company A’s Admin in project A',
+  ).key;
   return {
     own: ownProject.key,
     other: otherProject.key,
     ownComment: comment.id,
+    times,
+    workerKey,
     items: {
       own: defined(items[0], 'project A’s item').id,
       other: defined(items[1], 'project B’s item').id,
@@ -3420,7 +3536,7 @@ async function createWorld(role: MatrixRole): Promise<World> {
       others: await storeApiToken(outsider),
     },
     oauth: await storeOAuth(actor.id, outsider),
-    projects: await storeMatrixProjects(actor, own.id, other.id),
+    projects: await storeMatrixProjects(actor, outsider, ownAdmin, own.id, other.id),
     raiseFor: {
       own: await raiseForKey(own.id, ownAdmin),
       other: await raiseForKey(other.id, otherAdmin),

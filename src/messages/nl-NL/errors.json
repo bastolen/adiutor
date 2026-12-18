@@ -344,6 +344,12 @@
         "gone": "Dat item staat niet meer op de checklist.",
         "changed": "Iemand heeft dit item intussen gewijzigd. Sluit dit venster om het te zien en bewerk het dan opnieuw.",
         "full": "Een checklist heeft maximaal {maximum, number} items. Haal er eerst een weg."
+      },
+      "estimate": "Vul een schatting van maximaal 999 uur in, in hele uren en minuten van 0 tot 59, of laat beide leeg.",
+      "time": {
+        "notWorker": "Tijd kan alleen worden geregistreerd voor actieve mensen die aan dit project werken. Controleer wie je hebt gekozen en probeer het opnieuw.",
+        "changed": "Iemand heeft deze tijd intussen gewijzigd of verwijderd. Sluit dit venster om het te zien en probeer het dan opnieuw.",
+        "full": "Een taak heeft maximaal {maximum, number} tijdregels. Haal er eerst een weg."
       }
     }
   }

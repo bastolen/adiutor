@@ -1,7 +1,7 @@
 /**
  * @file Changing a task's status and its details (decision 0088): whoever
  * works on the project (`project:work`) moves a task to any status, and
- * changes its title, priority and due date. Each change leaves an entry in
+ * changes its title, priority, due date and estimate. Each change leaves an entry in
  * the task's history and moves its last activity. A change is made from
  * what the page showed (`from`, `was`): when someone changed the task
  * meanwhile, it's refused (`errors.tasks.changed`), so nobody overwrites a
@@ -12,7 +12,8 @@ import { eq } from 'drizzle-orm';
 
 import type { DatabaseTransaction } from '@/db';
 import { task, taskEntry } from '@/db/schema';
-import type { TaskChangeKind } from '@/lib/tasks';
+import { minutesFromFields } from '@/lib/calendar';
+import { isTaskEstimate, TASK_ESTIMATE_MAX_HOURS, type TaskChangeKind } from '@/lib/tasks';
 import {
   taskDueSchema,
   taskPrioritySchema,
@@ -133,15 +134,73 @@ export interface TaskDetails {
   due: string;
 }
 
+/** A task's estimate as the Edit details dialog sends it, beside its other details. */
+export interface TaskEstimateInput {
+  /** The whole hours, as typed; empty with the minutes for no estimate. */
+  hours: string;
+  /** The minutes, as typed. */
+  minutes: string;
+  /** The estimate the dialog started from, in minutes; `''` for none. */
+  was: string;
+}
+
 /**
- * Changes a task's title, priority and due date. Each one that changed
- * leaves its own entry in the history.
+ * Reads an estimate from its two fields: both empty for none, else from a
+ * minute to `TASK_ESTIMATE_MAX_HOURS` hours.
+ *
+ * @param input - The fields, as typed.
+ * @returns The estimate in minutes, or `null` for none.
+ * @throws {ServiceError} `invalid` with `errors.tasks.estimate` for anything else.
+ */
+function typedEstimate(input: TaskEstimateInput): number | null {
+  const typed = minutesFromFields(input.hours, input.minutes, TASK_ESTIMATE_MAX_HOURS);
+  if (typed === undefined || (typed !== null && !isTaskEstimate(typed))) {
+    throw new ServiceError('invalid', 'errors.tasks.estimate');
+  }
+  return typed;
+}
+
+/**
+ * Reads the estimate the dialog started from: its minutes, or `''` for none.
+ * Anything else was never shown, so the task changed meanwhile.
+ *
+ * @param was - The estimate, as sent.
+ * @returns The estimate in minutes, or `null` for none.
+ * @throws {ServiceError} `conflict` when it can't be one.
+ */
+function shownEstimate(was: string): number | null {
+  const text = was.trim();
+  if (text === '') {
+    return null;
+  }
+  const minutes = /^\d{1,6}$/.test(text) ? Number(text) : Number.NaN;
+  if (!isTaskEstimate(minutes)) {
+    throw changedMeanwhile();
+  }
+  return minutes;
+}
+
+/**
+ * An estimate as a history entry stores it: its minutes, or `null` for none.
+ *
+ * @param minutes - The estimate in minutes, or `null`.
+ * @returns The value.
+ */
+function estimateValue(minutes: number | null): string | null {
+  return minutes === null ? null : String(minutes);
+}
+
+/**
+ * Changes a task's title, priority, due date and, when the dialog sends it,
+ * its estimate. Each one that changed leaves its own entry in the history.
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `project:work` in the task's project.
  * @param input - What the dialog sends.
  * @param input.task - The task, as its address names it.
  * @param input.was - The details the dialog started from.
+ * @param input.estimate - The estimate and the one the dialog started from; left out, the
+ *   estimate stays as it is.
  * @returns Whether anything changed.
  * @throws {ServiceError} `signed_in_as`, `not_found`, `forbidden`, `invalid` while the project is
  *   archived, `rate_limited` past `RATE_LIMITS.taskChangesPerUser`, `conflict` when a detail isn't
@@ -151,9 +210,13 @@ export interface TaskDetails {
 export async function updateTaskDetails(
   ctx: ServiceContext,
   actor: Actor,
-  input: TaskDetails & { task: string; was: TaskDetails },
+  input: TaskDetails & { task: string; was: TaskDetails; estimate?: TaskEstimateInput },
 ): Promise<TaskChangeResult> {
   const access = await taskToChange(ctx, actor, input.task, 'project:work');
+  const estimate = input.estimate && {
+    to: typedEstimate(input.estimate),
+    was: shownEstimate(input.estimate.was),
+  };
   const title = taskTitleSchema.parse(input.title);
   const priority = taskPrioritySchema.parse(input.priority);
   const due = taskDueSchema.parse(input.due);
@@ -168,15 +231,30 @@ export async function updateTaskDetails(
     if (now.title !== was.title || now.priority !== was.priority || now.dueOn !== was.due) {
       throw changedMeanwhile();
     }
+    if (estimate && now.estimateMinutes !== estimate.was) {
+      throw changedMeanwhile();
+    }
     const changes = [
       { kind: 'title' as const, from: now.title, to: title },
       { kind: 'priority' as const, from: now.priority, to: priority },
       { kind: 'due' as const, from: now.dueOn, to: due },
+      ...(estimate
+        ? [
+            {
+              kind: 'estimate' as const,
+              from: estimateValue(now.estimateMinutes),
+              to: estimateValue(estimate.to),
+            },
+          ]
+        : []),
     ].filter(({ from, to }) => from !== to);
     if (changes.length === 0) {
       return { changed: false };
     }
-    await tx.update(task).set({ title, priority, dueOn: due }).where(eq(task.id, now.id));
+    await tx
+      .update(task)
+      .set({ title, priority, dueOn: due, ...(estimate && { estimateMinutes: estimate.to }) })
+      .where(eq(task.id, now.id));
     await recordChanges(tx, actor, now.id, changes);
     return { changed: true };
   });
