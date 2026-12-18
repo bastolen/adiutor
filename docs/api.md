@@ -7,7 +7,8 @@ acts as its owner. Why it works this way is in
 [decision 0082](decisions/0082-changes-through-the-api.md); apps that people connect without
 copying a token get the same tokens through OAuth ([Apps (OAuth)](#apps-oauth),
 [decision 0086](decisions/0086-oauth-for-registered-apps.md)). What people see of it is in the guide
-(Reference › API). This page is for working on it.
+(Reference › API), and a collection in `postman/` tries every endpoint in Postman
+([Postman](#postman)). This page is for working on it.
 
 ## Turning it on
 
@@ -220,6 +221,53 @@ component, and objects don't forbid other properties, so a later version can add
 integration tests check every answer against the same schemas, and `openapi.test.ts` checks that
 the description names every route folder under `src/app/api/v1` and that every reference resolves.
 
+## Postman
+
+`postman/` holds a Postman collection of every endpoint and two environments:
+
+- `adiutor-api.postman_collection.json`: the requests, in folders (About the API, Request types,
+  Requests, Time, Companies, Apps (OAuth)), each with a test that checks its success status.
+- `local.postman_environment.json`: "Adiutor (local)", with `baseUrl` `http://localhost:3000`.
+- `server.postman_environment.json`: "Adiutor (your server)", with `baseUrl`
+  `https://adiutor.dev` as a placeholder: replace it with your own Adiutor's address.
+
+**Importing.** In Postman, press **Import** and choose the three files, pick an environment and set
+`baseUrl`. Make a token on the **Access tokens** card of the Security page (**Make token**, with
+**Read and write** to try the changes) and paste it into `token`. Put the token, and an app's
+`clientSecret` and `oauthRefreshToken`, only in the **current** value, never the initial value,
+which Postman syncs to a shared workspace, and never export an environment with its values. The
+files hold no secret.
+
+**How the requests chain.** Raising a request, the first of **Requests**, saves its reference in
+the `ref` variable, which the other requests of **Requests** and **Time** use. Logging time saves
+the time's `id` and `version` in `timeId` and `timeVersion`; correcting it saves the new version,
+and reading the time fills them when they're empty. `company` and `requestType` are variables too:
+change them to a company and a request type of your Adiutor. The log time request sets `today`
+itself. **Answer a solution** comes last: it needs someone at the company and a request waiting for
+approval, so a run with a staff member's token stops short of it.
+
+**From the command line,** newman runs the collection, for example one folder, with the token in
+an environment variable of the shell, so it stays out of the command:
+
+```bash
+pnpm dlx newman run postman/adiutor-api.postman_collection.json \
+  -e postman/local.postman_environment.json --env-var "token=$ADIUTOR_TOKEN" --folder Requests
+```
+
+**Apps (OAuth).** The folder uses Postman's own helper (the authorization code grant with PKCE,
+S256). A staff Admin adds an app on Settings › Integrations (**Add app**) with Postman's callback
+address as a redirect address: `https://oauth.pstmn.io/v1/callback`, or
+`https://oauth.pstmn.io/v1/browser-callback` when "Authorize using browser" is on in Postman. Then
+set `clientId` (and `clientSecret` for an app that runs on a server) and `oauthScope`, and press
+**Get New Access Token** on the folder's Authorization tab. The folder's description has the steps.
+
+**Keeping it in step.** An endpoint added, changed or removed updates the collection in the same
+change: its request, its example body and its test, and its folder's description. Edit the JSON
+itself, or, when it comes from Postman's export, take out what Postman adds before committing it:
+the `accessToken` that **Use Token** writes into the Apps (OAuth) folder's auth, any value a
+variable was given, and `_postman_id` and `_exporter_id`. Then check that no `ad_`, `ads_` or `adr_`
+value is left in `postman/`.
+
 ## Adding an endpoint
 
 1. Write what it reads in `src/server/api/` through the existing services (never a query that
@@ -227,7 +275,8 @@ the description names every route folder under `src/app/api/v1` and that every r
 2. Add the route under `src/app/api/v1/` with `apiRoute('read', …)`, or `apiRoute('write', …)` for
    a change, which reads its body with `readJsonBody`, passes `via: 'api'` and, if it makes
    something new, takes `{ idempotent: true }` and passes the hooks' `onStored` to the service.
-3. Add it to `openApiDocument`, to the table above, and to the guide's API reference page.
+3. Add it to `openApiDocument`, to the table above, to the Postman collection
+   (`postman/adiutor-api.postman_collection.json`) and to the guide's API reference page.
 4. Test it in a `route.int.test.ts` next to the route, parsing each answer with its schema, for a
    reader at a company and one on the staff. The route tests mock `server-only`,
    `@/server/app-context` and `next/server`'s `connection` themselves (see the existing ones).

@@ -408,6 +408,12 @@ A token may make 120 calls a minute, 30 of them changes, and one person 300 a mi
 
 `GET /api/v1/openapi.json` (for example `https://adiutor.dev/api/v1/openapi.json`) answers with an [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0) description of every endpoint and answer, without a token, while the API is turned on. It's built from the same schemas the answers are checked against, so it always matches your Adiutor. Use it to generate a client or to explore the API.
 
+## Trying it in Postman
+
+Adiutor's repository has a Postman collection of every endpoint and two environments, in its [`postman` folder](https://github.com/bastolen/adiutor/tree/main/postman). Import the collection and an environment into Postman and set `baseUrl` to your Adiutor's address. Make a token (**Make token** on the **Access tokens** card of the **Security** tab) and paste it into `token`, in its current value only: Postman syncs the initial value to a shared workspace.
+
+To try an [app](#apps-oauth), a staff Admin adds it with Postman's callback address `https://oauth.pstmn.io/v1/callback` as a redirect address. The collection's **Apps (OAuth)** folder then gets the app's tokens with Postman's own OAuth helper; its description has the steps.
+
 ## Related
 
 - [API](/settings/api/) and [Apps](/settings/apps/), for staff Admins
