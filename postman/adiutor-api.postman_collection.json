@@ -1,0 +1,1013 @@
+{
+  "info": {
+    "name": "Adiutor API",
+    "description": "Postman collection for Adiutor's HTTP API (`/api/v1` and the OAuth endpoints under `/api/oauth`).\n\nIt holds no secret: the access token, the client secret and the refresh token come from an environment's **current** values (`token`, `clientSecret`, `oauthRefreshToken`), and `baseUrl` is the environment's too. Import it with one of the environments beside it.\n\nThe requests chain through collection variables (`ref`, `timeId`, `timeVersion`): raise a request, then reply to it, log time on it and so on.\n\n`docs/api.md` (section \"Postman\") says how to keep this file in step with the routes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "About the API",
+      "description": "What the API says about itself and about the token. Scope: read, except the OpenAPI description, which needs no token.",
+      "item": [
+        {
+          "name": "OpenAPI description",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/openapi.json",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "openapi.json"]
+            },
+            "description": "The OpenAPI 3.1 description of every endpoint and answer. No token. A 404 while the API is off.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Who the token acts as",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "me"]
+            },
+            "description": "Scope: read. Everyone. Answers with the token's owner (name, staff role, companies) and the token (scopes, when it expires)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Request types",
+      "description": "Scope: read. Everyone.",
+      "item": [
+        {
+          "name": "List the request types",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/request-types",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "request-types"]
+            },
+            "description": "Scope: read. Everyone. Every request type, archived ones too, in the order people see them: `key` (never changes), `name`, `description`, `archived` and, for the staff, `startingPriority`. Use a `key` as `type` when raising a request."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Requests",
+      "description": "Raising, reading and working on requests. Raising a request saves its reference in the `ref` variable, which the other requests use.",
+      "item": [
+        {
+          "name": "Raise a request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"The reference is kept in ref\", function () {",
+                  "  const reference = pm.response.json().data.reference;",
+                  "  pm.expect(reference).to.be.a(\"string\");",
+                  "  pm.collectionVariables.set(\"ref\", reference);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "type": "text",
+                "description": "A new key for each change. The same key with the same body within 24 hours counts once: a call sent again gets the first answer."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/requests",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "requests"]
+            },
+            "description": "Scope: write. Everyone who may raise one. Answers 201 with the request and its address in `Location`, and keeps its reference in `ref`.\n\nMore fields:\n\n- `priority`: `low`, `normal` or `high`. The staff only; left out, the type's starting priority.\n- `fields`: custom fields by key, a text or the keys of the options chosen. Required fields must be filled in.\n- `company`: `null` for an internal request, which only the staff raise.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"company\": \"{{company}}\",\n  \"title\": \"The printer on the second floor is broken\",\n  \"description\": \"It prints **blank** pages since this morning.\\n\\nWe tried a new toner cartridge and restarting it.\",\n  \"type\": \"{{requestType}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List the requests",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/requests",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "requests"],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "active",
+                  "description": "A group: `active` (the default), `waiting`, `closed` or `all`.",
+                  "disabled": true
+                },
+                {
+                  "key": "only",
+                  "value": "in_progress",
+                  "description": "One status instead: `open`, `todo`, `in_progress`, `waiting`, `proposed`, `done` or `cancelled`.",
+                  "disabled": true
+                },
+                {
+                  "key": "company",
+                  "value": "{{company}}",
+                  "description": "A company's ID or URL name.",
+                  "disabled": true
+                },
+                {
+                  "key": "type",
+                  "value": "{{requestType}}",
+                  "description": "A request type's key.",
+                  "disabled": true
+                },
+                {
+                  "key": "priority",
+                  "value": "high",
+                  "description": "`low`, `normal` or `high`. For the staff only.",
+                  "disabled": true
+                },
+                {
+                  "key": "assignee",
+                  "value": "me",
+                  "description": "`me`, `none` or a staff member's user ID. For the staff only.",
+                  "disabled": true
+                },
+                {
+                  "key": "deadline",
+                  "value": "overdue",
+                  "description": "`overdue`. For the staff only.",
+                  "disabled": true
+                },
+                {
+                  "key": "tags",
+                  "value": "urgent,billing",
+                  "description": "Tag keys, separated by commas (at most five): requests with every one. For the staff only.",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "printer",
+                  "description": "Words of the title, or a request's number.",
+                  "disabled": true
+                },
+                {
+                  "key": "sort",
+                  "value": "activity",
+                  "description": "`activity` (the default) or `raised`, and for the staff `priority` or `due`.",
+                  "disabled": true
+                },
+                {
+                  "key": "dir",
+                  "value": "desc",
+                  "description": "`asc` or `desc`.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "The page, from 1.",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "25",
+                  "description": "25, 50 or 100.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Scope: read. Everyone. A page of the requests the owner may read, filtered and sorted as the list page does. Turn on the parameters you need."
+          }
+        },
+        {
+          "name": "One request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/requests/{{ref}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "requests", "{{ref}}"]
+            },
+            "description": "Scope: read. Everyone. One request by `{{ref}}` (its number with or without the prefix, or its ID): its texts, people, custom fields, rating and, for the staff, links."
+          }
+        },
+        {
+          "name": "A request's history",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/requests/{{ref}}/entries",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "requests", "{{ref}}", "entries"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "The page, from 1.",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "50",
+                  "description": "25, 50 or 100 (50 by default).",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Scope: read. Everyone. A page of its history, oldest first. Internal notes and other kinds only the staff see are left out for people at a company."
+          }
+        },
+        {
+          "name": "Reply to a request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "type": "text",
+                "description": "A new key for each change. The same key with the same body within 24 hours counts once: a call sent again gets the first answer."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/requests/{{ref}}/replies",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "requests", "{{ref}}", "replies"]
+            },
+            "description": "Scope: write. Everyone who may reply. Answers 201 with the request's status after the reply.\n\nSend `body`, and either a `status` to set with it or, for the staff, `\"solution\": true` to send it as the solution, which asks the company to approve it.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Thanks, we're looking into it. Could you tell us which printer it is?\",\n  \"status\": \"waiting\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Change the status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/requests/{{ref}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "requests", "{{ref}}", "status"]
+            },
+            "description": "Scope: write. Everyone who may change a status. Any status but `proposed`, which only a solution sets. Answers 200 with whether it changed and the status it has.\n\nAdd `from` (the status you saw) to be sure nobody changed it meanwhile: another status by then gets a 409 and the request isn't changed.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"in_progress\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Add an internal note",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "type": "text",
+                "description": "A new key for each change. The same key with the same body within 24 hours counts once: a call sent again gets the first answer."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/requests/{{ref}}/notes",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "requests", "{{ref}}", "notes"]
+            },
+            "description": "Scope: write. The staff who work on requests. Answers 201 without a body: the note is in the request's history.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Spoke to the office manager: it's the printer on the second floor.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Answer a solution",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/requests/{{ref}}/solution",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "requests", "{{ref}}", "solution"]
+            },
+            "description": "Scope: write. An Admin or Client at the company. `answer` is `approve` or `deny`; `reason` is added as a reply and is for a denial. A request that no longer waits for an answer gets a 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"answer\": \"deny\",\n  \"reason\": \"The printer still prints blank pages.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Time",
+      "description": "Time logged on a request. The staff only log, correct and remove it, while logging time is on. Logging time saves its `id` and `version` in `timeId` and `timeVersion`.",
+      "item": [
+        {
+          "name": "Read the time",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "const first = body.data && body.data.entries && body.data.entries[0];",
+                  "if (first && first.version !== undefined && !pm.collectionVariables.get(\"timeId\")) {",
+                  "  pm.collectionVariables.set(\"timeId\", first.id);",
+                  "  pm.collectionVariables.set(\"timeVersion\", String(first.version));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/requests/{{ref}}/time",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "requests", "{{ref}}", "time"]
+            },
+            "description": "Scope: read. Everyone. The time logged on `{{ref}}`, as its reader may see it. `data` is `null` while logging time is off, or when a company sees no time on it. The staff also get each entry's `version`; this request keeps the first in `timeId` and `timeVersion` when they are empty."
+          }
+        },
+        {
+          "name": "Log time",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const now = new Date();",
+                  "const pad = function (n) {",
+                  "  return String(n).padStart(2, \"0\");",
+                  "};",
+                  "pm.collectionVariables.set(",
+                  "  \"today\",",
+                  "  now.getFullYear() + \"-\" + pad(now.getMonth() + 1) + \"-\" + pad(now.getDate()),",
+                  ");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"The time is kept in timeId and timeVersion\", function () {",
+                  "  const time = pm.response.json().data;",
+                  "  pm.collectionVariables.set(\"timeId\", time.id);",
+                  "  pm.collectionVariables.set(\"timeVersion\", String(time.version));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "type": "text",
+                "description": "A new key for each change. The same key with the same body within 24 hours counts once: a call sent again gets the first answer."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/requests/{{ref}}/time",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "requests", "{{ref}}", "time"]
+            },
+            "description": "Scope: write. The staff. `day` is today or a day that has passed; `minutes` is 1 to 1440; `counts` is true when left out; `shown` is false when left out.\n\nAdmins and Managers can add `worker`: a colleague's user ID. Answers 201 with the time and keeps its `id` and `version`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"day\": \"{{today}}\",\n  \"minutes\": 45,\n  \"description\": \"Replaced the toner cartridge and ran a test print.\",\n  \"counts\": true,\n  \"shown\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Correct the time",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The new version is kept in timeVersion\", function () {",
+                  "  pm.collectionVariables.set(\"timeVersion\", String(pm.response.json().data.version));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/requests/{{ref}}/time/{{timeId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "requests", "{{ref}}", "time", "{{timeId}}"]
+            },
+            "description": "Scope: write. The staff. Send the `version` last read and only the fields that change. Another version by now gets a 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{timeVersion}},\n  \"minutes\": 60\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Remove the time",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/requests/{{ref}}/time/{{timeId}}?version={{timeVersion}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "requests", "{{ref}}", "time", "{{timeId}}"],
+              "query": [
+                {
+                  "key": "version",
+                  "value": "{{timeVersion}}",
+                  "description": "The version last read."
+                }
+              ]
+            },
+            "description": "Scope: write. The staff. Needs the `version` last read, in the query. Answers 204. Another version by now gets a 409."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Companies",
+      "description": "Companies and their reserved hours.",
+      "item": [
+        {
+          "name": "List the companies",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/companies",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "companies"],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "adiutor",
+                  "description": "Words of the name. For the staff only.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "The page, from 1.",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "25",
+                  "description": "25, 50 or 100.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Scope: read. Everyone. The staff see every company, everyone else their own. Answers a page of `id`, `name`, `slug` and `deactivated`."
+          }
+        },
+        {
+          "name": "A company's reserved hours",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/companies/{{company}}/hours",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "companies", "{{company}}", "hours"]
+            },
+            "description": "Scope: read. The staff, and a company's Admins. The company's reserved hours as its Hours tab shows them. `{{company}}` is the company's ID or URL name."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Apps (OAuth)",
+      "description": "An app a staff Admin registered connects to a person's account through OAuth instead of a pasted token. Postman's own helper does the authorization code flow with PKCE (S256).\n\n1. A staff Admin adds the app on Settings › Integrations, on the **Apps** card with **Add app**. Its **Redirect addresses** include Postman's callback address `https://oauth.pstmn.io/v1/callback` (or `https://oauth.pstmn.io/v1/browser-callback` when \"Authorize using browser\" is on in Postman), and the app may ask for **Read** or **Read and write**.\n2. Put the **Client ID** in `clientId` and, for an app that runs on a server, its client secret in `clientSecret`, in the environment's current values. A public app leaves `clientSecret` empty.\n3. Set `oauthScope` to `read` or `read write`.\n4. In this folder's Authorization tab, press **Get New Access Token**, sign in and allow the app in Adiutor, then press **Use Token**.\n5. Postman refreshes the token from its token manager. A refresh token works once: one used twice ends the connection.\n6. To revoke, copy the refresh token from the token manager into `oauthRefreshToken` and send **Revoke the connection**.",
+      "item": [
+        {
+          "name": "Authorization server metadata",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/.well-known/oauth-authorization-server",
+              "host": ["{{baseUrl}}"],
+              "path": [".well-known", "oauth-authorization-server"]
+            },
+            "description": "No token. The endpoints of the authorization server (RFC 8414). A 404 while the API is off.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Who the app acts as",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "me"]
+            },
+            "description": "Scope: read. Calls `/api/v1/me` with the access token Postman got for the app, not the `token` variable."
+          }
+        },
+        {
+          "name": "Revoke the connection",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{clientId}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{clientSecret}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "token",
+                  "value": "{{oauthRefreshToken}}",
+                  "type": "text"
+                },
+                {
+                  "key": "token_type_hint",
+                  "value": "refresh_token",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/oauth/revoke",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "oauth", "revoke"]
+            },
+            "description": "Revokes the app's refresh token, which ends the whole connection (an access token would end only itself). Always answers 200 for a valid app, also for a token that is unknown. Copy the refresh token from Postman's token manager into `oauthRefreshToken` first. A public app leaves `clientSecret` empty."
+          }
+        }
+      ],
+      "auth": {
+        "type": "oauth2",
+        "oauth2": [
+          {
+            "key": "grant_type",
+            "value": "authorization_code_with_pkce",
+            "type": "string"
+          },
+          {
+            "key": "challengeAlgorithm",
+            "value": "S256",
+            "type": "string"
+          },
+          {
+            "key": "authUrl",
+            "value": "{{baseUrl}}/oauth/authorize",
+            "type": "string"
+          },
+          {
+            "key": "accessTokenUrl",
+            "value": "{{baseUrl}}/api/oauth/token",
+            "type": "string"
+          },
+          {
+            "key": "refreshTokenUrl",
+            "value": "{{baseUrl}}/api/oauth/token",
+            "type": "string"
+          },
+          {
+            "key": "clientId",
+            "value": "{{clientId}}",
+            "type": "string"
+          },
+          {
+            "key": "clientSecret",
+            "value": "{{clientSecret}}",
+            "type": "string"
+          },
+          {
+            "key": "scope",
+            "value": "{{oauthScope}}",
+            "type": "string"
+          },
+          {
+            "key": "redirect_uri",
+            "value": "{{oauthRedirectUri}}",
+            "type": "string"
+          },
+          {
+            "key": "client_authentication",
+            "value": "header",
+            "type": "string"
+          },
+          {
+            "key": "addTokenTo",
+            "value": "header",
+            "type": "string"
+          },
+          {
+            "key": "headerPrefix",
+            "value": "Bearer",
+            "type": "string"
+          },
+          {
+            "key": "tokenName",
+            "value": "Adiutor",
+            "type": "string"
+          },
+          {
+            "key": "useBrowser",
+            "value": false,
+            "type": "boolean"
+          }
+        ]
+      }
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "company",
+      "value": "adiutor",
+      "description": "A company's ID or URL name."
+    },
+    {
+      "key": "requestType",
+      "value": "support",
+      "description": "A request type's key. The default types are hotfix, bug, support and new_feature."
+    },
+    {
+      "key": "ref",
+      "value": "AD-1",
+      "description": "The request the requests work on: its number with or without the prefix, or its ID. Raising a request sets it."
+    },
+    {
+      "key": "timeId",
+      "value": "",
+      "description": "The logged time the Time requests work on. Reading or logging time sets it."
+    },
+    {
+      "key": "timeVersion",
+      "value": "",
+      "description": "The version of that logged time, which a correction or removal sends back."
+    },
+    {
+      "key": "today",
+      "value": "",
+      "description": "Today's date as YYYY-MM-DD. A script sets it before time is logged."
+    },
+    {
+      "key": "oauthScope",
+      "value": "read",
+      "description": "What the app asks for: read, or read write."
+    },
+    {
+      "key": "oauthRedirectUri",
+      "value": "https://oauth.pstmn.io/v1/callback",
+      "description": "Where Adiutor sends the person back to Postman. Must be one of the app's redirect addresses."
+    }
+  ]
+}
