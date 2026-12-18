@@ -18,7 +18,10 @@ interface ChangeTimeDialogProps {
   request: number;
   /** The logged time's ID. */
   time: string;
-  /** Its version, which the change sends back so a change made meanwhile isn't lost. */
+  /**
+   * Its version, which the change sends back so a change made meanwhile isn't lost: the one the
+   * dialog opened with, however the page behind it changes.
+   */
   version: number;
   /** The button's accessible name, which says which time it changes. */
   label: string;
@@ -72,7 +75,8 @@ export default function ChangeTimeDialog({
   return (
     <ActionDialog
       action={changeTimeAction}
-      fields={{ request: String(request), time, version: String(version) }}
+      fields={{ request: String(request), time }}
+      keptFields={{ version: String(version) }}
       triggerLabel={t('change')}
       triggerAriaLabel={label}
       title={t('changeTitle')}

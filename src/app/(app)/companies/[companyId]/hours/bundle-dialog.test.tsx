@@ -248,6 +248,59 @@ describe('BundleDialog', () => {
     });
   });
 
+  it('sends the version it opened with, also after the page behind it was refreshed', async () => {
+    vi.mocked(changeBundleAction).mockResolvedValue({ ok: false, message: 'Changed meanwhile.' });
+    const user = userEvent.setup();
+    /**
+     * The dialog for a bundle of a given version.
+     *
+     * @param version - The version the page shows.
+     * @returns The element.
+     */
+    const element = (version: number) => (
+      <BundleDialog
+        company={COMPANY}
+        companyName="Adiutor Tests"
+        today={TODAY}
+        usage={USAGE}
+        seenEntries={SEEN}
+        others={[]}
+        bundle={{
+          id: BUNDLE,
+          version,
+          label: 'Change the bundle of 10 h from 1 Nov 2026',
+          values: {
+            minutes: 600,
+            startsOn: '2026-11-01',
+            endsOn: null,
+            reference: null,
+            note: null,
+          },
+        }}
+      />
+    );
+    const { rerender } = render(element(3));
+
+    await user.click(
+      screen.getByRole('button', { name: 'Change the bundle of 10 h from 1 Nov 2026' }),
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Change the bundle' });
+    // A refused save refreshes the page behind the dialog, which now holds the newer version.
+    rerender(element(4));
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(changeBundleAction).toHaveBeenCalledOnce());
+    expect(sent(changeBundleAction)).toMatchObject({ version: '3' });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    await user.click(
+      screen.getByRole('button', { name: 'Change the bundle of 10 h from 1 Nov 2026' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(changeBundleAction).toHaveBeenCalledTimes(2));
+    expect(sent(changeBundleAction)).toMatchObject({ version: '4' });
+  });
+
   it('says how many more entries of time a first day in the past lets the company see', async () => {
     const user = userEvent.setup();
     render(

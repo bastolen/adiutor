@@ -174,6 +174,24 @@ describe('ChecklistItemMenu', () => {
     await waitFor(() => expect(button).toHaveFocus());
   });
 
+  it('sends the text it opened with, also after the item changed behind the dialog', async () => {
+    const user = userEvent.setup();
+    vi.mocked(editChecklistItemAction).mockResolvedValue({ ok: false, message: 'Changed.' });
+    const { rerender } = render(
+      <ChecklistItemMenu task="WR-12" item={ITEM} text="Pick the photos" first last />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Actions for “Pick the photos”' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Edit' }));
+    expect(screen.getByRole('dialog', { name: 'Edit item' })).toBeInTheDocument();
+    // A refused save refreshes the page behind the dialog, where a colleague's text now stands.
+    rerender(<ChecklistItemMenu task="WR-12" item={ITEM} text="Pick six photos" first last />);
+    await user.click(screen.getByRole('button', { name: 'Save item' }));
+
+    await waitFor(() => expect(editChecklistItemAction).toHaveBeenCalledOnce());
+    expect(sent(editChecklistItemAction)).toMatchObject({ was: 'Pick the photos' });
+  });
+
   it('moves the item down, and removes it once that’s confirmed', async () => {
     const user = userEvent.setup();
     vi.mocked(moveChecklistItemAction).mockResolvedValue({ ok: true, message: 'Item moved.' });

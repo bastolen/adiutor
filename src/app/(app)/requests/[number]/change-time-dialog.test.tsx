@@ -47,12 +47,13 @@ const sent = () =>
   Object.fromEntries(defined(vi.mocked(changeTimeAction).mock.calls.at(-1), 'the last call')[1]);
 
 /**
- * Renders the dialog's button for 1 h 15 min of Sam's that doesn't count, with props that differ.
+ * The dialog's button for 1 h 15 min of Sam's that doesn't count, with props that differ.
  *
  * @param props - What differs.
+ * @returns The element.
  */
-function renderDialog(props: Partial<React.ComponentProps<typeof ChangeTimeDialog>> = {}) {
-  render(
+function dialogElement(props: Partial<React.ComponentProps<typeof ChangeTimeDialog>> = {}) {
+  return (
     <ChangeTimeDialog
       request={142}
       time={TIME_ID}
@@ -71,8 +72,20 @@ function renderDialog(props: Partial<React.ComponentProps<typeof ChangeTimeDialo
         shown: true,
       }}
       {...props}
-    />,
+    />
   );
+}
+
+/**
+ * Renders the dialog's button, with props that differ.
+ *
+ * @param props - What differs.
+ * @returns A function that renders it again with other props, as the refreshed page does.
+ */
+function renderDialog(props: Partial<React.ComponentProps<typeof ChangeTimeDialog>> = {}) {
+  const { rerender } = render(dialogElement(props));
+  return (next: Partial<React.ComponentProps<typeof ChangeTimeDialog>>) =>
+    rerender(dialogElement({ ...props, ...next }));
 }
 
 /**
@@ -137,6 +150,26 @@ describe('ChangeTimeDialog', () => {
       description: 'Looked into it.',
       counts: 'yes',
     });
+  });
+
+  it('sends the version it opened with, also after the page behind it was refreshed', async () => {
+    vi.mocked(changeTimeAction).mockResolvedValue({ ok: false, message: 'Changed meanwhile.' });
+    const user = userEvent.setup();
+    const showAgain = renderDialog({ version: 2 });
+
+    const dialog = await openDialog(user);
+    // A refused save refreshes the page behind the dialog, which now holds the newer version.
+    showAgain({ version: 3 });
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(changeTimeAction).toHaveBeenCalledOnce());
+    expect(sent().version).toBe('2');
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    const reopened = await openDialog(user);
+    await user.click(within(reopened).getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(changeTimeAction).toHaveBeenCalledTimes(2));
+    expect(sent().version).toBe('3');
   });
 
   it('keeps the time shown to the company while it still does not count', async () => {

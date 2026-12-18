@@ -145,9 +145,10 @@ export function ChecklistTick({
 
 /**
  * The dialog that edits what an item says, opened by its line's menu
- * (`open`), which sends the text it started from too, so a change someone
- * made meanwhile isn't overwritten. Focus goes back to `returnFocusTo` (the
- * menu's button) when it closes.
+ * (`open`), which sends the text it opened with too (`keptFields`, however
+ * the page behind it changes), so a change someone made meanwhile isn't
+ * overwritten, not even by a second Save after a refusal. Focus goes back
+ * to `returnFocusTo` (the menu's button) when it closes.
  *
  * @param props - Component props.
  * @param props.task - The task's reference.
@@ -176,7 +177,8 @@ export function EditChecklistItem({
   return (
     <ActionDialog
       action={editChecklistItemAction}
-      fields={{ task, item, was: text }}
+      fields={{ task, item }}
+      keptFields={{ was: text }}
       open={open}
       onOpenChange={onOpenChange}
       returnFocusTo={returnFocusTo}

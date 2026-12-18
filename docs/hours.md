@@ -101,13 +101,15 @@ request.
 - **Remove** (`removeTime`) asks first (`ConfirmDialog`). The entry no longer shows or counts, and
   its row stays, with `removed_at` set. The focus moves to the card's heading.
 
-Both send the version the page showed, and are refused when the entry was changed or removed
-meanwhile (`conflict`, `errors.time.changed`); the page is then refreshed (`refreshOnConflict`), so
-it shows the entry as it is. Like logging time, they're changes to the request (`changeRequest`)
-that count against the limit of request changes, check the actor's right to change someone else's
-time again in their transaction, and lock the actor and the colleagues whose time it is or becomes
-before the request (`alsoLock`), then the entry itself. A staff member signed in as a user may correct and remove that
-user's time, and each change records them.
+Change sends the version its dialog opened with (`keptFields`) and Remove the one the page showed,
+and both are refused when the entry was changed or removed meanwhile (`conflict`,
+`errors.time.changed`); the page is then refreshed (`refreshOnConflict`), so it shows the entry as it
+is. In the dialog the refusal says to close it to see the change (`errors.time.changedInDialog`),
+since a second Save would be refused too. Like logging time, they're changes to the request
+(`changeRequest`) that count against the limit of request changes, check the actor's right to change
+someone else's time again in their transaction, and lock the actor and the colleagues whose time it
+is or becomes before the request (`alsoLock`), then the entry itself. A staff member signed in as a
+user may correct and remove that user's time, and each change records them.
 
 ## What it leaves
 
@@ -195,10 +197,12 @@ Every change, the first too, leaves the bundle as it then is in `hours_bundle_ve
 (`hours_bundle_added`, `hours_bundle_changed`, `hours_bundle_removed`, with the company, and what
 the bundle was and became). A change that changes nothing leaves nothing. A removed bundle keeps its
 row (`removed_at`), stays in the list marked **Removed**, and counts for nothing. A change or
-removal sends the version the page showed, and is refused when the bundle was changed or removed
-meanwhile (`conflict`, `errors.hours.bundleChanged`); the page is then refreshed. The rights are
-checked before the transaction, which then locks only the bundle's row, never the company's. A
-staff member signed in as a user can't change bundles.
+removal sends the version the page showed (the change's dialog the one it opened with,
+`keptFields`), and is refused when the bundle was changed or removed meanwhile (`conflict`,
+`errors.hours.bundleChanged`); the page is then refreshed, and in the dialog the refusal says to
+close it to see the change (`errors.hours.bundleChangedInDialog`), since a second Save would be
+refused too. The rights are checked before the transaction, which then locks only the bundle's
+row, never the company's. A staff member signed in as a user can't change bundles.
 
 ### The balance
 

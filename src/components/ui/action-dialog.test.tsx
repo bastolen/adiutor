@@ -226,6 +226,47 @@ describe('ActionDialog', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
+  it('sends its kept fields as they were when it opened, until it is opened again', async () => {
+    const user = userEvent.setup();
+    const action = vi.fn<
+      (previous: ActionResult | null, formData: FormData) => Promise<ActionResult>
+    >(async () => ({ ok: false, message: 'Refused.' }));
+    /**
+     * The dialog of a page whose version moves on.
+     *
+     * @param props - Harness props.
+     * @param props.version - The version the page shows.
+     * @returns The action dialog.
+     */
+    function Versioned({ version }: { version: string }) {
+      return (
+        <ActionDialog
+          action={action}
+          keptFields={{ version }}
+          triggerLabel="Change"
+          title="Change time"
+          description="Correct it."
+          confirmLabel="Save"
+          tone="primary"
+        />
+      );
+    }
+    const { rerender } = render(<Versioned version="2" />);
+    await user.click(screen.getByRole('button', { name: 'Change' }));
+
+    // A refused save refreshes the page behind the dialog, which now shows version 3.
+    rerender(<Versioned version="3" />);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(action).toHaveBeenCalledOnce());
+    expect(action.mock.calls[0]?.[1].get('version')).toBe('2');
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: 'Change' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(2));
+    expect(action.mock.calls[1]?.[1].get('version')).toBe('3');
+  });
+
   describe('opened by its caller', () => {
     /**
      * A page with its own "More" button that opens the dialog, and a second
