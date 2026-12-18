@@ -158,6 +158,9 @@ describe('updateTaskDetailsAction', () => {
     was_title: 'Draw the banner',
     was_priority: 'high',
     was_due: '2026-12-18',
+    estimate_hours: '1',
+    estimate_minutes: '30',
+    was_estimate: '60',
   };
 
   it('sends the details with what the dialog started from, and confirms', async () => {
@@ -173,6 +176,7 @@ describe('updateTaskDetailsAction', () => {
       priority: 'high',
       due: '',
       was: { title: 'Draw the banner', priority: 'high', due: '2026-12-18' },
+      estimate: { hours: '1', minutes: '30', was: '60' },
     });
     expect(refresh).toHaveBeenCalledOnce();
   });

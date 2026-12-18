@@ -12,7 +12,17 @@
  */
 'use client';
 
-import { ChevronDown, Hash, Link2, ListChecks, ListTree, Milestone, Plus, Tag } from 'lucide-react';
+import {
+  ChevronDown,
+  Clock,
+  Hash,
+  Link2,
+  ListChecks,
+  ListTree,
+  Milestone,
+  Plus,
+  Tag,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import {
   createContext,
@@ -37,11 +47,13 @@ import type { TaskLabelView } from '@/server/tasks';
 
 import { AddExistingSubtask } from './add-subtask';
 import { LinkTaskDialog } from './link-dialogs';
+import { LogTaskTimeDialog } from './log-task-time-dialog';
 import { ChangeLabelsDialog, useOpenMilestoneDialog } from './milestone-labels';
 import { SectionFormContext } from './section-form';
+import type { TaskTimeWorker } from './task-time-fields';
 
 /** The sections of a task's Description card. */
-export type TaskSectionName = 'checklist' | 'subtasks' | 'links';
+export type TaskSectionName = 'checklist' | 'subtasks' | 'links' | 'time';
 
 /** No form open: what a page starts with, and goes back to when it's hidden. */
 const NO_FORMS: ReadonlySet<TaskSectionName> = new Set();
@@ -170,6 +182,12 @@ interface AddToTaskMenuProps {
    * row's menu); null otherwise. Left out for none.
    */
   labels?: { task: string; choices: readonly TaskLabelView[] } | null;
+  /**
+   * The task to log time on and who the reader may log it for, themselves
+   * among them (empty for someone who logs only their own), when the reader
+   * may log time now; null otherwise. Left out for none.
+   */
+  time?: { task: string; workers: readonly TaskTimeWorker[] } | null;
 }
 
 /**
@@ -177,15 +195,15 @@ interface AddToTaskMenuProps {
  * may add to the task now. "Checklist item" and "Subtask" open that
  * section's form in the Description card (unfolding the section) with the
  * cursor in its field, so the menu doesn't give focus back to its button;
- * "Existing task as a subtask…", "Linked task…", "Milestone…" and "Labels…"
- * open their dialogs, which return focus to the button when they close (the
- * last two only while the task has no milestone, or no labels: once it has,
- * its row's menu changes them; the milestone's dialog is
- * `MilestoneDialogHost`'s, so it stays open when a refused save takes the
- * entry away). Both happen once the menu has closed: until then it keeps
- * focus inside itself. With nothing to add there's no button. The menu's
- * open state is transient, so it isn't still open when the reader comes
- * back to the page.
+ * "Existing task as a subtask…", "Linked task…", "Milestone…", "Labels…" and
+ * "Time…" open their dialogs, which return focus to the button when they
+ * close (the milestone and labels only while the task has no milestone, or
+ * no labels: once it has, its row's menu changes them; the milestone's
+ * dialog is `MilestoneDialogHost`'s, so it stays open when a refused save
+ * takes the entry away). Both happen once the menu has closed: until then
+ * it keeps focus inside itself. With nothing to add there's no button. The
+ * menu's open state is transient, so it isn't still open when the reader
+ * comes back to the page.
  *
  * @returns The button with its menu and dialogs, or nothing.
  */
@@ -196,6 +214,7 @@ export function AddToTaskMenu({
   link,
   milestone = false,
   labels = null,
+  time = null,
 }: AddToTaskMenuProps) {
   const t = useTranslations('tasks.detail.add');
   const { addButtonRef, openForm } = useTaskSections();
@@ -203,14 +222,23 @@ export function AddToTaskMenu({
   const [open, setOpen] = useTransientState(false);
   const [addingExisting, setAddingExisting] = useTransientState(false);
   const [linking, setLinking] = useTransientState(false);
+  const [loggingTime, setLoggingTime] = useTransientState(false);
   const [labelling, setLabelling] = useTransientState(false);
   // The entry picked, answered once the menu has closed: while it's open it keeps focus inside
   // itself, so a field or a dialog that took focus before then would lose it again.
   const chosen = useRef<
-    'checklist' | 'subtasks' | 'existing' | 'link' | 'milestone' | 'labels' | null
+    'checklist' | 'subtasks' | 'existing' | 'link' | 'milestone' | 'labels' | 'time' | null
   >(null);
 
-  if (!checklist && !subtask && existing === null && link === null && !milestone && !labels) {
+  if (
+    !checklist &&
+    !subtask &&
+    existing === null &&
+    link === null &&
+    !milestone &&
+    !labels &&
+    time === null
+  ) {
     return null;
   }
 
@@ -242,6 +270,8 @@ export function AddToTaskMenu({
               openMilestoneDialog(addButtonRef);
             } else if (picked === 'labels') {
               setLabelling(true);
+            } else if (picked === 'time') {
+              setLoggingTime(true);
             } else {
               openForm(picked, addButtonRef.current);
             }
@@ -307,6 +337,16 @@ export function AddToTaskMenu({
               {t('labels')}
             </MenuItem>
           )}
+          {time && (
+            <MenuItem
+              onSelect={() => {
+                chosen.current = 'time';
+              }}
+            >
+              <Clock aria-hidden="true" />
+              {t('time')}
+            </MenuItem>
+          )}
         </MenuContent>
       </MenuRoot>
       {existing && (
@@ -334,6 +374,15 @@ export function AddToTaskMenu({
           choices={labels.choices}
           open={labelling}
           onOpenChange={setLabelling}
+          returnFocusTo={addButtonRef}
+        />
+      )}
+      {time && (
+        <LogTaskTimeDialog
+          task={time.task}
+          workers={time.workers}
+          open={loggingTime}
+          onOpenChange={setLoggingTime}
           returnFocusTo={addButtonRef}
         />
       )}

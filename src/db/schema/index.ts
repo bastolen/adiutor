@@ -18,5 +18,6 @@ export * from './security';
 export * from './settings';
 export * from './sign-in-links';
 export * from './slas';
+export * from './task-time';
 export * from './tasks';
 export * from './webhooks';

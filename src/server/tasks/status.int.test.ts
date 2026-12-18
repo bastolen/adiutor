@@ -222,4 +222,73 @@ describe('updateTaskDetails', () => {
       }),
     ).rejects.toBeInstanceOf(ZodError);
   });
+
+  it('sets, changes and takes off the estimate from the one shown, and keeps it when left out', async () => {
+    /**
+     * Changes the details as the worker, with an estimate.
+     *
+     * @param hours - The whole hours, as typed.
+     * @param minutes - The minutes, as typed.
+     * @param was - The estimate the dialog started from.
+     * @returns What it returned as JSON, or the service error's code and message.
+     */
+    const estimate = async (hours: string, minutes: string, was: string) => {
+      try {
+        return JSON.stringify(
+          await updateTaskDetails(ctx, world.worker, {
+            task: ref,
+            was: STARTING,
+            ...STARTING,
+            estimate: { hours, minutes, was },
+          }),
+        );
+      } catch (error) {
+        if (error instanceof ServiceError) {
+          return `${error.code}: ${error.key}`;
+        }
+        throw error;
+      }
+    };
+    expect(await estimate('', '', '')).toBe(JSON.stringify({ changed: false }));
+    expect(await estimate('8', '', '')).toBe(JSON.stringify({ changed: true }));
+    expect((await stored())?.estimateMinutes).toBe(480);
+    // From an estimate that isn't the task's anymore, or was never one, it's refused.
+    expect(await estimate('6', '30', '')).toBe('conflict: errors.tasks.changed');
+    expect(await estimate('6', '30', '1.5')).toBe('conflict: errors.tasks.changed');
+    expect(await estimate('6', '30', '480')).toBe(JSON.stringify({ changed: true }));
+    // Left out, the estimate stays as it is, whatever else changes.
+    await updateTaskDetails(ctx, world.worker, {
+      task: ref,
+      was: STARTING,
+      ...STARTING,
+      priority: 'high',
+    });
+    await updateTaskDetails(ctx, world.worker, {
+      task: ref,
+      was: { ...STARTING, priority: 'high' },
+      ...STARTING,
+    });
+    expect((await stored())?.estimateMinutes).toBe(390);
+    for (const [hours, minutes] of [
+      ['0', '0'],
+      ['1000', ''],
+      ['999', '1'],
+      ['', '60'],
+      ['-1', ''],
+    ]) {
+      // eslint-disable-next-line no-await-in-loop -- One at a time.
+      expect(await estimate(hours ?? '', minutes ?? '', '390')).toBe(
+        'invalid: errors.tasks.estimate',
+      );
+    }
+    expect(await estimate('999', '0', '390')).toBe(JSON.stringify({ changed: true }));
+    expect(await estimate('', '', String(999 * 60))).toBe(JSON.stringify({ changed: true }));
+    expect((await stored())?.estimateMinutes).toBeNull();
+    expect((await history()).filter(({ kind }) => kind === 'estimate')).toEqual([
+      { kind: 'estimate', from: null, to: '480' },
+      { kind: 'estimate', from: '480', to: '390' },
+      { kind: 'estimate', from: '390', to: String(999 * 60) },
+      { kind: 'estimate', from: String(999 * 60), to: null },
+    ]);
+  });
 });

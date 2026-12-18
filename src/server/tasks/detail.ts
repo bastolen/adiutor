@@ -13,7 +13,8 @@
  * by address. A text's mentions come with it, by name, and, for a reader who
  * may write in the task, with each person's key, so a mention they copy into
  * a text stays one. Each text comes with its files, and the task with every
- * file on it for the Files card (`attachments.ts`, decision 0089).
+ * file on it for the Files card (`attachments.ts`, decision 0089), and with
+ * its estimate and the time logged on it (`time.ts`, decision 0093).
  */
 import { and, count, desc, eq, inArray, isNull, lte, or, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -26,9 +27,12 @@ import type { RequestTextFormat } from '@/lib/requests';
 import {
   formatTaskNumber,
   mayChangeMilestoneAndLabels,
+  mayChangeTaskTime,
   mayCommentOnTask,
   mayEditTaskComment,
   mayEditTaskDescription,
+  mayLogTaskTime,
+  mayLogTaskTimeForOthers,
   maySeeTaskVersions,
   type TaskEntryKind,
   type TaskLinkKind,
@@ -57,6 +61,7 @@ import { milestoneOfProject, milestoneView, type TaskMilestoneView } from './mil
 import { loadAssignees, loadSubscribers } from './participants';
 import personKey from './person-key';
 import { loadParent, loadSubtasks, type RelatedTaskView } from './subtasks';
+import { loadTaskTime, timeOfEntries } from './time';
 
 /** The person an `assignees` entry is about, as the history joins their `user` row. */
 const entryPerson = alias(user, 'entry_person');
@@ -188,6 +193,12 @@ export interface TaskEntryView {
    */
   personIsAuthor: boolean;
   /**
+   * Whether a `time` entry's time was worked by who logged, corrected or
+   * removed it, said apart from `time.worker` as `personIsAuthor` is. `false`
+   * for every other kind, and once either account is gone.
+   */
+  workerIsAuthor: boolean;
+  /**
    * The other task a `subtasks` entry (the subtask), a `parent` entry (the
    * parent) or a `link` entry (the task linked or unlinked) is about, by its
    * number and its title as it is now: a task of the same project, which
@@ -216,6 +227,47 @@ export interface TaskEntryView {
    * every other kind. Only a label of the task's project.
    */
   label: TaskLabelView | null;
+  /**
+   * The time a `time` entry logged, corrected or removed (`to` says which:
+   * `TASK_TIME_CHANGES`), as the change left it; `null` for every other kind.
+   */
+  time: TaskEntryTimeView | null;
+}
+
+/** Time on a task as a change left it, as its history shows it. */
+export interface TaskEntryTimeView {
+  /** Who worked it, by name; a person without a name once their account is gone. */
+  worker: TaskPerson;
+  /** The day it was worked, `YYYY-MM-DD`. */
+  day: string;
+  /** How long, in minutes. */
+  minutes: number;
+  /** What was done. */
+  description: string;
+}
+
+/** An entry of time on a task, as its page lists it. */
+export interface TaskTimeEntryView extends TaskEntryTimeView {
+  /** Its ID, which the page sends back to change it. */
+  id: string;
+  /** Its version, which a correction or removal sends back. */
+  version: number;
+  /** Whether it was corrected since it was logged. */
+  changed: boolean;
+  /** Whether the reader may correct or remove it now. */
+  mayChange: boolean;
+}
+
+/** The time logged on a task, as its page shows it (decision 0093). */
+export interface TaskTimeView {
+  /** The entries that aren't removed: the latest day first, then the latest logged. */
+  entries: TaskTimeEntryView[];
+  /** The minutes they add up to. */
+  totalMinutes: number;
+  /** Whether the reader may log their own time now. */
+  mayLog: boolean;
+  /** Whether the reader may log time for someone else who works on the project now. */
+  mayLogForOthers: boolean;
 }
 
 /**
@@ -280,6 +332,10 @@ export interface TaskView {
   priority: TaskPriority;
   /** Its due date (`YYYY-MM-DD`), or `null`. */
   dueOn: string | null;
+  /** How long it's expected to take, in minutes, or `null` for no estimate. */
+  estimateMinutes: number | null;
+  /** The time logged on it, which every reader of the project reads. */
+  time: TaskTimeView;
   /** The milestone of its project it's in, or `null` for none. */
   milestone: TaskMilestoneView | null;
   /** Its project's labels on it, by name: archived ones too, which it keeps. */
@@ -542,6 +598,15 @@ export async function getTask(
       chooses ? labelsToChoose(ctx.db, project.id, ownLabelIds) : [],
     ]);
 
+  // The time on the task, and what each of the history's time entries set.
+  const [timeRows, entryTimeRows] = await Promise.all([
+    loadTaskTime(ctx.db, found.id),
+    timeOfEntries(
+      ctx.db,
+      entries.flatMap(({ id, kind }) => (kind === 'time' ? [id] : [])),
+    ),
+  ]);
+
   const creator = creatorRows[0] ?? { id: null, name: null, platformRole: null };
   const pictures = await loadPictures(ctx.db, [
     creator.id,
@@ -552,6 +617,8 @@ export async function getTask(
     ...subtasks.flatMap((subtask) => subtask.assignees.map(({ id }) => id)),
     ...links.flatMap((link) => link.assignees.map(({ id }) => id)),
     ...checklist.map(({ checkedBy }) => checkedBy.id),
+    ...timeRows.map(({ userId }) => userId),
+    ...entryTimeRows.map(({ userId }) => userId),
   ]);
   /**
    * Someone on the task, as the reader sees them.
@@ -645,12 +712,54 @@ export async function getTask(
   const editable = (text: string, entryId: string | null): string =>
     editableTaskText(text, mentions.get(entryId) ?? [], project.id);
 
+  /**
+   * Time on the task as a change left it, as the reader sees it.
+   *
+   * @param row - The time, with who worked it.
+   * @param row.userId - Who worked it.
+   * @param row.workerName - Their name.
+   * @param row.workerRole - Their staff role.
+   * @param row.workedOn - The day it was worked.
+   * @param row.minutes - How long.
+   * @param row.description - What was done.
+   * @returns The time.
+   */
+  const timeView = ({
+    userId,
+    workerName,
+    workerRole,
+    workedOn,
+    minutes,
+    description: what,
+  }: (typeof timeRows)[number] | (typeof entryTimeRows)[number]): TaskEntryTimeView => ({
+    worker: person({ id: userId, name: workerName, platformRole: workerRole }),
+    day: workedOn,
+    minutes,
+    description: what,
+  });
+  const entryTimes = new Map(entryTimeRows.map((row) => [row.entryId, timeView(row)]));
+  const entryWorkers = new Map(entryTimeRows.map(({ entryId, userId }) => [entryId, userId]));
+
   return {
     reference: formatTaskNumber(project.key, found.number),
     title: found.title,
     status: found.status,
     priority: found.priority,
     dueOn: found.dueOn,
+    estimateMinutes: found.estimateMinutes,
+    time: {
+      entries: timeRows.map((row) => ({
+        ...timeView(row),
+        id: row.id,
+        version: row.version,
+        changed: row.version > 1,
+        mayChange:
+          edits && mayChangeTaskTime(permissions, row.userId !== null && row.userId === actor.id),
+      })),
+      totalMinutes: timeRows.reduce((total, { minutes }) => total + minutes, 0),
+      mayLog: edits && mayLogTaskTime(permissions),
+      mayLogForOthers: edits && mayLogTaskTimeForOthers(permissions),
+    },
     milestone: milestoneOfProject(milestones, project.id, found.milestoneId),
     labels: ownLabelIds
       .flatMap((id) => labelOfProject(labels, project.id, id) ?? [])
@@ -717,11 +826,14 @@ export async function getTask(
             : null,
         personIsAuthor:
           row.kind === 'assignees' && row.personId !== null && row.personId === row.authorId,
+        workerIsAuthor:
+          row.kind === 'time' && row.authorId !== null && entryWorkers.get(row.id) === row.authorId,
         otherTask:
           row.otherNumber !== null && row.otherTitle !== null
             ? { reference: formatTaskNumber(project.key, row.otherNumber), title: row.otherTitle }
             : null,
         linkKind: row.kind === 'link' ? row.linkKind : null,
+        time: row.kind === 'time' ? (entryTimes.get(row.id) ?? null) : null,
         milestone:
           row.kind === 'milestone'
             ? milestoneOfProject(milestones, project.id, row.milestoneId)

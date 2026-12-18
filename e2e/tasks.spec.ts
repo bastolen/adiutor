@@ -654,6 +654,121 @@ test('workers break a task down and keep its checklist, and a company that follo
   await expect(readChecklist.getByRole('checkbox')).toHaveCount(1);
 });
 
+test('workers log and correct time against an estimate, and a company that follows it only reads it', async ({
+  browser,
+  putBack,
+}) => {
+  // Two people sign in, and the worker goes through every control of the time.
+  test.setTimeout(120_000);
+  const suffix = randomUUID().slice(0, 8);
+  const key = `T${suffix.slice(0, 6).toUpperCase()}`;
+  putBack(() => setProjects(false));
+  putBack(() => removeProject(key));
+  await setProjects(true);
+  await storeProject({ key, name: `Adiutor Tests Time ${suffix}` });
+  const reference = await storeTask(key, { title: 'Draw the banner' });
+
+  const worker = await clientOfNewCompany(browser, `Adiutor Tests Time Works ${suffix}`);
+  const follower = await clientOfNewCompany(browser, `Adiutor Tests Time Follows ${suffix}`);
+  await storeProjectAccess(key, worker.companyId, 'work');
+  await storeProjectAccess(key, follower.companyId, 'follow');
+  const { page } = worker;
+  const details = page.getByRole('region', { name: 'Details' });
+  const activity = page.getByRole('region', { name: 'Activity' });
+  const time = page.getByRole('group', { name: 'Time' });
+
+  // Without an estimate or time, the task shows no section; Edit details sets the estimate.
+  await page.goto(`/tasks/${reference}`);
+  await expect(time).toHaveCount(0);
+  await expect(details).toContainText('No estimate');
+  await page.getByRole('button', { name: 'Edit details' }).click();
+  const detailsDialog = page.getByRole('dialog', { name: 'Edit this task’s details' });
+  await detailsDialog.getByRole('spinbutton', { name: 'Hours' }).fill('5');
+  await detailsDialog.getByRole('button', { name: 'Save details' }).click();
+  await expect(detailsDialog).toBeHidden();
+  await expect(toasts(page)).toContainText('Details saved.');
+  await expect(details).toContainText('5 h estimated');
+  await expect(activity).toContainText('You set the estimate to 5 h.');
+
+  // The Add menu logs the first time, which makes the section appear.
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Time…' }).click();
+  const logDialog = page.getByRole('dialog', { name: 'Log time' });
+  await logDialog.getByRole('spinbutton', { name: 'Hours' }).fill('1');
+  await logDialog.getByRole('spinbutton', { name: 'Minutes' }).fill('30');
+  await logDialog.getByRole('textbox', { name: 'What was done' }).fill('Drew the banner');
+  await logDialog.getByRole('button', { name: 'Log time' }).click();
+  await expect(logDialog).toBeHidden();
+  await expect(toasts(page)).toContainText('Time logged.');
+  await expect(time).toContainText('1 h 30 min of 5 h estimated');
+  await expect(time).toContainText('Drew the banner');
+  await expect(details).toContainText('1 h 30 min of 5 h estimated');
+  await expect(activity).toContainText(/You logged 1 h 30 min worked on .+: “Drew the banner”\./);
+
+  // A correction keeps the entry, marks it as changed and says so in the history.
+  await time.getByRole('button', { name: /^Actions for 1 h 30 min by / }).click();
+  await page.getByRole('menuitem', { name: 'Change…' }).click();
+  const changeDialog = page.getByRole('dialog', { name: 'Change logged time' });
+  await expect(changeDialog.getByRole('spinbutton', { name: 'Hours' })).toHaveValue('1');
+  await changeDialog.getByRole('spinbutton', { name: 'Hours' }).fill('2');
+  await changeDialog.getByRole('spinbutton', { name: 'Minutes' }).fill('0');
+  await changeDialog.getByRole('button', { name: 'Save changes' }).click();
+  await expect(changeDialog).toBeHidden();
+  await expect(toasts(page)).toContainText('Time changed.');
+  await expect(time).toContainText('2 h of 5 h estimated');
+  await expect(time.getByText('Changed', { exact: true })).toBeVisible();
+  await expect(activity).toContainText(
+    /You corrected your time to 2 h worked on .+: “Drew the banner”\./,
+  );
+
+  // More time, past the estimate, from the section's own button: the note says by how much.
+  await time.getByRole('button', { name: 'Log time' }).click();
+  await logDialog.getByRole('spinbutton', { name: 'Hours' }).fill('4');
+  await logDialog.getByRole('textbox', { name: 'What was done' }).fill('Wrote the copy');
+  await logDialog.getByRole('button', { name: 'Log time' }).click();
+  await expect(logDialog).toBeHidden();
+  await expect(time).toContainText('6 h of 5 h estimated, 1 h over');
+  await expect(details).toContainText('6 h of 5 h estimated, 1 h over');
+
+  // Removing an entry asks first, takes it off the total and says so in the history.
+  await time.getByRole('button', { name: /^Actions for 4 h by / }).click();
+  await page.getByRole('menuitem', { name: 'Remove…' }).click();
+  const confirm = page.getByRole('alertdialog', { name: 'Remove logged time?' });
+  await confirm.getByRole('button', { name: 'Remove time' }).click();
+  await expect(confirm).toBeHidden();
+  await expect(toasts(page)).toContainText('Time removed.');
+  await expect(time).toContainText('2 h of 5 h estimated');
+  await expect(time).not.toContainText('Wrote the copy');
+  await expect(activity).toContainText(/You removed the 4 h you worked on .+: “Wrote the copy”\./);
+
+  // The company that follows the project reads the section, the row and the history, without
+  // a way to log or change time.
+  await follower.page.goto(`/tasks/${reference}`);
+  const readTime = follower.page.getByRole('group', { name: 'Time' });
+  await expect(readTime).toContainText('2 h of 5 h estimated');
+  await expect(readTime).toContainText('Drew the banner');
+  await expect(follower.page.getByRole('region', { name: 'Details' })).toContainText(
+    '2 h of 5 h estimated',
+  );
+  const readActivity = follower.page.getByRole('region', { name: 'Activity' });
+  await expect(readActivity).toContainText('set the estimate to 5 h.');
+  await expect(readActivity).toContainText('logged 1 h 30 min worked on');
+  await expect(readActivity).toContainText('corrected their time to 2 h worked on');
+  await expect(readActivity).toContainText('removed the 4 h they worked on');
+  await expect(follower.page.getByRole('button', { name: 'Add', exact: true })).toHaveCount(0);
+  await expect(follower.page.getByRole('menuitem', { name: 'Time…' })).toHaveCount(0);
+  await expect(readTime.getByRole('button', { name: 'Log time' })).toHaveCount(0);
+  await expect(follower.page.getByRole('button', { name: /^Actions for/ })).toHaveCount(0);
+
+  // The last entry goes, and the section with it; the estimate stays.
+  await time.getByRole('button', { name: /^Actions for 2 h by / }).click();
+  await page.getByRole('menuitem', { name: 'Remove…' }).click();
+  await confirm.getByRole('button', { name: 'Remove time' }).click();
+  await expect(confirm).toBeHidden();
+  await expect(time).toHaveCount(0);
+  await expect(details).toContainText('5 h estimated');
+});
+
 test('a project’s board: a worker moves cards with the Move menu and by dragging, a reader only reads', async ({
   page,
   browser,

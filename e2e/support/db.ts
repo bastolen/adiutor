@@ -2499,6 +2499,35 @@ export async function storeTaskLabel(reference: string, labelId: string): Promis
 }
 
 /**
+ * Logs time on a task directly (decision 0093), as a row without the history
+ * entry, for a test about what's shown of time rather than about logging it.
+ *
+ * @param reference - The task's number with its key, e.g. `KEY-1`.
+ * @param email - The email address of who worked it.
+ * @param values - What to set; anything left out gets a default.
+ * @param values.workedOn - The day it was worked, `YYYY-MM-DD`; defaults to a fixed past day.
+ * @param values.minutes - How long it took; defaults to 90.
+ * @param values.description - What was done; defaults to a short line.
+ */
+export async function storeTaskTime(
+  reference: string,
+  email: string,
+  values: { workedOn?: string; minutes?: number; description?: string } = {},
+): Promise<void> {
+  await withTestDatabase(async (db) => {
+    const taskId = await taskIdOf(db, reference);
+    const userId = await userIdOf(db, email);
+    await db.insert(schema.taskTime).values({
+      taskId,
+      userId,
+      workedOn: values.workedOn ?? '2026-01-03',
+      minutes: values.minutes ?? 90,
+      description: values.description ?? 'Drew the banner',
+    });
+  });
+}
+
+/**
  * Attaches a file to a task's description directly, row and file, as a sent
  * upload (decision 0089), for a test about what's shown of a task's files
  * rather than about attaching them. The file goes to the test server's

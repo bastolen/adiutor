@@ -18,11 +18,12 @@
  * project also changes who the task is assigned to (`mayAssign`) and who's
  * subscribed to it (`maySubscribeOthers`), each in a dialog that names
  * people by their key, keeps its checklist (`mayChangeChecklist`),
- * breaks it down into subtasks (`mayChangeSubtasks`) and links it to other
- * tasks (`mayLinkTasks`): the header's Add menu opens the form of the
- * checklist's or the subtasks' section (or the dialog that puts an existing
- * task under this one, or the one that links a task, or, while the task has
- * none, the one that puts it in a milestone or labels it), each section's own
+ * breaks it down into subtasks (`mayChangeSubtasks`), links it to other
+ * tasks (`mayLinkTasks`) and logs time on it (`task.time`, decision 0093):
+ * the header's Add menu opens the form of the checklist's or the subtasks'
+ * section (or the dialog that puts an existing task under this one, the one
+ * that links a task, the one that logs time, or, while the task has none,
+ * the one that puts it in a milestone or labels it), each section's own
  * button does too once it has items, and each line has a "⋯" menu of its
  * actions. The Details card's Milestone and Labels rows show once the task
  * has them, each with a "⋯" menu that changes them (`choices`, which the
@@ -56,7 +57,12 @@ import { todayIn } from '@/lib/calendar';
 import cn from '@/lib/cn';
 import displayName from '@/lib/display-name';
 import ClientMessages from '@/lib/i18n/client-messages';
-import { MAX_CHECKLIST_ITEMS, MAX_SUBTASKS, MAX_TASK_LINKS } from '@/lib/input-rules';
+import {
+  MAX_CHECKLIST_ITEMS,
+  MAX_SUBTASKS,
+  MAX_TASK_LINKS,
+  MAX_TASK_TIME_ENTRIES,
+} from '@/lib/input-rules';
 import { searchParam, type SearchParams } from '@/lib/search-params';
 import {
   mayAssign,
@@ -109,6 +115,7 @@ import TaskEditedNote from './task-edited-note';
 import TaskFiles from './task-files';
 import TaskRequestsCard from './task-requests-card';
 import { AddToTaskMenu, TaskSections } from './task-sections';
+import TaskTimeSection from './task-time-section';
 
 /** How many earlier chunks of the activity an address asks for: `?earlier=2`. */
 const EARLIER_PATTERN = /^[1-9]\d?$/;
@@ -333,10 +340,16 @@ async function TaskContent({
     comments ? attachmentsOn(appContext) : null,
   ]);
   const attaching = on && { maxFileMb: on.maxFileMb };
+  // Who time can be logged for: the people who work on the project, the reader among them, by
+  // their key, for whoever may log for others (they may assign, so the list is loaded).
+  const timeWorkers = task.time.mayLogForOthers
+    ? assignable.map(({ key, name, isViewer }) => ({ key, name, isViewer }))
+    : [];
   // What the Add menu offers: only what the reader may add now, and room is left for.
   const addsItem = keepsChecklist && task.checklist.length < MAX_CHECKLIST_ITEMS;
   const addsSubtask = breaksDown && task.parent === null && task.subtasks.length < MAX_SUBTASKS;
   const addsLink = links && task.links.length < MAX_TASK_LINKS;
+  const logsTime = task.time.mayLog && task.time.entries.length < MAX_TASK_TIME_ENTRIES;
   // The milestone and the labels are changed by whoever the service gave choices to; a task that
   // has neither starts in the Add menu, one that has changes them from its row's menu.
   const { choices } = task;
@@ -371,6 +384,7 @@ async function TaskContent({
         'tasks.detail.people',
         'tasks.detail.subtasks',
         'tasks.detail.links',
+        'tasks.detail.time',
         'tasks.detail.requests',
         'tasks.detail.milestone',
         'tasks.detail.labels',
@@ -404,7 +418,13 @@ async function TaskContent({
                     }
               }
               actions={
-                (addsItem || addsSubtask || addsLink || addsMilestone || addsLabels || changes) && (
+                (addsItem ||
+                  addsSubtask ||
+                  addsLink ||
+                  addsMilestone ||
+                  addsLabels ||
+                  logsTime ||
+                  changes) && (
                   <>
                     <AddToTaskMenu
                       checklist={addsItem}
@@ -413,11 +433,17 @@ async function TaskContent({
                       link={addsLink ? { task: reference, example } : null}
                       milestone={addsMilestone}
                       labels={addsLabels ? { task: reference, choices: choices.labels } : null}
+                      time={logsTime ? { task: reference, workers: timeWorkers } : null}
                     />
                     {changes && (
                       <EditTaskDetails
                         task={reference}
-                        details={{ title: task.title, priority: task.priority, due: task.dueOn }}
+                        details={{
+                          title: task.title,
+                          priority: task.priority,
+                          due: task.dueOn,
+                          estimate: task.estimateMinutes,
+                        }}
                       />
                     )}
                   </>
@@ -446,6 +472,7 @@ async function TaskContent({
                       <ChecklistSection task={task} changes={keepsChecklist} />
                       <SubtasksSection task={task} today={todayIn(timeZone)} changes={breaksDown} />
                       <LinkedTasksSection task={task} today={todayIn(timeZone)} changes={links} />
+                      <TaskTimeSection task={task} workers={timeWorkers} logs={logsTime} />
                     </>
                   }
                 />

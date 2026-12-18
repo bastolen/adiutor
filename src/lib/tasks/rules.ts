@@ -14,8 +14,12 @@
  *   date and title, edits their descriptions, assigns them (to whoever works
  *   on the project), changes who else is subscribed (the people in it),
  *   breaks them down into subtasks, changes their checklists, links them to
- *   each other, puts them in the project's milestones and labels them, and
- *   removes any file on them (decision 0089).
+ *   each other, puts them in the project's milestones and labels them,
+ *   removes any file on them (decision 0089), and logs the time they worked
+ *   on them and corrects or removes it (decision 0093);
+ * - `project:work` with `project:edit` (the lead, and the staff Admins and
+ *   Managers who are among its staff members) also logs time for whoever
+ *   works on the project, and corrects or removes anyone's.
  *
  * Whoever writes a text attaches files to it.
  *
@@ -193,6 +197,44 @@ export function mayChangeChecklist(permissions: Permissions): boolean {
  */
 export function mayChangeMilestoneAndLabels(permissions: Permissions): boolean {
   return permissions.has('project:work');
+}
+
+/**
+ * Whether someone may log the time they worked on a task, and correct or
+ * remove their own: whoever works on the project, in any status of the task
+ * (time worked before it was closed is still logged).
+ *
+ * @param permissions - What they may do in the project.
+ * @returns Whether they may.
+ */
+export function mayLogTaskTime(permissions: Permissions): boolean {
+  return permissions.has('project:work');
+}
+
+/**
+ * Whether someone may log time on a task for someone else who works on the
+ * project, and correct or remove anyone's: the project's lead while they
+ * work on it, and the staff Admins and Managers who are among its staff
+ * members (who manage it and work on it).
+ *
+ * @param permissions - What they may do in the project.
+ * @returns Whether they may.
+ */
+export function mayLogTaskTimeForOthers(permissions: Permissions): boolean {
+  return permissions.has('project:work') && permissions.has('project:edit');
+}
+
+/**
+ * Whether someone may correct or remove an entry of time on a task: their
+ * own as whoever logs time ({@link mayLogTaskTime}), anyone else's as whoever
+ * logs it for others ({@link mayLogTaskTimeForOthers}).
+ *
+ * @param permissions - What they may do in the project.
+ * @param own - Whether they worked it.
+ * @returns Whether they may.
+ */
+export function mayChangeTaskTime(permissions: Permissions, own: boolean): boolean {
+  return own ? mayLogTaskTime(permissions) : mayLogTaskTimeForOthers(permissions);
 }
 
 /**

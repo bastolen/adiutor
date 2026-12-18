@@ -71,6 +71,7 @@ import {
   storeTaskAttachment,
   storeTaskLink,
   storeTaskRequestLink,
+  storeTaskTime,
   storeOwnRequest,
   storeRequestLink,
   storeSignInLink,
@@ -1819,6 +1820,7 @@ test.describe('in forced-colours mode', () => {
           description: 'What the **task** is about, with [a link](https://adiutor.dev).',
           priority: 'high',
           dueOn: '2026-01-05',
+          estimateMinutes: 120,
         });
         await storeTask(key, { title: 'Check the contact form', status: 'in_review' });
         // Assigned to the staff Admin: the Tasks table's Assigned to column, My tasks and the
@@ -1839,6 +1841,14 @@ test.describe('in forced-colours mode', () => {
         await storeTaskAssignee(subtask, PLATFORM_ADMIN.email);
         await storeChecklistItem(reference, 'Check the contrast', PLATFORM_ADMIN.email);
         await storeChecklistItem(reference, 'Test on phones');
+        // An estimate and two time entries, past it together: the Time section and the
+        // Details card's Time row show them.
+        await storeTaskTime(reference, PLATFORM_ADMIN.email);
+        await storeTaskTime(reference, PLATFORM_ADMIN.email, {
+          workedOn: '2026-01-04',
+          minutes: 45,
+          description: 'Tested it on phones',
+        });
         // A task it blocks and one it's related to, and a request linked to it: the Linked tasks
         // section and the Requests card show them.
         const blocked = await storeTask(key, { title: 'Publish the site', status: 'in_progress' });

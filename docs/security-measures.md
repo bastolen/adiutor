@@ -1019,10 +1019,14 @@ deadlocking:
    `request` row `FOR NO KEY UPDATE` after the task's (`lockRequestToLink`, which checks with
    `assertStillManages` that the actor still works on requests, on the `user` row step 2 locked
    already), and before the new task's files, as a request's own changes take them; it writes its
-   `task_request_link` row under both, so the counts per task and per request hold. A change to a
-   request never locks a project or a task, so it never waits the other way. Deleting an account
-   clears its person from requests and tasks in Postgres's own order, so should it meet a link
-   being made, Postgres ends one of them and the user is asked to try again, as above.
+   `task_request_link` row under both, so the counts per task and per request hold. Time on a task
+   ([decision 0093](decisions/0093-time-on-tasks.md)) takes its `task_time` row `FOR UPDATE` after
+   the task's, and its correction or removal checks the version there; a change that writes a row
+   naming someone other than the actor (logging for someone else, correcting or removing their
+   entry) names that person in `alsoLock`, so their `user` row is locked with the actor's (step 2).
+   A change to a request never locks a project or a task, so it never waits the other way. Deleting
+   an account clears its person from requests and tasks in Postgres's own order, so should it meet
+   a link being made, Postgres ends one of them and the user is asked to try again, as above.
 
    Taking people off tasks once they lost their place (`tidyTaskPeople` in `src/server/tasks/`)
    comes last in the change that took it away: after a change to who's in a project (through the

@@ -2,9 +2,10 @@
  * @file The Details card of a task's page (decision 0088), next to its
  * description and activity: the task it's a subtask of, its status, who
  * it's assigned to and who's subscribed, its priority, due date and
- * project, and who created it and when, each with the button that changes
- * it, and, once it has them, its milestone and labels, each with a "⋯" menu.
- * Its text comes from `tasks.detail` and `tasks.due`.
+ * project, its time (how much is logged against its estimate), and who
+ * created it and when, each with the button that changes it, and, once it
+ * has them, its milestone and labels, each with a "⋯" menu. Its text comes
+ * from `tasks.detail` and `tasks.due`.
  */
 import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -14,7 +15,7 @@ import Card from '@/components/ui/card';
 import DetailRow, { detailList } from '@/components/ui/detail-row';
 import Popover from '@/components/ui/popover';
 import TextLink from '@/components/ui/text-link';
-import { todayIn } from '@/lib/calendar';
+import { hoursAndMinutes, todayIn } from '@/lib/calendar';
 import { formatCalendarDay, formatDateTime } from '@/lib/format';
 import { taskPath } from '@/lib/tasks';
 import type { TaskView } from '@/server/tasks';
@@ -22,6 +23,7 @@ import type { TaskView } from '@/server/tasks';
 import LabelBadge from '../../_projects/label-badge';
 import { TaskDueBadge, TaskPriorityBadge, TaskStatusBadge } from '../../_tasks/task-badges';
 import TaskPersonLine, { TaskAvatar, TaskPeopleAvatars } from '../../_tasks/task-person';
+import timeSummary from './task-time-summary';
 
 /** The most subscribers shown as an avatar; a block after them says how many more there are. */
 const MAX_SUBSCRIBER_AVATARS = 4;
@@ -45,6 +47,7 @@ const MAX_SUBSCRIBER_AVATARS = 4;
  * - Its milestone (its name, when it's due and "Closed" when it is), and its
  *   labels as badges, each only once the task has them, with a "⋯" menu for
  *   whoever may change them.
+ * - The time says how much is logged against the estimate, or that there is no estimate.
  * - The project links to its page.
  * - Who created it (linked for the staff) and when.
  *
@@ -77,14 +80,18 @@ export default async function TaskDetails({
   milestoneMenu?: ReactNode;
   labelsMenu?: ReactNode;
 }) {
-  const [t, tDue, locale, timeZone] = await Promise.all([
+  const [t, tDue, tDuration, locale, timeZone] = await Promise.all([
     getTranslations('tasks.detail'),
     getTranslations('tasks.due'),
+    getTranslations('common.duration'),
     getLocale(),
     getTimeZone(),
   ]);
   const subscriberAvatars = task.subscribers.slice(0, MAX_SUBSCRIBER_AVATARS);
   const moreSubscribers = task.subscribers.length - subscriberAvatars.length;
+  const timeSaid = timeSummary(task.estimateMinutes, task.time.totalMinutes, (minutes) =>
+    tDuration('text', hoursAndMinutes(minutes)),
+  );
 
   return (
     <Card title={t('details')}>
@@ -192,6 +199,11 @@ export default async function TaskDetails({
             </ul>
           </DetailRow>
         )}
+        <DetailRow term={t('time.title')}>
+          <span className={timeSaid.kind === 'none' ? 'text-muted-foreground' : undefined}>
+            {t('time.summary', { ...timeSaid })}
+          </span>
+        </DetailRow>
         <DetailRow term={t('project')}>
           <TextLink standalone href={`/projects/${task.project.key}`} className="wrap-anywhere">
             {task.project.name}

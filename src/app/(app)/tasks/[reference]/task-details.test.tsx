@@ -34,6 +34,8 @@ function taskOf(task: Partial<TaskView> = {}): TaskView {
     status: 'in_progress',
     priority: 'high',
     dueOn: null,
+    estimateMinutes: null,
+    time: { entries: [], totalMinutes: 0, mayLog: false, mayLogForOthers: false },
     milestone: null,
     labels: [],
     choices: null,
@@ -105,6 +107,36 @@ describe('TaskDetails', () => {
     expect(valueOf('Created')).toHaveTextContent('Sam Support');
     expect(valueOf('Created')).toHaveTextContent('Dec 15, 2026, 9:00 AM');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it.each<[string, Partial<TaskView>, string]>([
+    ['nothing logged and no estimate', {}, 'No estimate'],
+    ['an estimate and nothing logged', { estimateMinutes: 300 }, '5 h estimated'],
+    [
+      'time logged and no estimate',
+      { time: { entries: [], totalMinutes: 200, mayLog: false, mayLogForOthers: false } },
+      '3 h 20 min logged',
+    ],
+    [
+      'time logged against an estimate',
+      {
+        estimateMinutes: 300,
+        time: { entries: [], totalMinutes: 200, mayLog: false, mayLogForOthers: false },
+      },
+      '3 h 20 min of 5 h estimated',
+    ],
+    [
+      'more time logged than estimated',
+      {
+        estimateMinutes: 60,
+        time: { entries: [], totalMinutes: 120, mayLog: false, mayLogForOthers: false },
+      },
+      '2 h of 1 h estimated, 1 h over',
+    ],
+  ])('says how much time there is with %s', async (_, task, text) => {
+    await renderDetails({ task: taskOf(task) });
+
+    expect(valueOf('Time')).toHaveTextContent(text);
   });
 
   it('names a subtask’s parent first, with a link to its page', async () => {

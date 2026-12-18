@@ -1,7 +1,8 @@
 /**
  * @file Tests for who may do what with a project's tasks, at each level of
  * the project and in each status, who may assign and subscribe people,
- * remove files, change subtasks, checklists and links, which tasks may
+ * remove files, change subtasks, checklists and links, log time and
+ * change it, which tasks may
  * become subtasks or be linked, where the board lets someone move a task,
  * and for overdue tasks
  * and the due-date filters' windows.
@@ -18,11 +19,14 @@ import {
   mayChangeMilestoneAndLabels,
   mayChangeSubtasks,
   mayChangeTask,
+  mayChangeTaskTime,
   mayCommentOnTask,
   mayCreateTask,
   mayEditTaskComment,
   mayEditTaskDescription,
   mayLinkTasks,
+  mayLogTaskTime,
+  mayLogTaskTimeForOthers,
   mayRemoveTaskFile,
   maySeeTaskVersions,
   maySubscribeOthers,
@@ -180,6 +184,38 @@ describe('editing texts', () => {
     expect(maySeeTaskVersions('finance', viewer)).toBe(true);
     expect(maySeeTaskVersions(null, READERS.worker ?? new Set())).toBe(false);
     expect(maySeeTaskVersions('support', new Set())).toBe(false);
+  });
+});
+
+describe('time on a task', () => {
+  /** The lead, or a staff Admin or Manager who's one of the project's staff members. */
+  const lead = new Set<ProjectPermission>([
+    'project:view',
+    'project:subscribe',
+    'project:comment',
+    'project:work',
+    'project:edit',
+  ]);
+
+  it.each([
+    ['viewer', false, false],
+    ['follower', false, false],
+    ['worker', true, false],
+    ['manager', false, false],
+    ['archived', false, false],
+  ] as const)('%s: logs their own %s, anyone’s %s', (reader, own, others) => {
+    const permissions = READERS[reader] ?? new Set();
+    expect(mayLogTaskTime(permissions)).toBe(own);
+    expect(mayChangeTaskTime(permissions, true)).toBe(own);
+    expect(mayLogTaskTimeForOthers(permissions)).toBe(others);
+    expect(mayChangeTaskTime(permissions, false)).toBe(others);
+  });
+
+  it('lets the lead and the managers who work on it handle anyone’s time', () => {
+    expect(mayLogTaskTime(lead)).toBe(true);
+    expect(mayLogTaskTimeForOthers(lead)).toBe(true);
+    expect(mayChangeTaskTime(lead, false)).toBe(true);
+    expect(mayChangeTaskTime(lead, true)).toBe(true);
   });
 });
 

@@ -47,6 +47,12 @@ export const TASK_REFERENCE_MAX_LENGTH = 30;
 /** The most items a task's checklist holds (`addChecklistItem`, decision 0088). */
 export const MAX_CHECKLIST_ITEMS = 50;
 
+/**
+ * The most entries of time a task holds that aren't removed (`logTaskTime`,
+ * decision 0093), all of which its page lists.
+ */
+export const MAX_TASK_TIME_ENTRIES = 500;
+
 /** The longest item of a task's checklist (`taskChecklistItemSchema`, and its fields' `maxLength`). */
 export const TASK_CHECKLIST_ITEM_MAX_LENGTH = 200;
 
