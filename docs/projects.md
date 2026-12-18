@@ -201,6 +201,8 @@ reaches a request list, a report, logged time, a webhook or the API.
 - A **priority** (`TASK_PRIORITIES`): Low, Normal (the default) or High.
 - A **due date**, a calendar day from 2000 to 2099, or none. A task is **overdue** when its due date
   is before today in the reader's time zone and it isn't closed (`isOverdue`).
+- An **estimate** ([Time and estimates](#time-and-estimates)): none, or from 1 minute to
+  `TASK_ESTIMATE_MAX_HOURS` (999) hours.
 - Who created it and when, and when it was last active.
 
 ### History and comments
@@ -276,16 +278,16 @@ A task's description and comments take files, as a request's texts do
 
 ### Who may do what with tasks
 
-| Permission          | With tasks                                                                                                                                                                       |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `project:view`      | Read them: the Tasks table, each task, its history and who's on it                                                                                                               |
-| `project:subscribe` | Also subscribe and unsubscribe themselves, and be subscribed by others                                                                                                           |
-| `project:comment`   | Also comment, mention people, attach files, edit their own comments and remove their files                                                                                       |
-| `project:work`      | Also create tasks, change their status (on the board too), title, priority and due date, edit descriptions, be assigned, assign them and change subscribers, and remove any file |
+| Permission          | With tasks                                                                                                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `project:view`      | Read them: the Tasks table, each task, its history and who's on it                                                                                                                         |
+| `project:subscribe` | Also subscribe and unsubscribe themselves, and be subscribed by others                                                                                                                     |
+| `project:comment`   | Also comment, mention people, attach files, edit their own comments and remove their files                                                                                                 |
+| `project:work`      | Also create tasks, change their status (on the board too), title, priority, due date and estimate, edit descriptions, be assigned, assign them and change subscribers, and remove any file |
 
-`project:work` also breaks tasks down into [subtasks](#subtasks) and keeps their
-[checklists](#checklists). The rules are in `src/lib/tasks/rules.ts`, and the services
-(`src/server/tasks/`) check them themselves. An archived project's tasks are only read, and while
+`project:work` also breaks tasks down into [subtasks](#subtasks), keeps their
+[checklists](#checklists) and logs [time](#time-and-estimates). The rules are in
+`src/lib/tasks/rules.ts`, and the services (`src/server/tasks/`) check them themselves. An archived project's tasks are only read, and while
 signed in as someone, so is every task. A person's ID goes only to readers with `users:view`, for
 the link to their page.
 
@@ -605,6 +607,50 @@ subtasks, `typed-number.ts`) with `linkTask`, and removes a link with `unlinkTas
 
 A task's page reads its links with `loadLinkedTasks`: what blocks it first, then what it blocks, then
 what's related, each by its number and its title, with its status, due date and assignees.
+
+### Time and estimates
+
+People log the time they worked on a task ([decision 0093](decisions/0093-time-on-tasks.md)):
+who, the day, how long and one line of what was done. A task may also have an **estimate**, and its
+page shows the time logged against it. Tasks are their own model, so this is not the time logged on
+requests ([hours](hours.md), decision 0066): nothing is rounded or counted, and no reserved hours,
+hours report, balance, webhook, API or email ever holds it. It doesn't depend on the
+`hours.enabled` setting ("Log time on requests"); it comes with projects.
+
+- **Who logs:** whoever works on the project (`project:work`, `mayLogTaskTime`) logs their own time
+  and corrects or removes their own entries. The project's lead (while they work on it) and the
+  staff Admins and Managers who are its members (`project:work` with `project:edit`,
+  `mayLogTaskTimeForOthers`) also log for anyone who works on the project now, and correct or
+  remove anyone's entry (`mayChangeTaskTime`). A Watcher, Finance and a Follow-level company only
+  read. Time is read-only in an archived project and while signed in as someone. Nothing about it is
+  staff-only: everyone who reads the project sees its time.
+- **The worker** is chosen by their key in the project (`personKey`), from the people who work on it
+  now (`assignableIn`), never a user ID. A correction changes the day, the time and what was done,
+  never who worked it. Someone who left the project keeps the time they worked; the lead or a
+  manager can still correct or remove it.
+- **An entry** holds a day from 2000-01-01 up to today in the actor's own time zone, from 1 minute to
+  24 hours, and one line of what was done, as typed. A task holds at most `MAX_TASK_TIME_ENTRIES`
+  (500) entries that aren't removed (the page offers no Log time once a task is full). A correction
+  that keeps the entry's day isn't checked against today again, since it may be today in the zone
+  of whoever logged it. Time is logged in any status of the task.
+- **History:** every change (`TASK_TIME_CHANGES`: logged, changed or removed) leaves a `time` entry
+  in the task's history (`to_value` is the change) and the entry as it is then in
+  `task_time_version`. A correction or removal sends the version it started from and is refused
+  when the entry changed meanwhile (`errors.tasks.time.changed`; the Change dialog keeps sending the
+  version it opened with). A correction that changes nothing
+  leaves no entry. A removed entry keeps its row (`removed_at`) and adds up to nothing. Logging
+  time doesn't move the task's last activity, and nobody is emailed.
+- **Locking:** `changeTask`, as for every task change; the worker goes in `alsoLock` whenever the
+  change writes a row naming someone other than the actor, and the `task_time` row is locked
+  `FOR UPDATE` after the task's ("Lock order" in [security measures](security-measures.md)).
+- **The estimate** (`task.estimate_minutes`) is set in Edit details by whoever may change the task
+  (`mayChangeTask`). A change leaves an `estimate` entry (the minutes from and to) and moves the
+  last activity like the other details.
+- **Where it shows:** only on the task's page: Time… in the Add menu, a Time section in the
+  description card with the total against the estimate and, for each entry, a menu with Change…
+  and Remove…; the Estimate in Edit details; a Time row in the details card; and lines in the activity. My tasks, the
+  Tasks table and the board show none, and a task's time doesn't add up its subtasks'. The project
+  overview will add time up later.
 
 ### Requests and tasks
 
