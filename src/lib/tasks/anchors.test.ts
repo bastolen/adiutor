@@ -4,7 +4,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { isSectionId } from '../redirect';
-import { TASK_DESCRIPTION_ANCHOR, taskCommentAnchor, taskPathAt } from './anchors';
+import {
+  TASK_DESCRIPTION_ANCHOR,
+  taskCommentAnchor,
+  taskPathAt,
+  taskPathWithEarlier,
+} from './anchors';
 
 /** A comment's entry ID, as the database makes them. */
 const ENTRY = '019a1b2c-3d4e-7f80-9a1b-2c3d4e5f6a7b';
@@ -25,5 +30,13 @@ describe('taskPathAt', () => {
     expect(taskPathAt('ABC-12', taskCommentAnchor(ENTRY), 2)).toBe(
       `/tasks/ABC-12?earlier=2#comment-${ENTRY}`,
     );
+  });
+});
+
+describe('taskPathWithEarlier', () => {
+  it('asks for earlier chunks only when it needs them, without an anchor', () => {
+    expect(taskPathWithEarlier('ABC-12')).toBe('/tasks/ABC-12');
+    expect(taskPathWithEarlier('ABC-12', 0)).toBe('/tasks/ABC-12');
+    expect(taskPathWithEarlier('ABC-12', 3)).toBe('/tasks/ABC-12?earlier=3');
   });
 });

@@ -40,6 +40,7 @@ import {
   TASK_PRIORITIES,
   TASK_RELATION_CHANGES,
   TASK_RELATION_KINDS,
+  TASK_REMINDER_KINDS,
   TASK_STATUSES,
 } from '../../lib/tasks';
 import { searchVector } from '../search';
@@ -405,6 +406,38 @@ export const taskChecklistItem = pgTable(
       'task_checklist_item_checked_by_ticked',
       sql`${table.checkedBy} is null or ${table.checkedAt} is not null`,
     ),
+  ],
+);
+
+/**
+ * A reminder about a task's due date that the `task-reminders` job told
+ * someone of (or would have, while their emails about tasks were off), so
+ * it's told once per person, kind and due date: moving the due date reminds
+ * again, running the job again doesn't. The rows go with the task or the
+ * person.
+ */
+export const taskReminder = pgTable(
+  'task_reminder',
+  {
+    id: id(),
+    taskId: uuid('task_id')
+      .notNull()
+      .references(() => task.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    /** Which reminder: the day before, or overdue. */
+    kind: text('kind', { enum: TASK_REMINDER_KINDS }).notNull(),
+    /** The due date it was about. */
+    dueOn: date('due_on', { mode: 'string' }).notNull(),
+    /** When the job noted it. */
+    createdAt: createdAt(),
+  },
+  (table) => [
+    /** Each reminder once; also serves the task foreign key. */
+    uniqueIndex('task_reminder_once_idx').on(table.taskId, table.userId, table.kind, table.dueOn),
+    index('task_reminder_user_idx').on(table.userId),
+    oneOf('task_reminder_kind_valid', table.kind, TASK_REMINDER_KINDS),
   ],
 );
 

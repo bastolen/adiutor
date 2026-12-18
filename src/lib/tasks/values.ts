@@ -274,6 +274,17 @@ export const TASK_PARTICIPANT_ROLES = ['assignee', 'subscriber'] as const;
 export type TaskParticipantRole = (typeof TASK_PARTICIPANT_ROLES)[number];
 
 /**
+ * The reminders about a task's due date the `task-reminders` job sends to
+ * the people on it: the day before it's due, and the day after it passed
+ * while the task is still open. Each is sent once per person and due date
+ * (`task_reminder`).
+ */
+export const TASK_REMINDER_KINDS = ['due_soon', 'overdue'] as const;
+
+/** One kind of reminder about a task's due date. */
+export type TaskReminderKind = (typeof TASK_REMINDER_KINDS)[number];
+
+/**
  * The status filters of a project's Tasks table: the tasks still worked on
  * (`open`), those done, those cancelled, and every task (`all`).
  */

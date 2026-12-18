@@ -8,18 +8,25 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import renderInLocale from '../../../../../tests/i18n/render';
-import { hoursEmailsAction, newRequestEmailsAction, requestEmailsAction } from '../actions';
+import {
+  hoursEmailsAction,
+  newRequestEmailsAction,
+  requestEmailsAction,
+  taskEmailsAction,
+} from '../actions';
 import EmailsCard from './emails-card';
 
 vi.mock('../actions', () => ({
   requestEmailsAction: vi.fn(),
   newRequestEmailsAction: vi.fn(),
+  taskEmailsAction: vi.fn(),
   hoursEmailsAction: vi.fn(),
 }));
 
 afterEach(() => {
   vi.mocked(requestEmailsAction).mockReset();
   vi.mocked(newRequestEmailsAction).mockReset();
+  vi.mocked(taskEmailsAction).mockReset();
   vi.mocked(hoursEmailsAction).mockReset();
 });
 
@@ -27,7 +34,7 @@ describe('EmailsCard', () => {
   it('shows only the emails about requests to someone who chooses nothing else', () => {
     const { container } = renderInLocale(
       'en-US',
-      <EmailsCard requestEmails newRequestEmails={null} hoursEmails={null} />,
+      <EmailsCard requestEmails newRequestEmails={null} taskEmails={null} hoursEmails={null} />,
     );
 
     expect(screen.getByRole('heading', { name: 'Emails' })).toBeInTheDocument();
@@ -45,7 +52,7 @@ describe('EmailsCard', () => {
     const user = userEvent.setup();
     renderInLocale(
       'en-US',
-      <EmailsCard requestEmails newRequestEmails={null} hoursEmails={null} />,
+      <EmailsCard requestEmails newRequestEmails={null} taskEmails={null} hoursEmails={null} />,
     );
 
     await user.click(screen.getByRole('button', { name: 'Turn off Emails about requests' }));
@@ -64,7 +71,12 @@ describe('EmailsCard', () => {
     const user = userEvent.setup();
     renderInLocale(
       'en-US',
-      <EmailsCard requestEmails={false} newRequestEmails={null} hoursEmails={null} />,
+      <EmailsCard
+        requestEmails={false}
+        newRequestEmails={null}
+        taskEmails={null}
+        hoursEmails={null}
+      />,
     );
 
     expect(screen.getByText('Off')).toBeInTheDocument();
@@ -79,7 +91,7 @@ describe('EmailsCard', () => {
     const user = userEvent.setup();
     renderInLocale(
       'en-US',
-      <EmailsCard requestEmails newRequestEmails={false} hoursEmails={null} />,
+      <EmailsCard requestEmails newRequestEmails={false} taskEmails={null} hoursEmails={null} />,
     );
 
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
@@ -90,6 +102,33 @@ describe('EmailsCard', () => {
     expect(vi.mocked(newRequestEmailsAction).mock.calls[0]?.[1].get('enabled')).toBe('yes');
   });
 
+  it('adds the emails about tasks for those who see a project, and turns them off after asking', async () => {
+    vi.mocked(taskEmailsAction).mockResolvedValue({ ok: true });
+    const user = userEvent.setup();
+    renderInLocale(
+      'en-US',
+      <EmailsCard requestEmails newRequestEmails={null} taskEmails hoursEmails={null} />,
+    );
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByText(/the day before a task is due/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Turn off Emails about tasks' }));
+    expect(taskEmailsAction).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Turn off' }));
+
+    await waitFor(() => expect(taskEmailsAction).toHaveBeenCalledOnce());
+    expect(vi.mocked(taskEmailsAction).mock.calls[0]?.[1].get('enabled')).toBe('no');
+  });
+
+  it('shows no emails about tasks to someone who sees no project', () => {
+    renderInLocale(
+      'en-US',
+      <EmailsCard requestEmails newRequestEmails={null} taskEmails={null} hoursEmails={null} />,
+    );
+
+    expect(screen.queryByText('Emails about tasks')).not.toBeInTheDocument();
+  });
+
   it('tells a company’s Admin the emails about reserved hours are on, and turns them off', async () => {
     vi.mocked(hoursEmailsAction).mockResolvedValue({ ok: true });
     const user = userEvent.setup();
@@ -98,6 +137,7 @@ describe('EmailsCard', () => {
       <EmailsCard
         requestEmails
         newRequestEmails={null}
+        taskEmails={null}
         hoursEmails={{ audience: 'company', on: true }}
       />,
     );
@@ -116,6 +156,7 @@ describe('EmailsCard', () => {
       <EmailsCard
         requestEmails
         newRequestEmails={null}
+        taskEmails={null}
         hoursEmails={{ audience: 'staff', on: false }}
       />,
     );
@@ -129,7 +170,7 @@ describe('EmailsCard', () => {
   it('speaks Dutch', () => {
     renderInLocale(
       'nl-NL',
-      <EmailsCard requestEmails newRequestEmails={null} hoursEmails={null} />,
+      <EmailsCard requestEmails newRequestEmails={null} taskEmails={null} hoursEmails={null} />,
     );
 
     expect(screen.getByRole('heading', { name: 'E-mails' })).toBeInTheDocument();

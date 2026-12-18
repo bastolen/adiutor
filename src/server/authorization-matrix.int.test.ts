@@ -207,6 +207,7 @@ import {
   setLanguages,
   setRequestPrefix,
 } from './people/staff';
+import { setOwnTaskEmails } from './people/task-emails';
 import {
   deactivateOwnAccount,
   deactivateUser,
@@ -877,6 +878,7 @@ function listOperations(): Operation[] {
     ['choose own picture', (w) => setOwnPicture(ctx, w.actor, 'initials')],
     ['turn off own emails about requests', (w) => setOwnRequestEmails(ctx, w.actor, false)],
     ['turn on own emails about new requests', (w) => setOwnNewRequestEmails(ctx, w.actor, true)],
+    ['turn off own emails about tasks', (w) => setOwnTaskEmails(ctx, w.actor, false)],
     ['turn off own emails about reserved hours', (w) => setOwnHoursEmails(ctx, w.actor, false)],
     [
       'choose how own request activity reads',
@@ -2532,6 +2534,7 @@ const EXPECTED: Record<string, string> = {
   'choose own picture': 'AAAAAAA',
   // Everyone chooses whether they get emails about requests, for themselves only.
   'turn off own emails about requests': 'AAAAAAA',
+  'turn off own emails about tasks': 'AAAAAAA',
   // Only the staff who work on requests choose emails about new requests, for themselves only.
   'turn on own emails about new requests': 'FFFAFAA',
   // The staff who keep reserved hours, and the Admins of a company with a bundle (company A has

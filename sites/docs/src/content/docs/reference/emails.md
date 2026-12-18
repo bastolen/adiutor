@@ -137,6 +137,22 @@ When the email tells someone at the company of a solution they may answer, **App
 
 When ratings are on and the email tells an Admin or Client at the company that their request is done, it asks how it went, with a link for each number of stars, from **1 star** to **5 stars**. Each is your own link too: it opens the request with those stars chosen in **Rate this request**, for you to add a comment and **Send rating**. Nothing is saved until you do.
 
+## Emails about tasks
+
+While projects are on, the people on a task are emailed about it, and reminded of its due date. One email is sent per person and task, whatever happened: several pieces of news close together, from the same run of the background jobs, are one email.
+
+| Email                                         | Sent to                      | When                                                                                                                                                                                                                                       | Subject                 |
+| --------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
+| <!-- email: task-update --> News about a task | People on the task, as below | Someone commented, changed its status, assigned or subscribed them, or mentioned them. Or its due date is tomorrow, or has passed and it's still open: a reminder from 8:00 in their own time zone. Queued, so up to about 5 minutes late. | WEB-4: Update the guide |
+
+- **Who is told.** A comment and a status change go to everyone on the task except whoever made them, and someone a comment mentions is told of the mention instead. Being assigned or subscribed by someone else, and being mentioned in a description or newly in an edited text, tell that person only. A changed title, priority, due date, subtask or checklist emails nobody.
+- **Reminders.** Everyone on an open task who can read its project gets one email the day before its due date and one on a day after it has passed. A due date that is moved reminds again.
+- **Checked when sent.** The email is read when it goes out. Someone who has since left the task or the project, or been deactivated, gets nothing, and neither does anyone for a task of an archived project. News that is no longer true, such as a taken-back assignment or a reminder for a task that was closed, is left out.
+- **What it shows.** The task's number (as a link) and its project, who did what by name, never an address, a comment in full, and the names and sizes of its files, never attached or linked.
+- **The link.** The task's number and **Open task** are your own link: they sign you in and open the task at the comment the email tells of, for 14 days and only while you can read its project, under the same rules as [the links in an email about a request](#the-links-in-an-email-about-a-request). The email says not to forward it.
+- **No replies by email.** Replies to the email aren't read; the email says so. Open the task to answer.
+- **Turning them off.** The footer links to the **Emails** card of your account, where **Emails about tasks** turns off every email about tasks, reminders included. A subscriber can also open the task and choose **Unsubscribe**.
+
 ## Emails about reserved hours
 
 While logging time is on, Adiutor checks every company with a bundle once an hour and emails its Admins, and the staff who keep reserved hours (Admins, Managers and Finance) once they turn these emails on, about the company's reserved hours. A staff Admin switches each of the four on or off for every company in Settings, all on to begin with. The examples use Adiutor Alpha.

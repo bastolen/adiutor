@@ -22,6 +22,21 @@ export function taskCommentAnchor(entryId: string): string {
 }
 
 /**
+ * The address of a task's page with the earlier chunks of its history that
+ * a text further back needs, without an anchor: for a link whose anchor the
+ * browser keeps from the address it started at (an email's sign-in link).
+ *
+ * @param reference - The task's number with its key, e.g. "ABC-12".
+ * @param earlier - How many earlier chunks of the history to show besides the latest.
+ * @returns The path, e.g. `/tasks/ABC-12?earlier=1`.
+ */
+export function taskPathWithEarlier(reference: string, earlier = 0): string {
+  return earlier > 0
+    ? `${taskPath(reference)}?${new URLSearchParams({ earlier: String(earlier) })}`
+    : taskPath(reference);
+}
+
+/**
  * The address of a task's page at one of its anchors, with the earlier
  * chunks of its history that the text there needs.
  *
@@ -31,9 +46,5 @@ export function taskCommentAnchor(entryId: string): string {
  * @returns The path, e.g. `/tasks/ABC-12?earlier=1#comment-…`.
  */
 export function taskPathAt(reference: string, anchor: string, earlier = 0): string {
-  const path =
-    earlier > 0
-      ? `${taskPath(reference)}?${new URLSearchParams({ earlier: String(earlier) })}`
-      : taskPath(reference);
-  return `${path}#${anchor}`;
+  return `${taskPathWithEarlier(reference, earlier)}#${anchor}`;
 }

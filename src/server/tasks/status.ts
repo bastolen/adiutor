@@ -5,7 +5,8 @@
  * the task's history and moves its last activity. A change is made from
  * what the page showed (`from`, `was`): when someone changed the task
  * meanwhile, it's refused (`errors.tasks.changed`), so nobody overwrites a
- * change they never saw.
+ * change they never saw. A new status is news for the people on the task
+ * (`tellPeopleOnTask`, decision 0091); the details are news for nobody.
  */
 import { eq } from 'drizzle-orm';
 
@@ -23,6 +24,7 @@ import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 import { ServiceError } from '../errors';
 import { assertTaskChangeLimit, changeTask, TASK_CHANGE_MOMENT, taskToChange } from './change';
+import { tellPeopleOnTask } from './tell-people';
 
 /** What a change did. */
 export interface TaskChangeResult {
@@ -38,13 +40,14 @@ export interface TaskChangeResult {
  * @param actor - Who made the change.
  * @param taskId - The task.
  * @param changes - The changes, each with what it replaced and what it set (`null` for no due date).
+ * @returns The entries' IDs, in the order of the changes.
  */
 async function recordChanges(
   tx: DatabaseTransaction,
   actor: Actor,
   taskId: string,
   changes: readonly { kind: TaskChangeKind; from: string | null; to: string | null }[],
-): Promise<void> {
+): Promise<string[]> {
   const stored = await tx
     .insert(taskEntry)
     .values(
@@ -57,12 +60,13 @@ async function recordChanges(
         createdAt: TASK_CHANGE_MOMENT,
       })),
     )
-    .returning({ createdAt: taskEntry.createdAt });
+    .returning({ id: taskEntry.id, createdAt: taskEntry.createdAt });
   const latest = Math.max(...stored.map(({ createdAt }) => createdAt.getTime()));
   await tx
     .update(task)
     .set({ lastActivityAt: new Date(latest) })
     .where(eq(task.id, taskId));
+  return stored.map(({ id }) => id);
 }
 
 /**
@@ -107,7 +111,14 @@ export async function changeTaskStatus(
       return { changed: false };
     }
     await tx.update(task).set({ status: to }).where(eq(task.id, locked.task.id));
-    await recordChanges(tx, actor, locked.task.id, [{ kind: 'status', from, to }]);
+    const [entryId] = await recordChanges(tx, actor, locked.task.id, [
+      { kind: 'status', from, to },
+    ]);
+    if (entryId !== undefined) {
+      await tellPeopleOnTask(tx, { task: locked.task, actorId: actor.id }, [
+        { event: 'status', entryId },
+      ]);
+    }
     return { changed: true };
   });
 }

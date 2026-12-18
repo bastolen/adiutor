@@ -90,6 +90,25 @@ with one goes to the sign-in error page instead. The confirmation page only pass
 app on (`getSafeRedirectPath`). The email goes to the
 account's stored address, not the address as typed (the lookup ignores case).
 
+## Links in emails about tasks
+
+The link in an email about a task ([Emails about tasks](projects.md#emails-about-tasks), decision
+[0091](decisions/0091-emails-about-tasks.md)) signs its recipient in as a request's does, with
+the same rules (see below): `createTaskLink` in `src/server/auth/request-links.ts` stores a hash in
+the same table, `request_sign_in_link`, with the task in `task_id` instead of `request_id` (a check
+says that exactly one of the two is set), and the link goes to the same endpoint and the same
+confirmation page, `/auth/request-link`, whose words follow the kind. What differs:
+
+- **It signs in only while the person reads the task's project now.** The tasks decide that
+  (`taskSignInTarget` in `src/server/tasks/sign-in-target.ts`; `src/server/auth` calls the tasks
+  module for this one check and the tasks never import auth). A link to a task they can't read
+  signs nobody in and tells nothing of the task, not even its number.
+- **It opens the task at the comment the email is about.** The part of the history the comment
+  needs (`?earlier=`) is worked out when the link is followed.
+- **The session is a request link's** (`fromRequestLink`): it skips the step-up page, never counts
+  as a confirmation or a fresh sign-in, and ends with the user's trusted devices
+  (`forgetSecondStepSkips`). The `expired-sign-in-data` job deletes ended links of both kinds.
+
 ## Links in emails about requests
 
 The links in an email about a request (see [Requests](requests.md#emails)) sign its recipient in
@@ -515,7 +534,9 @@ link to) has a row per kind, and turning one off asks first: **Emails about requ
 requests** (`setOwnNewRequestEmails`), and, while logging time is on, for
 the staff who keep reserved hours and the Admins of a company with a bundle, **Emails about reserved
 hours** (`setOwnHoursEmails` in `src/server/people/hours-emails.ts`, see
-[Emails about reserved hours](hours.md#emails-about-reserved-hours)).
+[Emails about reserved hours](hours.md#emails-about-reserved-hours)) and, for people who see
+projects, **Emails about tasks** (`setOwnTaskEmails` in `src/server/people/task-emails.ts`, see
+[Emails about tasks](projects.md#emails-about-tasks)).
 
 ### Security (`/account/security`)
 

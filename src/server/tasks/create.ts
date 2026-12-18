@@ -35,6 +35,7 @@ import { mentionedInText, storeTaskMentions } from './mentions';
 import { subscribeAutomatically } from './participants';
 import { projectForNewTask, type RequestToLink, storeRequestLink } from './request-links';
 import { assertTakesSubtask, recordSubtaskChange } from './subtasks';
+import { tellTaskMentioned } from './tell-people';
 
 /** A new task as its form sends it. */
 export interface NewTask {
@@ -163,8 +164,8 @@ export async function createTask(
         onSubtask: false,
       });
     }
-    // The people the description mentions, once the task it belongs to is there.
-    await storeTaskMentions(
+    // The people the description mentions, once the task it belongs to is there; they're told.
+    const mentions = await storeTaskMentions(
       tx,
       actor,
       { projectId: locked.project.id, taskId: created.id, entryId: null },
@@ -176,6 +177,12 @@ export async function createTask(
       await options.request.lock(tx);
       await storeRequestLink(tx, actor, created.id, options.request);
     }
+    await tellTaskMentioned(
+      tx,
+      { task: { id: created.id, projectId: locked.project.id }, actorId: actor.id },
+      mentions,
+      null,
+    );
     await claimAttachments(
       tx,
       actor,

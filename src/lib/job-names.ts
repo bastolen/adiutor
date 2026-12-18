@@ -23,6 +23,7 @@ export const RECURRING_JOB_NAMES = [
   'attachment-previews',
   'missed-deadlines',
   'reserved-hours',
+  'task-reminders',
   'retention',
   'incoming-mail',
 ] as const;
@@ -41,6 +42,7 @@ export const QUEUED_JOB_NAMES = [
   'webhook-delivery',
   'webhook-turned-off',
   'hours-notice',
+  'task-update',
 ] as const;
 
 /** A recurring job or a kind of queued job. */

@@ -43,6 +43,18 @@ export function requestThreadId(requestId: string, appUrl: string): string {
 }
 
 /**
+ * The thread of the emails about one task (decision 0091), as
+ * {@link requestThreadId} is for a request.
+ *
+ * @param taskId - The task's ID.
+ * @param appUrl - The app's public URL.
+ * @returns The thread, as a `Message-ID`: `<task.<id>@host>`.
+ */
+export function taskThreadId(taskId: string, appUrl: string): string {
+  return `<task.${taskId}@${hostOf(appUrl)}>`;
+}
+
+/**
  * The `Message-ID` of an email with a reply address: its token, which is
  * unique to the email, so mail apps name it in a reply's `In-Reply-To` and
  * `References`.
