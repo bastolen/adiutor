@@ -62,6 +62,9 @@ import {
   storeProject,
   storeProjectAccess,
   storeProjectMember,
+  storeLabel,
+  storeMilestone,
+  storeTaskLabel,
   storeSubtask,
   storeTask,
   storeTaskAssignee,
@@ -1726,6 +1729,83 @@ test.describe('in forced-colours mode', () => {
             await expectAccessible(page, '[role="alertdialog"]');
             await page.getByRole('button', { name: 'Cancel' }).click();
             await expect(page.getByRole('alertdialog')).toBeHidden();
+          },
+        );
+      });
+
+      test('a project’s milestones and labels: the Settings cards with their dialogs, the list’s filter menus and a task’s dialogs', async ({
+        page,
+        putBack,
+      }) => {
+        const { key } = await storeProjectToLookAt(putBack, 'work');
+        const launch = await storeMilestone(key, {
+          name: 'Launch',
+          description: 'The website goes live.',
+          dueOn: '2030-03-01',
+        });
+        await storeMilestone(key, { name: 'Handover', closed: true });
+        // A second open one, so the task's menu can change its milestone.
+        await storeMilestone(key, { name: 'Follow-up' });
+        const design = await storeLabel(key, 'Design', 'blue');
+        await storeLabel(key, 'Needs review', 'red');
+        const reference = await storeTask(key, { milestoneId: launch });
+        await storeTaskLabel(reference, design);
+
+        await page.goto(`/projects/${key}/settings`);
+        await expect(page.getByRole('region', { name: 'Milestones' })).toContainText('Launch');
+        await expect(page.getByRole('region', { name: 'Labels' })).toContainText('Design');
+        await expectAccessible(page);
+        await inOrder(
+          ['Add milestone', 'Edit Launch', 'Add label', 'Edit Design'],
+          async (button) => {
+            await page.getByRole('button', { name: button, exact: true }).click();
+            await expect(page.getByRole('dialog')).toBeVisible();
+            await expectAccessible(page, '[role="dialog"]');
+            await page.keyboard.press('Escape');
+            await expect(page.getByRole('dialog')).toBeHidden();
+          },
+        );
+        await inOrder(['Close Launch', 'Archive Design'], async (button) => {
+          await page.getByRole('button', { name: button }).click();
+          await expect(page.getByRole('alertdialog')).toBeVisible();
+          await expectAccessible(page, '[role="alertdialog"]');
+          await page.getByRole('button', { name: 'Cancel' }).click();
+          await expect(page.getByRole('alertdialog')).toBeHidden();
+        });
+
+        // The list with the filters applied, and each filter menu open.
+        await page.goto(`/projects/${key}/tasks?milestone=${launch}&labels=design`);
+        await expect(page.getByRole('link', { name: 'Replace the hero image' })).toBeVisible();
+        await expectAccessible(page);
+        await inOrder(['Milestone', 'Labels'], async (filter) => {
+          await page.getByRole('button', { name: new RegExp(`^${filter}`) }).click();
+          await expect(page.getByRole('menu')).toBeVisible();
+          await expectAccessible(page, '[role="menu"]');
+          await page.keyboard.press('Escape');
+          await expect(page.getByRole('menu')).toBeHidden();
+        });
+        await page.goto(`/projects/${key}/board`);
+        await expect(page.getByRole('link', { name: 'Replace the hero image' })).toBeVisible();
+        await expectAccessible(page);
+
+        // The task's page with both set, and the two dialogs from the "⋯" menus.
+        await page.goto(`/tasks/${reference}`);
+        await expect(page.getByRole('region', { name: 'Details' })).toContainText('Launch');
+        await expectAccessible(page);
+        await inOrder(
+          [
+            ['Actions for the milestone', 'Change milestone…'],
+            ['Actions for the labels', 'Change labels…'],
+          ],
+          async ([menu, item]) => {
+            await page.getByRole('button', { name: menu }).click();
+            await expect(page.getByRole('menu')).toBeVisible();
+            await expectAccessible(page, '[role="menu"]');
+            await page.getByRole('menuitem', { name: item }).click();
+            await expect(page.getByRole('dialog')).toBeVisible();
+            await expectAccessible(page, '[role="dialog"]');
+            await page.keyboard.press('Escape');
+            await expect(page.getByRole('dialog')).toBeHidden();
           },
         );
       });

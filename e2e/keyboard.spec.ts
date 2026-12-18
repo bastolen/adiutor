@@ -43,6 +43,7 @@ import {
   setProjects,
   storeProject,
   storeProjectAccess,
+  storeLabel,
   storeProjectMember,
   storeSubtask,
   storeTask,
@@ -3046,6 +3047,74 @@ test.describe('projects', () => {
     await expect(dialog).toHaveCount(0);
     await expect(change).toBeFocused();
     await expect(details).toContainText(SUPPORT_STAFF.name);
+  });
+
+  test('a task’s labels dialog is worked with the keyboard from the Add menu and the “⋯” menu, and returns focus', async ({
+    page,
+    putBack,
+  }) => {
+    const key = await storeProjectToWorkIn(putBack);
+    await storeProjectMember(key, PLATFORM_ADMIN.email);
+    await storeLabel(key, 'Design', 'blue');
+    await storeLabel(key, 'Copy');
+    await page.goto(`/tasks/${await storeTask(key)}`);
+    const details = page.getByRole('region', { name: 'Details' });
+    const add = page.getByRole('button', { name: 'Add', exact: true });
+    const dialog = page.getByRole('dialog', { name: 'Labels' });
+    const field = dialog.getByRole('combobox', { name: 'Labels' });
+
+    // Enter on "Add" opens the menu and Enter on "Labels…" the dialog, with focus inside; a
+    // label is picked in the field, Escape closes its list only and then the dialog, unsaved,
+    // with focus back on "Add".
+    await add.focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('menuitem', { name: 'Labels…' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeVisible();
+    await pressUntilFocused(page, 'Tab', field);
+    const panel = await searchSelect(field, 'Desi');
+    await page.keyboard.press('Enter');
+    await expect(dialog.getByRole('list', { name: 'Labels' }).getByRole('listitem')).toHaveText([
+      'Design',
+    ]);
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    await expect(field).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(add).toBeFocused();
+    await expect(details).not.toContainText('Design');
+
+    // Opened again it starts empty; the same pick, saved with its button, shows on the task.
+    await page.keyboard.press('Enter');
+    await page.getByRole('menuitem', { name: 'Labels…' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(dialog.getByRole('listitem')).toHaveCount(0);
+    await pressUntilFocused(page, 'Tab', field);
+    await searchSelect(field, 'Desi');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+    await pressUntilFocused(page, 'Tab', dialog.getByRole('button', { name: 'Save labels' }));
+    await page.keyboard.press('Enter');
+    await expect(toasts(page)).toContainText('Labels saved.');
+    await expect(dialog).toHaveCount(0);
+    await expect(details).toContainText('Design');
+    await expect(page.locator(':focus')).not.toHaveJSProperty('tagName', 'BODY');
+
+    // Now the row has its own “⋯” menu: Enter opens it and "Change labels…", the dialog; Escape
+    // closes the dialog and focus goes back to the menu's button.
+    const menu = details.getByRole('button', { name: 'Actions for the labels' });
+    await menu.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('menuitem', { name: 'Change labels…' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('list', { name: 'Labels' }).getByRole('listitem')).toHaveText([
+      'Design',
+    ]);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(menu).toBeFocused();
   });
 
   test('a task’s Add menu opens the sections’ forms with the keyboard: the field has focus, Cancel gives focus back', async ({
