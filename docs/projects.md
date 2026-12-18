@@ -679,10 +679,12 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
 
 ## In the code
 
-- `src/lib/projects/`: the levels (`values.ts`) and the key's rules and suggestion (`keys.ts`), free
-  of zod and server code.
-- `src/lib/tasks/`: a task's statuses, priorities, kinds of entry, the roles of the people on it
-  and the table's filters (`values.ts`), its number, addresses and a number with its key in a search
+- `src/lib/projects/`: the levels (`values.ts`), the key's rules and suggestion (`keys.ts`) and what
+  a label's tone and key may be (`labels.ts`: a tag's tones, and a key made from its name as a tag's
+  is), free of zod and server code.
+- `src/lib/tasks/`: a task's statuses, priorities, kinds of entry (a `milestone` entry names the
+  milestones it left and went to; a `labels` entry its label, `TASK_LABEL_CHANGES`), the roles of
+  the people on it and the table's filters (`values.ts`), its number, addresses and a number with its key in a search
   (`number.ts`) and who may do what with it, assigning and subscribing too (`rules.ts`), free of zod
   and server code; the board's lanes, its Closed column, its address and why a drop is refused
   (`board.ts`); the anchors of its page (`anchors.ts`).
@@ -697,7 +699,10 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
   `request_attachment` (`src/db/schema/requests.ts`) with `task_id` and `task_entry_id` (migration
   `drizzle/0062_task_files.sql`); and `task_link`, `task_entry.link_kind` and, in
   `src/db/schema/request-tasks.ts` so neither side's schema imports the other, `task_request_link`
-  (migration `drizzle/0063_task_links.sql`).
+  (migration `drizzle/0063_task_links.sql`); a project's `project_milestone` and `project_label`
+  rows, `task.milestone_id`, `task_label` and `task_entry`'s `milestone_id`, `from_milestone_id`
+  and `label_id`, which point only at milestones and labels that are never deleted (migration
+  `drizzle/0065_task_milestones.sql`).
 - `src/server/projects/` (its `index.ts` is the public API): who reads a project, the change's lock
   and the conditions that find who works on it or is in it in a query over people
   (`worksOnProjectSql`, `inProjectSql`; `access.ts`), creating, renaming, describing, the lead
