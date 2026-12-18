@@ -5,8 +5,9 @@
  * who may upload a file for one, read it and remove it, assigning them
  * and subscribing to them, breaking them down into subtasks and keeping
  * their checklists, reading one and listing a project's, listing the
- * reader's own across projects (My tasks), and taking people off tasks
- * once they lost their place there. The code lives in the files next to
+ * reader's own across projects (My tasks), taking people off tasks
+ * once they lost their place there, and reading what an email about a task
+ * may tell (decision 0091). The code lives in the files next to
  * it, and nothing outside this folder imports them directly. Tasks reach
  * their project only through the projects module's own API, and have
  * nothing to do with requests.
@@ -62,6 +63,12 @@ export {
 export { editTaskComment, editTaskDescription, type TaskEditResult } from './edits';
 export { listTasks, type ListTasksOptions, type TaskListItem, type TaskSearchFound } from './list';
 export { listTaskMentionable, type MentionableTaskPerson } from './mentions';
+export {
+  type QueuedTaskNews,
+  readTaskUpdate,
+  type TaskUpdate,
+  type TaskUpdateAnchor,
+} from './read-task-update';
 export {
   countMyOpenTasks,
   listMyTaskProjects,

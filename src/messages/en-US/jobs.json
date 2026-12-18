@@ -19,6 +19,7 @@
       "reply-notice": "Tells someone their emailed reply wasn’t added to its request, and why.",
       "held-mail": "Asks someone, at their account’s own address, whether to raise the mail they sent to the support address as a request.",
       "request-update": "Tells the people on a request, and the webhooks that want it, what happened to it.",
+      "task-update": "Tells the people on a project’s task what happened to it, and reminds them of its due date.",
       "webhook-delivery": "Tries a delivery to a webhook again, when an earlier attempt failed.",
       "webhook-turned-off": "Tells the staff Admins that a webhook was turned off because it kept failing.",
       "request-deadlines": "Works the SLA deadlines of open requests out again after a change to an SLA, a company's SLA, the business hours, the closed days or the default time zone.",

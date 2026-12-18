@@ -36,6 +36,7 @@ import { securityNoticeEmail } from './security-notice';
 import { smtpChangedEmail } from './smtp-changed';
 import { smtpTestEmail } from './smtp-test';
 import { staffAdminAddedEmail } from './staff-admin-added';
+import { TASK_EMAILS_PATH, type TaskUpdateEmailProps, taskUpdateEmail } from './task-update';
 import { twoFactorCodeEmail } from './two-factor-code';
 import { verifyEmailEmail } from './verify-email';
 import { webhookTurnedOffEmail } from './webhook-turned-off';
@@ -2056,6 +2057,50 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
       return { email, url };
     },
     /**
+     * The email about a task (decision 0091), with every kind of news.
+     *
+     * @param locale - The language.
+     * @param brand - The brand, if any.
+     * @returns The email and its main link.
+     */
+    'news about a task': async (locale, brand) => {
+      const url = `${appUrl}/tasks/WEB-12`;
+      const email = await taskUpdateEmail('jane@adiutor.test', {
+        appUrl,
+        locale,
+        brand,
+        reference: 'WEB-12',
+        title: 'Adiutor Tests',
+        projectName: 'Adiutor Tests',
+        url,
+        role: 'subscriber',
+        items: [
+          {
+            event: 'comment',
+            by: 'Sam Support',
+            text: {
+              text: 'Adiutor Tests',
+              format: 'markdown',
+              mentions: {},
+              attachments: [{ name: 'Adiutor Tests.pdf', size: 184_000 }],
+            },
+          },
+          { event: 'status', by: null, from: 'todo', to: 'in_review' },
+          { event: 'assigned', by: 'Sam Support' },
+          { event: 'subscribed', by: null },
+          {
+            event: 'mentioned',
+            by: 'Sam Support',
+            where: 'comment',
+            text: { text: 'Adiutor Tests', format: 'markdown', mentions: {}, attachments: [] },
+          },
+          { event: 'dueSoon', due: '2026-12-18' },
+          { event: 'overdue', due: '2026-12-16' },
+        ],
+      });
+      return { email, url };
+    },
+    /**
      * The "job keeps failing" email.
      *
      * @param locale - The language.
@@ -2346,6 +2391,7 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
  */
 const SUBJECTS_WITHOUT_WORDS: readonly string[] = [
   'news about a request',
+  'news about a task',
   'a solution to answer',
   'a done request to rate',
   'a new request, to the staff who chose it',
@@ -2948,4 +2994,136 @@ describe('brand colours', () => {
     expect(email.html).toContain('background-color:#f7f7f9');
     expect(withDefaults.html).toBe(email.html);
   });
+});
+
+describe('task emails', () => {
+  const url = `${appUrl}/api/auth/request-link/sign-in?token=adiutor-tests-token`;
+  const base = {
+    ...english,
+    reference: 'WEB-12',
+    title: 'Update the opening hours',
+    projectName: 'Website',
+    url,
+    role: 'assignee',
+  } as const satisfies Partial<TaskUpdateEmailProps>;
+
+  it('tells someone on a task what happened to it, each kind of news in a sentence', async () => {
+    const email = await taskUpdateEmail('jane@adiutor.test', {
+      ...base,
+      items: [
+        {
+          event: 'comment',
+          by: 'Sam Support',
+          text: {
+            text: 'Is it **ready**? Ask [@](mention:019a1b2c-3d4e-7f80-9a1b-2c3d4e5f6a7b).',
+            format: 'markdown',
+            mentions: { '019a1b2c-3d4e-7f80-9a1b-2c3d4e5f6a7b': 'Jane Tester' },
+            attachments: [
+              { name: 'hours.pdf', size: 184_000 },
+              { name: 'notes.txt', size: 15 },
+            ],
+          },
+        },
+        { event: 'status', by: 'Sam Support', from: 'todo', to: 'in_progress' },
+        { event: 'status', by: null, from: 'in_review', to: 'cancelled' },
+        { event: 'assigned', by: 'Morgan Manager' },
+        { event: 'subscribed', by: 'Anna Admin' },
+        {
+          event: 'mentioned',
+          by: 'Casey Client',
+          where: 'description',
+          text: { text: 'It is due soon.', format: 'plain', mentions: {}, attachments: [] },
+        },
+        {
+          event: 'mentioned',
+          by: 'Sam Support',
+          where: 'comment',
+          text: { text: 'Look here.', format: 'plain', mentions: {}, attachments: [] },
+        },
+        { event: 'dueSoon', due: '2026-12-25' },
+        { event: 'overdue', due: '2026-12-20' },
+      ],
+    });
+
+    expect(email.subject).toBe('WEB-12: Update the opening hours');
+    expect(email.text).toContain('Sam Support commented:');
+    expect(email.html).toContain('<strong>ready</strong>');
+    expect(email.text).toContain('@Jane Tester');
+    expect(email.text).toContain('2 files attached, to download from the task:');
+    expect(email.text).toContain('hours.pdf (184 kB)');
+    expect(email.text).toContain('notes.txt (15 bytes)');
+    expect(email.html).not.toContain('/attachments/');
+    expect(email.text).toContain('Sam Support changed the status from To do to In progress.');
+    expect(email.text).toContain('Someone changed the status from In review to Cancelled.');
+    expect(email.text).toContain('Morgan Manager assigned this task to you.');
+    expect(email.text).toContain('Anna Admin subscribed you to this task.');
+    expect(email.text).toContain('Casey Client mentioned you in the description:');
+    expect(email.text).toContain('Sam Support mentioned you in a comment:');
+    expect(email.text).toContain('WEB-12 is due tomorrow, Fri, Dec 25, 2026.');
+    expect(email.text).toContain('WEB-12 was due Sun, Dec 20, 2026 and is still open.');
+    expect(email.text).toContain('Replies to this email aren’t read.');
+    expect(email.text).toContain(
+      'The link in this email signs you in to Adiutor for 14 days, so don’t forward it.',
+    );
+    // The task comes before any link someone wrote in a text.
+    expectBasics(email, url);
+  });
+
+  it('names someone without a name as "Someone"', async () => {
+    const email = await taskUpdateEmail('jane@adiutor.test', {
+      ...base,
+      items: [
+        { event: 'assigned', by: null },
+        { event: 'subscribed', by: null },
+      ],
+    });
+
+    expect(email.text).toContain('Someone assigned this task to you.');
+    expect(email.text).toContain('Someone subscribed you to this task.');
+  });
+
+  it('says in the footer why the reader gets it, and where to stop it', async () => {
+    const items = [{ event: 'assigned', by: 'Sam Support' }] as const;
+    const assignee = await taskUpdateEmail('jane@adiutor.test', { ...base, items });
+    const subscriber = await taskUpdateEmail('jane@adiutor.test', {
+      ...base,
+      role: 'subscriber',
+      items,
+    });
+
+    expect(assignee.text).toContain('this task is assigned to you');
+    expect(assignee.text).not.toContain('Unsubscribe');
+    expect(subscriber.text).toContain('you’re subscribed to this task');
+    expect(subscriber.text).toContain('choose Unsubscribe');
+    for (const email of [assignee, subscriber]) {
+      expect(email.html).toContain(`href="${appUrl}${TASK_EMAILS_PATH}"`);
+      expect(email.text).toContain(`your account ${appUrl}${TASK_EMAILS_PATH}`);
+    }
+  });
+
+  it.each(LOCALES)(
+    '%s: is worded in the reader’s language, with the status names',
+    async (locale) => {
+      const props = {
+        ...base,
+        items: [
+          { event: 'status', by: 'Sam Support', from: 'todo', to: 'done' },
+          { event: 'overdue', due: '2026-12-20' },
+        ],
+      } as const;
+      const [email, inEnglish] = await Promise.all([
+        taskUpdateEmail('jane@adiutor.test', { ...props, locale }),
+        taskUpdateEmail('jane@adiutor.test', { ...props, locale: 'en-US' }),
+      ]);
+
+      expect(email.text.match(/https?:\/\/\S+/)?.[0]).toBe(url);
+      expect(email.text).toContain('Sam Support');
+      expect(email.text).toContain('Adiutor');
+      expect(email.html).toContain(`href="${appUrl}${TASK_EMAILS_PATH}"`);
+      if (locale !== 'en-US') {
+        expect(email.text).not.toBe(inEnglish.text);
+        expect(email.text).not.toContain('To do');
+      }
+    },
+  );
 });

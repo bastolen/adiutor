@@ -41,6 +41,7 @@ export const QUEUED_JOB_NAMES = [
   'webhook-delivery',
   'webhook-turned-off',
   'hours-notice',
+  'task-update',
 ] as const;
 
 /** A recurring job or a kind of queued job. */

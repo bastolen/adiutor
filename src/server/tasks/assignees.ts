@@ -33,6 +33,7 @@ import { getTaskAccess } from './access';
 import { assertTaskChangeLimit, changeTask, TASK_CHANGE_MOMENT, taskToChange } from './change';
 import { assignableIn, subscribeAutomatically, TASK_ASSIGNED } from './participants';
 import personKey, { byNameThenKey } from './person-key';
+import { tellTaskAssigned } from './tell-people';
 
 /**
  * The most people one change adds, and the most it removes (and subscribes
@@ -192,12 +193,25 @@ export async function changeTaskAssignees(
           ...adding.map((id) => entry(id, 'assigned')),
           ...removing.map((id) => entry(id, 'unassigned')),
         ])
-        .returning({ createdAt: taskEntry.createdAt });
+        .returning({
+          id: taskEntry.id,
+          personId: taskEntry.personId,
+          toValue: taskEntry.toValue,
+          createdAt: taskEntry.createdAt,
+        });
       const latest = Math.max(...stored.map(({ createdAt }) => createdAt.getTime()));
       await tx
         .update(task)
         .set({ lastActivityAt: new Date(latest) })
         .where(eq(task.id, locked.task.id));
+      // The people assigned hear of it; the people removed don't.
+      await tellTaskAssigned(
+        tx,
+        { task: locked.task, actorId: actor.id },
+        stored.flatMap(({ id, personId, toValue }) =>
+          personId !== null && toValue === 'assigned' ? [{ userId: personId, entryId: id }] : [],
+        ),
+      );
       return { added: adding.length, removed: removing.length };
     },
     // The people a change adds or removes, whose accounts its rows point at.

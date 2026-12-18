@@ -19,6 +19,7 @@
       "reply-notice": "Laat iemand weten dat diens reactie per e-mail niet aan het verzoek is toegevoegd, en waarom.",
       "held-mail": "Vraagt iemand op het adres van diens account of diens mail aan het supportadres als verzoek moet worden ingediend.",
       "request-update": "Laat de mensen bij een verzoek, en de webhooks die het willen, weten wat ermee gebeurd is.",
+      "task-update": "Laat de mensen bij een taak van een project weten wat ermee gebeurd is, en herinnert ze aan de deadline.",
       "webhook-delivery": "Probeert een levering aan een webhook opnieuw, als een eerdere poging mislukte.",
       "webhook-turned-off": "Laat de beheerders onder de medewerkers weten dat een webhook is uitgezet omdat die bleef mislukken.",
       "request-deadlines": "Rekent de SLA-deadlines van open verzoeken opnieuw uit na een wijziging van een SLA, de SLA van een bedrijf, de openingstijden, de sluitingsdagen of de standaardtijdzone.",

@@ -391,6 +391,25 @@
       "replyMarker": "{kind, select, note {Reply above this line to add an internal note} other {Reply above this line to answer}}",
       "signInNote": "{days, plural, one {The links in this email sign you in to {staff} for # day, so don’t forward it.} other {The links in this email sign you in to {staff} for # days, so don’t forward it.}}"
     },
+    "taskUpdate": {
+      "subject": "{reference}: {title}",
+      "preview": "{event, select, comment {{known, select, yes {{name} commented.} other {Someone commented.}}} status {{known, select, yes {{name} changed the status.} other {Someone changed the status.}}} assigned {{known, select, yes {{name} assigned this task to you.} other {Someone assigned this task to you.}}} mentioned {{known, select, yes {{name} mentioned you.} other {Someone mentioned you.}}} dueSoon {This task is due tomorrow.} overdue {This task is overdue.} other {{known, select, yes {{name} subscribed you to this task.} other {Someone subscribed you to this task.}}}}",
+      "reason": "{role, select, assignee {You’re receiving this because this task is assigned to you. You can turn off emails about tasks in <account>your account</account>.} other {You’re receiving this because you’re subscribed to this task. To stop, open the task and choose Unsubscribe, or turn off emails about tasks in <account>your account</account>.}}",
+      "where": "<link>{reference}</link> · {project}",
+      "comment": "{known, select, yes {<strong>{name}</strong> commented:} other {Someone commented:}}",
+      "files": "{count, plural, one {# file attached, to download from the task:} other {# files attached, to download from the task:}}",
+      "file": "{name} ({size})",
+      "statusName": "{status, select, todo {To do} in_progress {In progress} in_review {In review} done {Done} cancelled {Cancelled} other {Unknown}}",
+      "status": "{known, select, yes {<strong>{name}</strong> changed the status from {from} to {to}.} other {Someone changed the status from {from} to {to}.}}",
+      "assigned": "{known, select, yes {<strong>{name}</strong> assigned this task to you.} other {Someone assigned this task to you.}}",
+      "mentioned": "{where, select, description {{known, select, yes {<strong>{name}</strong> mentioned you in the description:} other {Someone mentioned you in the description:}}} other {{known, select, yes {<strong>{name}</strong> mentioned you in a comment:} other {Someone mentioned you in a comment:}}}}",
+      "subscribed": "{known, select, yes {<strong>{name}</strong> subscribed you to this task.} other {Someone subscribed you to this task.}}",
+      "dueSoon": "<strong>{reference}</strong> is due tomorrow, {date}.",
+      "overdue": "<strong>{reference}</strong> was due {date} and is still open.",
+      "button": "Open task",
+      "noReply": "Replies to this email aren’t read. To answer, open the task.",
+      "signInNote": "{days, plural, one {The link in this email signs you in to {staff} for # day, so don’t forward it.} other {The link in this email signs you in to {staff} for # days, so don’t forward it.}}"
+    },
     "webhookTurnedOff": {
       "subject": "The webhook “{name}” was turned off",
       "reason": "You’re receiving this because you’re a staff Admin on {staff}, who set up webhooks.",

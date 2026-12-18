@@ -25,5 +25,12 @@ export { isWebhookNews, REQUEST_UPDATES_GROUP, requestUpdateJob } from './reques
 export type { RequestUpdateEvent, WebhookNewsPayload } from './request-updates';
 export { queueDeadlineSweep, requestDeadlinesJob } from './request-deadlines';
 export { securityNoticeJob } from './security-notice';
+export {
+  TASK_UPDATE_EVENTS,
+  TASK_UPDATES_GROUP,
+  type TaskUpdateEvent,
+  type TaskUpdatePayload,
+  taskUpdateJob,
+} from './task-updates';
 export { webhookDeliveryJob, webhookTurnedOffJob } from './webhooks';
 export type { SecurityNoticePayload } from './security-notice';

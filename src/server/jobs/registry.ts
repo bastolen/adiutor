@@ -13,6 +13,7 @@ import { requestUpdateRunner, requestUpdatesBatch } from './queued/request-updat
 import securityNoticeJob from './queued/security-notice';
 import smtpChangedJob from './queued/smtp-changed';
 import staffAdminAddedJob from './queued/staff-admin-added';
+import { taskUpdateRunner, taskUpdatesBatch } from './queued/task-updates';
 import webhookDeliveryJob from './queued/webhook-delivery';
 import webhookTurnedOffJob from './queued/webhook-turned-off';
 import attachmentFiles from './recurring/attachment-files';
@@ -65,6 +66,7 @@ export const QUEUED_JOBS: readonly QueuedJobRunner[] = [
   webhookDeliveryJob,
   webhookTurnedOffJob,
   hoursNoticeJob,
+  taskUpdateRunner,
 ];
 
 /**
@@ -78,4 +80,4 @@ export function findQueuedKind(name: string): QueuedJobRunner | undefined {
 }
 
 /** The batches of the batch groups that kinds of queued job name in `batch.group`. */
-export const JOB_BATCHES: readonly JobBatch[] = [requestUpdatesBatch];
+export const JOB_BATCHES: readonly JobBatch[] = [requestUpdatesBatch, taskUpdatesBatch];

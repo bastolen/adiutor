@@ -391,6 +391,25 @@
       "replyMarker": "{kind, select, note {Antwoord boven deze regel om een interne notitie toe te voegen} other {Antwoord boven deze regel om te reageren}}",
       "signInNote": "{days, plural, one {Met de links in deze e-mail log je # dag lang in bij {staff}, dus stuur hem niet door.} other {Met de links in deze e-mail log je # dagen lang in bij {staff}, dus stuur hem niet door.}}"
     },
+    "taskUpdate": {
+      "subject": "{reference}: {title}",
+      "preview": "{event, select, comment {{known, select, yes {{name} heeft gereageerd.} other {Iemand heeft gereageerd.}}} status {{known, select, yes {{name} heeft de status gewijzigd.} other {Iemand heeft de status gewijzigd.}}} assigned {{known, select, yes {{name} heeft deze taak aan jou toegewezen.} other {Iemand heeft deze taak aan jou toegewezen.}}} mentioned {{known, select, yes {{name} heeft je genoemd.} other {Iemand heeft je genoemd.}}} dueSoon {Deze taak moet morgen klaar zijn.} overdue {Deze taak is te laat.} other {{known, select, yes {{name} heeft je op deze taak geabonneerd.} other {Iemand heeft je op deze taak geabonneerd.}}}}",
+      "reason": "{role, select, assignee {Je ontvangt dit omdat deze taak aan jou is toegewezen. Je kunt e-mails over taken uitzetten in <account>je account</account>.} other {Je ontvangt dit omdat je op deze taak bent geabonneerd. Wil je dat niet meer, open dan de taak en kies Abonnement opzeggen, of zet e-mails over taken uit in <account>je account</account>.}}",
+      "where": "<link>{reference}</link> · {project}",
+      "comment": "{known, select, yes {<strong>{name}</strong> heeft gereageerd:} other {Iemand heeft gereageerd:}}",
+      "files": "{count, plural, one {# bestand toegevoegd, te downloaden vanuit de taak:} other {# bestanden toegevoegd, te downloaden vanuit de taak:}}",
+      "file": "{name} ({size})",
+      "statusName": "{status, select, todo {Te doen} in_progress {Bezig} in_review {Ter beoordeling} done {Klaar} cancelled {Geannuleerd} other {Onbekend}}",
+      "status": "{known, select, yes {<strong>{name}</strong> heeft de status gewijzigd van {from} naar {to}.} other {Iemand heeft de status gewijzigd van {from} naar {to}.}}",
+      "assigned": "{known, select, yes {<strong>{name}</strong> heeft deze taak aan jou toegewezen.} other {Iemand heeft deze taak aan jou toegewezen.}}",
+      "mentioned": "{where, select, description {{known, select, yes {<strong>{name}</strong> heeft je genoemd in de beschrijving:} other {Iemand heeft je genoemd in de beschrijving:}}} other {{known, select, yes {<strong>{name}</strong> heeft je genoemd in een reactie:} other {Iemand heeft je genoemd in een reactie:}}}}",
+      "subscribed": "{known, select, yes {<strong>{name}</strong> heeft je op deze taak geabonneerd.} other {Iemand heeft je op deze taak geabonneerd.}}",
+      "dueSoon": "<strong>{reference}</strong> moet morgen klaar zijn, {date}.",
+      "overdue": "<strong>{reference}</strong> moest klaar zijn op {date} en is nog open.",
+      "button": "Taak openen",
+      "noReply": "Antwoorden op deze e-mail worden niet gelezen. Open de taak om te reageren.",
+      "signInNote": "{days, plural, one {Met de link in deze e-mail log je # dag lang in bij {staff}, dus stuur hem niet door.} other {Met de link in deze e-mail log je # dagen lang in bij {staff}, dus stuur hem niet door.}}"
+    },
     "webhookTurnedOff": {
       "subject": "De webhook ‘{name}’ is uitgezet",
       "reason": "Je krijgt dit omdat je beheerder van de medewerkers bent op {staff}: beheerders stellen de webhooks in.",
