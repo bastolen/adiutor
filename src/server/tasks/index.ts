@@ -6,8 +6,9 @@
  * and subscribing to them, breaking them down into subtasks and keeping
  * their checklists, reading one and listing a project's, listing the
  * reader's own across projects (My tasks), taking people off tasks
- * once they lost their place there, and reading what an email about a task
- * may tell (decision 0091). The code lives in the files next to
+ * once they lost their place there, reading what an email about a task
+ * may tell and where its sign-in link may take its person (decision 0091).
+ * The code lives in the files next to
  * it, and nothing outside this folder imports them directly. Tasks reach
  * their project only through the projects module's own API, and have
  * nothing to do with requests.
@@ -69,6 +70,7 @@ export {
   type TaskUpdate,
   type TaskUpdateAnchor,
 } from './read-task-update';
+export { type TaskSignInTarget, taskSignInTarget } from './sign-in-target';
 export {
   countMyOpenTasks,
   listMyTaskProjects,

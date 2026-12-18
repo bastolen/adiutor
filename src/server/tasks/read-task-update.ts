@@ -4,7 +4,7 @@
  * only IDs, so the names, the texts and whether the news is still true and
  * still theirs are read here, by the rules the task's page uses.
  */
-import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 
 import { requestAttachment, task, taskEntry, user } from '@/db/schema';
 import type {
@@ -28,7 +28,6 @@ import type { ServiceContext } from '../context';
 import { ServiceError } from '../errors';
 import { getProjectAccessById } from '../projects';
 import type { TaskUpdatePayload } from '../queue';
-import { MAX_EARLIER_TASK_CHUNKS, TASK_HISTORY_CHUNK } from './detail';
 import { loadTaskMentions } from './mentions';
 import { loadAssignees, loadSubscribers } from './participants';
 
@@ -42,10 +41,11 @@ export interface QueuedTaskNews extends TaskUpdatePayload {
 export interface TaskUpdateAnchor {
   /** The anchor on the task's page (`TASK_DESCRIPTION_ANCHOR`, `taskCommentAnchor`). */
   anchor: string;
-  /** The comment it's at, which the link names so the page shows it; `null` for the description. */
+  /**
+   * The comment it's at, which the link names, so the page it opens shows the
+   * earlier part of the history the comment needs; `null` for the description.
+   */
   entryId: string | null;
-  /** How many earlier chunks of the history the page adds to show it (`?earlier=`). */
-  earlier: number;
 }
 
 /** What one person's email about a task shows. */
@@ -76,7 +76,7 @@ export interface TaskUpdate {
   skipped: string[];
 }
 
-/** An entry of the task's history the news is about, with its place on the page. */
+/** An entry of the task's history the news is about. */
 interface NewsEntry {
   id: string;
   kind: string;
@@ -86,8 +86,6 @@ interface NewsEntry {
   fromValue: string | null;
   toValue: string | null;
   personId: string | null;
-  /** Its place in the history, 1 for the newest entry, as the page reads it. */
-  place: number;
 }
 
 /** What the items are read from. */
@@ -271,18 +269,11 @@ function anchorOf(
   item: TaskUpdateEmailItem,
 ): TaskUpdateAnchor | null {
   if (item.event === 'mentioned' && item.where === 'description') {
-    return { anchor: TASK_DESCRIPTION_ANCHOR, entryId: null, earlier: 0 };
+    return { anchor: TASK_DESCRIPTION_ANCHOR, entryId: null };
   }
   const comment = commentOf(context, piece.entryId);
   if ((item.event === 'comment' || item.event === 'mentioned') && comment) {
-    return {
-      anchor: taskCommentAnchor(comment.id),
-      entryId: comment.id,
-      earlier: Math.min(
-        Math.floor((comment.place - 1) / TASK_HISTORY_CHUNK),
-        MAX_EARLIER_TASK_CHUNKS,
-      ),
-    };
+    return { anchor: taskCommentAnchor(comment.id), entryId: comment.id };
   }
   return null;
 }
@@ -363,8 +354,7 @@ async function projectReadBy(
 }
 
 /**
- * Loads the entries the news is about, each with its author's name and its
- * place in the history.
+ * Loads the entries the news is about, each with its author's name.
  *
  * @param ctx - Service context.
  * @param taskId - The task.
@@ -379,17 +369,6 @@ async function loadNewsEntries(
   if (entryIds.length === 0) {
     return [];
   }
-  const placed = ctx.db
-    .select({
-      id: taskEntry.id,
-      place:
-        sql<number>`(row_number() over (order by ${desc(taskEntry.createdAt)}, ${desc(taskEntry.id)}))::int`.as(
-          'place',
-        ),
-    })
-    .from(taskEntry)
-    .where(eq(taskEntry.taskId, taskId))
-    .as('placed');
   const rows = await ctx.db
     .select({
       id: taskEntry.id,
@@ -400,10 +379,8 @@ async function loadNewsEntries(
       fromValue: taskEntry.fromValue,
       toValue: taskEntry.toValue,
       personId: taskEntry.personId,
-      place: placed.place,
     })
     .from(taskEntry)
-    .innerJoin(placed, eq(placed.id, taskEntry.id))
     .leftJoin(user, eq(user.id, taskEntry.authorId))
     .where(and(eq(taskEntry.taskId, taskId), inArray(taskEntry.id, [...entryIds])));
   return rows.map((row) => ({ ...row, authorName: visibleName(row.authorName) }));

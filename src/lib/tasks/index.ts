@@ -7,7 +7,12 @@
  * Everything here is free of zod and of server code, so the database schema,
  * the services and client components can all import it.
  */
-export { TASK_DESCRIPTION_ANCHOR, taskCommentAnchor, taskPathAt } from './anchors';
+export {
+  TASK_DESCRIPTION_ANCHOR,
+  taskCommentAnchor,
+  taskPathAt,
+  taskPathWithEarlier,
+} from './anchors';
 export {
   CLOSED_TASK_LANE_LIMIT,
   projectBoardPath,

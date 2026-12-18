@@ -25,7 +25,12 @@ const JANE = { name: 'Jane Tester', email: 'jane@adiutor.test' };
 const ALEX: SignedInAccount = { name: 'Alex Tester', email: 'alex@adiutor.test', same: false };
 
 /** The request the test link opens; Continue waits for a click unless a test says otherwise. */
-const REQUEST = { reference: 'AD-142', requestHref: '/requests/142', continueByItself: false };
+const REQUEST = {
+  reference: 'AD-142',
+  target: 'request' as const,
+  href: '/requests/142',
+  continueByItself: false,
+};
 
 /** Query string the mocked `useSearchParams` returns. */
 let searchParams = new URLSearchParams();
@@ -61,6 +66,24 @@ describe('RequestLinkForm', () => {
 
     fireEvent.submit(form);
     expect(button).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('names a task, not a request, for the link in an email about a task', () => {
+    searchParams = new URLSearchParams({ token: 'abc' });
+    render(
+      <RequestLinkForm
+        account={JANE}
+        {...REQUEST}
+        reference="ABC-12"
+        target="task"
+        href="/tasks/ABC-12"
+        signedIn={null}
+      />,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Open ABC-12' })).toBeInTheDocument();
+    expect(screen.getByText(/an email about task ABC-12/)).toBeInTheDocument();
+    expect(screen.getByText(/open the task\./)).toBeInTheDocument();
   });
 
   it('passes the entry the link points at on with Continue, and drops anything else', () => {

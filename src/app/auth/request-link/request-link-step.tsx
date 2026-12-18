@@ -1,6 +1,6 @@
 /**
- * @file The content of the request link's confirmation page: it looks the
- * link up without using it, and shows the account to continue as, or why
+ * @file The content of the request link's confirmation page (for a task's
+ * link too, decision 0091): it looks the link up without using it, and shows the account to continue as, or why
  * the link can't be used here. With nobody signed in in this browser, it
  * continues by itself (decision 0038).
  */
@@ -15,7 +15,6 @@ import AuthHeading from '@/components/ui/auth-heading';
 import Button from '@/components/ui/button';
 import IconTile from '@/components/ui/icon-tile';
 import { signInPath } from '@/lib/redirect';
-import { requestPathWithEntry } from '@/lib/requests';
 import { type SearchParams, searchParam } from '@/lib/search-params';
 import { REQUEST_LINK_DAYS, REQUEST_LINK_RETRY_PARAM } from '@/lib/sign-in/request-link';
 import appContext from '@/server/app-context';
@@ -51,22 +50,17 @@ function SignedInAsSomeone({ staff }: { staff: string }) {
 }
 
 /**
- * The sign-in page, returning to the request (and the entry the link points
- * at, and the stars a rating link stands for) when the link names one.
+ * The sign-in page, returning to the request or task the link opens (at the
+ * entry it points at, with the stars a rating link stands for) when it names
+ * one.
  *
  * @param view - What the link is.
- * @param entry - The entry the link points at, if any.
- * @param rate - The stars a rating link stands for, if any.
  */
-function signInHref(
-  view: RequestLinkView | null,
-  entry: string | null = null,
-  rate: string | null = null,
-): string {
-  if (view === null || view.state === 'unknown') {
+function signInHref(view: RequestLinkView | null): string {
+  if (view === null || view.state === 'unknown' || view.path === null) {
     return '/auth';
   }
-  return signInPath(requestPathWithEntry(view.reference, entry, rate));
+  return signInPath(view.path);
 }
 
 /**
@@ -95,14 +89,18 @@ export default async function RequestLinkStep({
   const rate = searchParam(params.rate) ?? null;
   // The page's own Continue came back here: it waits for a click.
   const retry = searchParam(params[REQUEST_LINK_RETRY_PARAM]) === '1';
-  const unusable = t('requestLink.unusable', { days: REQUEST_LINK_DAYS });
   if (!token) {
-    return <UnusableLink description={unusable} href={signInHref(null)} />;
+    return (
+      <UnusableLink
+        description={t('requestLink.unusable', { days: REQUEST_LINK_DAYS, target: 'request' })}
+        href={signInHref(null)}
+      />
+    );
   }
 
   let view: RequestLinkView;
   try {
-    view = await getRequestLinkView(appContext, token);
+    view = await getRequestLinkView(appContext, token, { entry, rate });
   } catch (error) {
     if (error instanceof ServiceError && error.code === 'rate_limited') {
       return (
@@ -118,7 +116,13 @@ export default async function RequestLinkStep({
     throw error;
   }
   if (view.state !== 'usable') {
-    return <UnusableLink description={unusable} href={signInHref(view, entry, rate)} />;
+    const target = view.state === 'unknown' ? 'request' : view.target;
+    return (
+      <UnusableLink
+        description={t('requestLink.unusable', { days: REQUEST_LINK_DAYS, target })}
+        href={signInHref(view)}
+      />
+    );
   }
 
   const actor = await getOptionalActor();
@@ -130,7 +134,8 @@ export default async function RequestLinkStep({
       account={{ name: view.account.name, email: view.account.email }}
       continueByItself={!actor && !retry}
       reference={view.reference}
-      requestHref={requestPathWithEntry(view.reference, entry, rate)}
+      target={view.target}
+      href={view.path}
       signedIn={
         actor && {
           name: actor.name,

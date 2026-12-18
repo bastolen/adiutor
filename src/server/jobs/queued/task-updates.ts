@@ -4,7 +4,8 @@
  * language. What it may show is read when it's sent (`readTaskUpdate`), so
  * someone who is no longer on the task, no longer reads its project or
  * turned emails about tasks off gets nothing, and their jobs are skipped.
- * Its link opens the task at the first news that has a place on its page.
+ * Its link signs the reader in (`createTaskLink`, decision 0091) and opens
+ * the task at the first news that has a place on its page.
  * Every email about a task belongs to the task's thread (`taskThreadId`), so
  * mail apps show them together. Nobody answers one by replying. A mail
  * problem throws, so the batch is tried again later with whatever was
@@ -12,8 +13,9 @@
  */
 import { taskUpdateEmail } from '@/emails/task-update';
 import { newMessageId, taskThreadId } from '@/lib/email-ids';
-import { taskPath, taskPathAt } from '@/lib/tasks';
+import { requestLinkPath } from '@/lib/sign-in/request-link';
 
+import { createTaskLink } from '../../auth/request-links';
 import { loadEmailBrand } from '../../branding';
 import { TASK_UPDATES_GROUP, taskUpdateJob } from '../../queue';
 import recipientLocale from '../../recipient-locale';
@@ -51,6 +53,7 @@ export const taskUpdatesBatch = defineJobBatch({
       return { skipped: jobs.map(({ id }) => id) };
     }
     const { reference } = update.task;
+    const linkToken = await createTaskLink(ctx.db, { userId: first.userId, taskId: first.taskId });
     const email = await taskUpdateEmail(update.recipient.email, {
       appUrl: ctx.baseUrl,
       brand: await loadEmailBrand(ctx.db),
@@ -58,11 +61,11 @@ export const taskUpdatesBatch = defineJobBatch({
       reference,
       title: update.task.title,
       projectName: update.task.projectName,
-      // The task at the first news the email tells of.
-      url: `${ctx.baseUrl}${
-        update.anchor
-          ? taskPathAt(reference, update.anchor.anchor, update.anchor.earlier)
-          : taskPath(reference)
+      // The reader's own link that signs them in, opening the task at the first news the email
+      // tells of: the browser keeps the anchor through the link's redirect, and the comment's
+      // place on the page is read when the link is followed.
+      url: `${ctx.baseUrl}${requestLinkPath(linkToken, { entry: update.anchor?.entryId ?? null })}${
+        update.anchor ? `#${update.anchor.anchor}` : ''
       }`,
       role: update.role,
       items: update.items,

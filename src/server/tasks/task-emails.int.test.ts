@@ -9,7 +9,14 @@
 import { and, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { project, projectCompany, queuedJob, taskParticipant, user } from '@/db/schema';
+import {
+  project,
+  projectCompany,
+  queuedJob,
+  requestSignInLink,
+  taskParticipant,
+  user,
+} from '@/db/schema';
 import { writtenMentionMarker } from '@/lib/requests';
 
 import {
@@ -203,8 +210,14 @@ describe('the emails about a task', () => {
     expect(email?.text).toContain(`${world.staff.name} commented:`);
     expect(email?.html).toContain('<strong>new</strong>');
     expect(email?.text).toContain('from To do to In review');
-    // Its link opens the task at the comment.
-    expect(email?.text).toMatch(new RegExp(`/tasks/${ref}#comment-`));
+    // Its link is the follower's own, which signs them in and opens the task at the comment.
+    expect(email?.text).toMatch(
+      /\/api\/auth\/request-link\/sign-in\?token=[\w-]+&entry=[\da-f-]+#comment-[\da-f-]+/,
+    );
+    const links = await db
+      .select({ userId: requestSignInLink.userId, taskId: requestSignInLink.taskId })
+      .from(requestSignInLink);
+    expect(links).toEqual(expect.arrayContaining([{ userId: world.follower.id, taskId }]));
     expect(email?.text).not.toContain(world.staff.email);
     expect(emailTo(world.worker)?.text).toContain('assigned to you');
   });

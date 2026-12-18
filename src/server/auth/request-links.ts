@@ -1,15 +1,16 @@
 /**
  * @file The links in emails about requests that sign their recipient in
- * (decision 0036). The job that sends such an email makes a link for its
- * recipient ({@link createRequestLink}); a person's click on it signs them in
- * and opens the request ({@link followRequestLink}, from Better Auth's endpoint
- * in `src/lib/sign-in/request-link-plugin.ts`), as often as they click it,
- * for 14 days. The session it starts skips the step-up page but proved no
+ * (decision 0036), and the same links in emails about tasks (decision 0091).
+ * The job that sends such an email makes a link for its recipient
+ * ({@link createRequestLink}, {@link createTaskLink}); a person's click on it
+ * signs them in and opens the request or the task ({@link followRequestLink},
+ * from Better Auth's endpoint in `src/lib/sign-in/request-link-plugin.ts`), as
+ * often as they click it, for 14 days. The session it starts skips the step-up page but proved no
  * second step, so every change that needs a recent confirmation asks for it
  * straight away (`SessionMfa.fromRequestLink` in `src/lib/authz/mfa/`).
  *
- * A link only signs in while its person can still read the request, and
- * ends early whenever the user's trusted devices are forgotten
+ * A link only signs in while its person can still read the request, or the
+ * task's project (`taskSignInTarget`, which the tasks decide), and ends early whenever the user's trusted devices are forgotten
  * (`forgetSecondStepSkips` in `./second-step-skips.ts`).
  * Anything that isn't a person's click on a link that can still be used, or
  * that would sign someone else out in that browser, goes to the confirmation
@@ -26,6 +27,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import { db as appDb, type DatabaseOrTransaction } from '@/db';
 import { company, membership, request, requestSignInLink, user } from '@/db/schema';
 import { getInternalRequestPermissions, getPermissions } from '@/lib/authz/permissions';
+import { defined } from '@/lib/defined';
 import { signInPath } from '@/lib/redirect';
 import ipAddressOptions from '@/lib/request/ip-address-options';
 import isOwnPagePost from '@/lib/request/own-page-post';
@@ -45,6 +47,7 @@ import {
   RATE_LIMITS,
   releaseRateLimitHit,
 } from '../rate-limit';
+import { taskSignInTarget } from '../tasks';
 import type { LinkAccount } from './email-links';
 import { type SessionCookieContext, signedSession } from './signed-session';
 
@@ -73,6 +76,32 @@ export async function createRequestLink(
 }
 
 /**
+ * Makes a link for the person an email about a task goes to (decision 0091),
+ * as {@link createRequestLink} does for a request.
+ *
+ * @param db - Database client or transaction.
+ * @param link - Whom it signs in, and which task it opens.
+ * @param link.userId - The person the email goes to.
+ * @param link.taskId - The task.
+ * @returns The token.
+ */
+export async function createTaskLink(
+  db: DatabaseOrTransaction,
+  link: { userId: string; taskId: string },
+): Promise<string> {
+  const token = generateToken();
+  await db.insert(requestSignInLink).values({
+    ...link,
+    tokenHash: hashToken(token),
+    expiresAt: sql`now() + make_interval(days => ${REQUEST_LINK_DAYS})`,
+  });
+  return token;
+}
+
+/** What a sign-in link opens: a request (decision 0036) or a task (decision 0091). */
+export type SignInLinkTarget = 'request' | 'task';
+
+/**
  * What a request link is, for its endpoint and its confirmation page:
  *
  * - `usable`: it signs in (with the account and the request it opens);
@@ -81,18 +110,31 @@ export async function createRequestLink(
  *   longer read the request);
  * - `unknown`: no such link.
  *
- * Only a usable link names its account. A known link names its request's
- * number, so signing in another way can still return to the request.
+ * Only a usable link names its account. A known link says what it opens
+ * and names its number and page, so signing in another way can still return
+ * there; a task's only while its person reads the task's project now.
  */
 export type RequestLinkView =
   | { state: 'unknown' }
-  | { state: 'ended' | 'unavailable'; reference: string }
+  | {
+      state: 'ended' | 'unavailable';
+      /** What it opens. */
+      target: SignInLinkTarget;
+      /** Its number, e.g. "AD-142"; `null` for a task its person can't read now. */
+      reference: string | null;
+      /** Its page, at what the link points at; `null` without a number. */
+      path: string | null;
+    }
   | {
       state: 'usable';
       /** The link's ID. */
       linkId: string;
-      /** The request's number as people see it, e.g. "AD-142". */
+      /** What it opens. */
+      target: SignInLinkTarget;
+      /** The request's or the task's number as people see it, e.g. "AD-142" or "ABC-12". */
       reference: string;
+      /** Its page, at what the link points at (without an anchor, which the browser keeps). */
+      path: string;
       /** Whom it signs in. */
       account: LinkAccount;
     };
@@ -104,6 +146,10 @@ export type RequestLinkView =
  *
  * @param ctx - Service context.
  * @param token - The token from the link (unvalidated input is fine).
+ * @param at - What the link points at, for the page it opens (unvalidated input is fine).
+ * @param at.entry - The entry: a request's (`?entry=`) or a task's comment (with the earlier
+ *   chunks of its history it needs).
+ * @param at.rate - The stars a request's rating link stands for.
  * @returns What the link is.
  * @throws {ServiceError} `rate_limited` after too many tokens from this IP
  *   address that aren't links.
@@ -111,6 +157,7 @@ export type RequestLinkView =
 export async function getRequestLinkView(
   ctx: Pick<ServiceContext, 'db' | 'requestInfo'>,
   token: string,
+  { entry = null, rate = null }: { entry?: string | null; rate?: string | null } = {},
 ): Promise<RequestLinkView> {
   const key = await ipRateLimitKey(ctx, 'request-link-miss');
   await assertRateLimit(ctx, key, RATE_LIMITS.requestLinkMissesPerIp);
@@ -119,6 +166,7 @@ export async function getRequestLinkView(
     .select({
       id: requestSignInLink.id,
       userId: requestSignInLink.userId,
+      taskId: requestSignInLink.taskId,
       ended: sql<boolean>`${requestSignInLink.expiresAt} <= now()`,
       number: request.number,
       companyId: request.companyId,
@@ -130,7 +178,8 @@ export async function getRequestLinkView(
       companyRole: membership.role,
     })
     .from(requestSignInLink)
-    .innerJoin(request, eq(request.id, requestSignInLink.requestId))
+    // A task's link has no request (decision 0091), and so no company either.
+    .leftJoin(request, eq(request.id, requestSignInLink.requestId))
     // An internal request has no company (decision 0048), and so no membership counts there.
     .leftJoin(company, eq(company.id, request.companyId))
     .innerJoin(user, eq(user.id, requestSignInLink.userId))
@@ -143,9 +192,37 @@ export async function getRequestLinkView(
     return { state: 'unknown' };
   }
   await releaseRateLimitHit(ctx, key);
-  const reference = formatRequestNumber(await getRequestPrefix(ctx.db), found.number);
+  if (found.taskId !== null) {
+    // Whether they read the task's project now is the tasks' to say, and only then its number.
+    const task = await taskSignInTarget(ctx.db, {
+      userId: found.userId,
+      taskId: found.taskId,
+      entry,
+    });
+    if (found.ended || found.deactivatedAt || task === null) {
+      return {
+        state: found.ended ? 'ended' : 'unavailable',
+        target: 'task',
+        reference: task?.reference ?? null,
+        path: task?.path ?? null,
+      };
+    }
+    return {
+      state: 'usable',
+      linkId: found.id,
+      target: 'task',
+      ...task,
+      account: { userId: found.userId, name: found.name, email: found.email },
+    };
+  }
+  // Every link has a request or a task (`request_sign_in_link_one_target`).
+  const reference = formatRequestNumber(
+    await getRequestPrefix(ctx.db),
+    defined(found.number, 'the request of a link without a task'),
+  );
+  const path = requestPathWithEntry(reference, entry, rate);
   if (found.ended) {
-    return { state: 'ended', reference };
+    return { state: 'ended', target: 'request', reference, path };
   }
   // Whether they can read the request now, by the rules its page uses (`getRequestAccess`): for
   // an internal request, their staff role alone.
@@ -161,19 +238,21 @@ export async function getRequestLinkView(
   // An internal request has no company to see.
   const mayRead = permissions.has('requests:view') && (internal || permissions.has('company:view'));
   if (found.deactivatedAt || !mayRead) {
-    return { state: 'unavailable', reference };
+    return { state: 'unavailable', target: 'request', reference, path };
   }
   return {
     state: 'usable',
     linkId: found.id,
+    target: 'request',
     reference,
+    path,
     account: { userId: found.userId, name: found.name, email: found.email },
   };
 }
 
 /** What Better Auth's endpoint does with a request link ({@link followRequestLink}). */
 export interface RequestLinkOutcome {
-  /** Where the browser goes next: the request, the confirmation page or the sign-in page. */
+  /** Where the browser goes next: the request or task, the confirmation page or the sign-in page. */
   location: string;
   /** Where it goes instead when the sign-in below fails after all: the confirmation page. */
   fallback: string;
@@ -188,8 +267,8 @@ interface RequestLinkContext extends SessionCookieContext {
 }
 
 /**
- * Decides what a request link does, for Better Auth's endpoint, which then
- * signs in (when `signIn` is set) and redirects:
+ * Decides what a request link (or a task's) does, for Better Auth's endpoint,
+ * which then signs in (when `signIn` is set) and redirects:
  *
  * 1. A link (`GET`) that isn't a person's click (`isPersonsClick`), or a
  *    `POST` that isn't the confirmation page's Continue (`isOwnPagePost`:
@@ -204,7 +283,7 @@ interface RequestLinkContext extends SessionCookieContext {
  * 2. A link that isn't usable ({@link getRequestLinkView}): to the
  *    confirmation page, which says so.
  * 3. That person signed in in this browser already: straight to the
- *    request, without a new session.
+ *    request (or task), without a new session.
  * 4. Someone else signed in: to the confirmation page, which says that
  *    continuing switches accounts, unless this is its Continue
  *    (`isOwnPagePost`), pressed: the one the page sends by
@@ -213,8 +292,8 @@ interface RequestLinkContext extends SessionCookieContext {
  *    pages (one written in a reply) is a same-origin click too, but never a
  *    POST.
  * 5. Past the link's sign-ins for the hour: to the sign-in page, returning
- *    to the request.
- * 6. Otherwise: sign the person in and open the request.
+ *    to the request (or task).
+ * 6. Otherwise: sign the person in and open the request (or task).
  *
  * Whenever a POST ends on the page again (or the sign-in fails), the page's
  * address says so (`retry`), so the page waits for a click instead of
@@ -228,8 +307,8 @@ interface RequestLinkContext extends SessionCookieContext {
  * @param link.auto - Whether the page sent its Continue by itself (decision 0038), which never
  *   switches from someone else signed in.
  * @param link.entry - The entry the link points at, passed on wherever it goes (`?entry=`), so
- *   the request's page shows it whatever the reader's activity filter; anything that isn't an
- *   entry's ID is left out.
+ *   the request's page shows it whatever the reader's activity filter, and a task's page the
+ *   earlier part of its history a comment needs; anything that isn't an entry's ID is left out.
  * @param link.rate - The stars a rating link stands for (decision 0079), passed on the same way
  *   (`?rate=`), so the request's page opens its rating dialog with them chosen; anything but 1
  *   to 5 is left out.
@@ -269,7 +348,7 @@ export async function followRequestLink(
   };
   let view: RequestLinkView;
   try {
-    view = await getRequestLinkView(service, token);
+    view = await getRequestLinkView(service, token, { entry, rate });
   } catch (error) {
     // Too many tokens that aren't links: the page says so.
     if (error instanceof ServiceError && error.code === 'rate_limited') {
@@ -280,7 +359,7 @@ export async function followRequestLink(
   if (view.state !== 'usable') {
     return toPage;
   }
-  const location = requestPathWithEntry(view.reference, entry, rate);
+  const location = view.path;
   const browser = await signedSession(ctx);
   if (browser?.userId === view.account.userId) {
     return { location, fallback: page };

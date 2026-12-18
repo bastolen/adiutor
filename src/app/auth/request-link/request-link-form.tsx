@@ -1,7 +1,7 @@
 /**
  * @file The Continue step of the link in an email about a request (decision
- * 0036): it names the account the link signs in to and the request it
- * opens, and only its Continue signs in, so a mail scanner that only fetches
+ * 0036) or a task (decision 0091): it names the account the link signs in to
+ * and the request or task it opens, and only its Continue signs in, so a mail scanner that only fetches
  * the link gets no session. Continue is a form `POST`, which no link can
  * send. With nobody signed in in this browser, Continue goes by itself once
  * the page has loaded (decision 0038), since some browsers (Safari) never
@@ -42,10 +42,12 @@ interface RequestLinkFormProps {
    * nobody signed in in this browser, whose Continue didn't come back to the page already.
    */
   continueByItself: boolean;
-  /** The request it opens, as people see its number, e.g. "AD-142". */
+  /** The request or task it opens, as people see its number, e.g. "AD-142" or "ABC-12". */
   reference: string;
-  /** The request's page, naming the entry the link points at (`?entry=`), if any. */
-  requestHref: string;
+  /** Whether it opens a request or a task (decision 0091), for the page's words. */
+  target: 'request' | 'task';
+  /** Its page, at the entry the link points at, if any. */
+  href: string;
   /** Whoever is signed in in this browser, or `null`. */
   signedIn: SignedInAccount | null;
 }
@@ -112,7 +114,8 @@ export default function RequestLinkForm({
   account,
   continueByItself,
   reference,
-  requestHref,
+  target,
+  href,
   signedIn,
 }: RequestLinkFormProps) {
   const t = useTranslations('auth');
@@ -180,7 +183,7 @@ export default function RequestLinkForm({
         />
         <AccountSummary {...account} />
         <Button fullWidth asChild>
-          <Link href={`${requestHref}${anchor}`}>{t('requestLink.open', { reference })}</Link>
+          <Link href={`${href}${anchor}`}>{t('requestLink.open', { reference })}</Link>
         </Button>
       </div>
     );
@@ -191,7 +194,7 @@ export default function RequestLinkForm({
       {icon}
       <AuthHeading
         title={t('requestLink.heading', { reference })}
-        description={t('requestLink.description', { reference, staff })}
+        description={t('requestLink.description', { reference, staff, target })}
       />
       <AccountSummary {...account} />
       {signedIn && (
