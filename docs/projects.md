@@ -8,8 +8,9 @@ the **companies** given access, each with a **level**: Follow or Work. Projects 
 series of changes: this page covers projects, who's in them, their [tasks](#tasks), the
 [people on tasks](#people-on-a-task), [files on a task](#files-on-a-task), [My tasks](#my-tasks),
 [subtasks](#subtasks), [checklists](#checklists), [links between tasks](#links-between-tasks),
-[requests and tasks](#requests-and-tasks) and [the board](#the-board), and grows a section with each
-part that follows (emails and the rest). Why projects and tasks sit beside requests instead of
+[requests and tasks](#requests-and-tasks), [the board](#the-board) and
+[emails about tasks](#emails-about-tasks) with their reminders, and grows a section with each part
+that follows. Why projects and tasks sit beside requests instead of
 inside them is in
 [decision 0088](decisions/0088-projects-and-tasks-beside-requests.md).
 
@@ -483,7 +484,65 @@ A task's description and comments mention people the way a request's texts do
   by it, also the editor themselves and someone who has left the project, whom a new text couldn't
   mention, and none of them is subscribed again. A mention row stays when its person loses their
   access: it's part of the text.
-- A mention tells nobody yet: emails about tasks come later in the series.
+- A mention tells the person it names ([Emails about tasks](#emails-about-tasks)).
+
+### Emails about tasks
+
+The people on a task hear by email of what happens to it, and are reminded of its due date
+([decision 0091](decisions/0091-emails-about-tasks.md)). It's the machinery of
+[emails about requests](requests.md#emails) with code of its own that never imports the requests'.
+
+**Who is told** is decided in one place, `tellPeopleOnTask` (`src/server/tasks/tell-people.ts`),
+which every change calls in its transaction:
+
+- **A comment and a new status** go to everyone on the task (its assignees who still work on the
+  project and its subscribers still in it) except whoever made the change. Someone a comment
+  mentions is told of the mention instead of the comment.
+- **Being assigned or subscribed by someone else,** and **being mentioned** in a new task's
+  description or newly in an edited text, are told to that person only.
+- **A title, priority, due date, subtask or checklist change tells nobody.**
+
+Each piece of news is a `task-update` queued job (`src/server/queue/task-updates.ts`, a payload of
+IDs only), queued in the change's transaction and batched per person and task, so one email carries
+what a tick finds.
+
+**Sending** (`readTaskUpdate` in `src/server/tasks/read-task-update.ts`, the job in
+`src/server/jobs/queued/task-updates.ts`, the template `src/emails/task-update.tsx`) reads
+everything again:
+
+- Nothing goes to someone deactivated, who turned the emails off, who is no longer on the task, or
+  who no longer reads its project; nothing is sent about a task of an archived project or while
+  projects are off.
+- News that isn't true any more is left out: a reminder for a closed task or a moved due date, an
+  assignment taken back. A comment whose mention was edited out is told as a comment.
+- People show by name only. A comment is shown with `EmailMarkdown`, its files named, never attached
+  or linked. The subject is the task's number and title, and the mail threads by task
+  (`taskThreadId` in `src/lib/email-ids.ts`) and is sent as automatic. There's no reply address:
+  replying by email isn't for tasks, and the email says so.
+
+**The switch** is **Emails about tasks** on the account's Preferences (`user.task_emails`, on by
+default; `src/server/people/task-emails.ts`), shown only to people who see projects. It covers
+updates and reminders.
+
+**The link** in the email signs its recipient in as a request's does, and opens the task at the
+comment the email is about (`createTaskLink` in `src/server/auth/request-links.ts`; see
+[Links in emails about tasks](authentication.md#links-in-emails-about-tasks)). Whether the person
+may be signed in, and what the link may open, is the tasks' decision (`taskSignInTarget` in
+`src/server/tasks/sign-in-target.ts`): only while they read the project now, and it tells nothing of
+a task they can't read, not even its number. The earlier part of the history that the comment needs
+(`?earlier=`) is worked out when the link is followed.
+
+**Reminders** (`src/lib/tasks/reminders.ts`, `src/server/tasks/reminders.ts`, the hourly
+`task-reminders` job at minute 15, see [Background jobs](jobs.md)): the people on an open task
+(assignees and subscribers as they count now) who read its project are reminded the day before the
+due date (`due_soon`) and once on a day after it passed (`overdue`), from 8:00 in their own time
+zone. The job reads the open tasks due within two days of today (UTC), soonest first, 200 at a
+time, until it's through them or its deadline comes, skips the reminders noted already before
+reading anyone's access, and does nothing while projects are off. Each reminder is noted in
+`task_reminder` (unique per task, person, kind and due date) in the transaction that queues its
+email, so a run tried again reminds nobody twice and a moved due date reminds again. It's noted
+also while the person's emails about tasks are off, so turning them on never sends old reminders.
+Its summary is the tasks checked and the emails queued.
 
 ### When people lose their place
 
@@ -742,19 +801,27 @@ the project's key and the milestone's ID or the label's key. Turning projects on
   person (themselves first); everyone in the project has **Subscribe** or
   **Unsubscribe** under the subscribers. Its activity says who assigned or removed whom in one
   sentence each. Each text shows its files, and a **Files** card under the Details lists them all
-  ([Files on a task](#files-on-a-task)). Under the description, its **Checklist** (each item's box, who ticked it and when,
-  and for whoever works on the project Edit, Up, Down, Remove and the field that adds one; the box
-  saves as soon as it's pressed) and its **Subtasks** (each by its number and title, with its
-  status, due date and who it's assigned to, how many are done, cancelled ones left out, and for
-  whoever works on the project a field that adds one by its title, **Add with details**, **Add
-  existing task** and Remove), each shown to everyone else only once it has something. A subtask
-  has no Subtasks card: its Details start with its **Parent task**, and its Back link goes there.
-  After the subtasks, its **Linked tasks** under Blocked by, Blocks and Related, each with its
-  status and assignees, and for whoever works on the project **Link a task** (how, and the number)
-  and Remove; under the details, its **Requests**, the linked requests its reader may read (number,
-  title, status and, for the staff, the company), with **Link a request** and Remove for the staff
-  who may. Each is shown to everyone else only once it has something. In an archived project, or while signed in as someone, a notice says why and nothing can be
-  changed.
+  ([Files on a task](#files-on-a-task)). The description's card also holds, under the description
+  and its files, the task's **Checklist**, **Subtasks** and **Linked tasks** as sections, each
+  only once it has something: a heading that folds it, with how many are done (subtasks cancelled
+  left out) or, for the linked tasks, how many there are, open at first unless nothing in it is
+  left to do (the linked tasks always open); each item's box (it saves as soon as it's pressed)
+  with who ticked it and when, each subtask and linked task by its number and title with its due
+  date, status and who it's assigned to, the linked tasks under small headings Blocked by, Blocks
+  and Related; and for whoever works on the project, one "⋯" menu per line (Edit, Move up, Move
+  down and Remove for an item, Remove from this task for a subtask, Remove link for a linked task)
+  and a quiet **Add item** or **Add subtask** that opens the form at the end of the list, with
+  **Cancel** (a subtask's has **Add with details** too), or **Link task**, which opens the dialog
+  that links one (how, and the number). A task without them shows none: whoever works on the
+  project adds to it with the **Add** menu in the page's header (**Checklist item** and
+  **Subtask** open that section's form with the cursor in its field, **Existing task as a
+  subtask…** a dialog that takes its number, **Linked task…** the dialog that links one), whose
+  entries go as a list fills up. A subtask takes no subtasks, so its menu has no subtask
+  entries: its Details start with its **Parent task**, and its Back link goes there. Under the
+  details, its **Requests**, the linked requests its reader may read (number, title, status and,
+  for the staff, the company), with **Link a request** and Remove for the staff who may, shown to
+  everyone else only once it has something. In an archived project, or while signed in as
+  someone, a notice says why and nothing can be changed.
 - `/projects/<key>/settings`: its **Settings** tab, for whoever may edit or manage it
   (`project:edit`, `project:manage`; everyone else gets the 404 page). Its cards, for the staff who
   manage the project:
@@ -794,7 +861,7 @@ the project's key and the milestone's ID or the label's key. Turning projects on
   (migration `drizzle/0063_task_links.sql`); a project's `project_milestone` and `project_label`
   rows, `task.milestone_id`, `task_label` and `task_entry`'s `milestone_id`, `from_milestone_id`
   and `label_id`, which point only at milestones and labels that are never deleted (migration
-  `drizzle/0065_task_milestones.sql`).
+  `drizzle/0066_task_milestones.sql`).
 - `src/server/projects/` (its `index.ts` is the public API): who reads a project, the change's lock
   and the conditions that find who works on it or is in it in a query over people
   (`worksOnProjectSql`, `inProjectSql`; `access.ts`), creating, renaming, describing, the lead
@@ -818,7 +885,8 @@ the project's key and the milestone's ID or the label's key. Turning projects on
   `src/server/attachment-access.ts` asks the tasks who reads a task's file. It reaches projects only
   through `src/server/projects/`, and never imports requests. Nothing else writes
   `task_participant`, `task_mention`, `task_link`, `task_label`, `task.milestone_id` or
-  `task_request_link`.
+  `task_request_link`. Emails and reminders: `tell-people.ts`, `read-task-update.ts`,
+  `sign-in-target.ts` and `reminders.ts`.
 - `src/server/request-tasks/` (its `index.ts` is the public API): requests linked to tasks, the only
   code that imports both `src/server/requests/` and `src/server/tasks/`: linking and unlinking from
   either page (`links.ts`), turning a request into a task (`turn.ts`) and what each page shows of the
@@ -827,12 +895,14 @@ the project's key and the milestone's ID or the label's key. Turning projects on
   after a change to who's in a project; `src/server/app-context.ts` hands it `tidyTaskPeople`.
 - `src/app/(app)/projects/[key]/tasks/`: the Tasks table and the new task form;
   `src/app/(app)/tasks/`: My tasks; `src/app/(app)/tasks/[reference]/`: a task's page, with the
-  dialogs that change who's on it (`change-task-people.tsx`), its Checklist card
-  (`checklist-card.tsx`, `checklist-controls.tsx`, `checklist-actions.ts`), its Subtasks card
-  (`subtasks-card.tsx`, `add-subtask.tsx`, `subtask-actions.ts`), its Linked tasks and Requests cards
-  (`linked-tasks-card.tsx`, `task-requests-card.tsx`, `link-dialogs.tsx`, `link-actions.ts`), with
-  the line both task lists share (`task-line.tsx`); a request's Tasks card is
-  `src/app/(app)/requests/[number]/request-tasks.tsx` (`task-controls.tsx`, `task-actions.ts`);
+  dialogs that change who's on it (`change-task-people.tsx`), the Add menu and the sections it
+  opens (`task-sections.tsx`, on `CollapsibleSection`), its Checklist (`checklist-section.tsx`,
+  `checklist-controls.tsx`, `checklist-actions.ts`) and its Subtasks (`subtasks-section.tsx`,
+  `add-subtask.tsx`, `subtask-actions.ts`) and its Linked tasks (`linked-tasks-section.tsx`), their
+  lines' "⋯" menus a `RowMenu` each, its Requests card (`task-requests-card.tsx`), the dialogs that
+  link a task or a request (`link-dialogs.tsx`, `link-actions.ts`), and the line both task lists
+  share (`task-line.tsx`); a request's Tasks card
+  is `src/app/(app)/requests/[number]/request-tasks.tsx` (`task-controls.tsx`, `task-actions.ts`);
   `src/app/(app)/_tasks/`: what they
   share (the rows of both tables, `task-table.tsx`; the status, priority and due badges, the search
   excerpt, people and texts; the people to mention at "@", `mention-actions.ts`; the filters of the

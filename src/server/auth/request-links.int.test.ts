@@ -13,12 +13,23 @@
  *   where a request came from (Safari before 16.4) has its Continue checked by
  *   its Origin, which must be exactly the site's (decision 0040); a POST that
  *   comes back to the page marks it to wait for a click;
- * - a link ends with the user's trusted devices, and is capped per hour.
+ * - a link ends with the user's trusted devices, and is capped per hour;
+ * - the same link in an email about a task (decision 0091) signs in only
+ *   while its person reads the task's project, and opens the task at the
+ *   comment it points at, telling nothing of a task its person can't read.
  */
 import { and, eq, like } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { membership, rateLimitBucket, requestSignInLink, session, user } from '@/db/schema';
+import {
+  membership,
+  projectCompany,
+  rateLimitBucket,
+  requestSignInLink,
+  session,
+  taskEntry,
+  user,
+} from '@/db/schema';
 import { auth } from '@/lib/auth';
 import { mustStepUp, needsFreshSignIn, needsRecentConfirmation } from '@/lib/authz/mfa';
 import { defined } from '@/lib/defined';
@@ -29,6 +40,7 @@ import { hashToken } from '@/lib/sign-in/tokens';
 import {
   addMember,
   addPassword,
+  companyPersonOf,
   createCompany,
   createStaffSettings,
   createUser,
@@ -37,12 +49,17 @@ import {
   setupTestContext,
   staffActor,
   storeParticipants,
+  storeProject,
   storeRequest,
+  storeTask,
+  storeTaskEntry,
   auditEvents,
+  saveSettings,
+  turnOnProjects,
 } from '../../../tests/integration/helpers';
 import { getOptionalActor } from '../authz';
 import { RATE_LIMITS } from '../rate-limit';
-import { createRequestLink, getRequestLinkView } from './request-links';
+import { createRequestLink, createTaskLink, getRequestLinkView } from './request-links';
 import { revokeOtherOwnSessions, endSessionsOf } from './sessions';
 import { cookieJar } from './test-helpers';
 
@@ -718,7 +735,9 @@ describe('looking a request link up for its page', () => {
     expect(await getRequestLinkView(ctx, token)).toEqual({
       state: 'usable',
       linkId: expect.any(String),
+      target: 'request',
       reference: 'AD-1',
+      path: REQUEST_PAGE,
       account: { userId: client, name: 'casey', email: 'casey@adiutor.test' },
     });
   });
@@ -732,11 +751,18 @@ describe('looking a request link up for its page', () => {
       .where(and(eq(membership.userId, client), eq(membership.role, 'client')));
     expect(await getRequestLinkView(ctx, token)).toEqual({
       state: 'unavailable',
+      target: 'request',
       reference: 'AD-1',
+      path: REQUEST_PAGE,
     });
 
     await endSessionsOf(db, client);
-    expect(await getRequestLinkView(ctx, token)).toEqual({ state: 'ended', reference: 'AD-1' });
+    expect(await getRequestLinkView(ctx, token)).toEqual({
+      state: 'ended',
+      target: 'request',
+      reference: 'AD-1',
+      path: REQUEST_PAGE,
+    });
     expect(await getRequestLinkView(ctx, 'not-a-link')).toEqual({ state: 'unknown' });
   });
   it('signs the staff in to an internal request, while their staff role still reads it', async () => {
@@ -753,7 +779,130 @@ describe('looking a request link up for its page', () => {
     await db.update(user).set({ platformRole: null }).where(eq(user.id, support.id));
     expect(await getRequestLinkView(ctx, token)).toEqual({
       state: 'unavailable',
+      target: 'request',
       reference: 'AD-1',
+      path: REQUEST_PAGE,
+    });
+  });
+});
+
+/**
+ * A Client of a company that follows a project, and a task there.
+ *
+ * @returns The Client, the company's and the task's IDs, and the task's number and page.
+ */
+async function clientWithTask() {
+  await turnOnProjects(db);
+  const project = await storeProject(db);
+  const { companyId, person } = await companyPersonOf(db, project.id, 'follow', 'client');
+  const { id: taskId } = await storeTask(db, project.id);
+  const reference = `${project.key}-1`;
+  return {
+    client: person,
+    companyId,
+    projectId: project.id,
+    taskId,
+    reference,
+    page: `/tasks/${reference}`,
+  };
+}
+
+describe('the link in an email about a task', () => {
+  it("signs a person's click in and opens the task", async () => {
+    const { client, taskId, page } = await clientWithTask();
+    const token = await createTaskLink(db, { userId: client.id, taskId });
+    const browser = newBrowser();
+
+    expect(await browser.open(token, CLICK_IN_EMAIL)).toBe(page);
+
+    expect(await sessionsOf(client.id)).toEqual([
+      { id: expect.any(String), fromRequestLink: true, mfaVerified: false },
+    ]);
+    const actor = defined(await actorIn(browser), 'the signed-in user');
+    expect(actor.id).toBe(client.id);
+    // Like a request's, it confirms nothing.
+    expect(actor.fromRequestLink).toBe(true);
+    expect(actor.mfaConfirmedUntil).toBeNull();
+  });
+
+  it('opens the task with the earlier part of its history a comment further back needs', async () => {
+    const { client, taskId, page } = await clientWithTask();
+    const { id: comment } = await storeTaskEntry(db, taskId, {
+      createdAt: new Date(Date.now() - 60_000),
+    });
+    await db
+      .insert(taskEntry)
+      .values(
+        Array.from({ length: 50 }, () => ({ taskId, kind: 'comment' as const, body: 'Later.' })),
+      );
+    const token = await createTaskLink(db, { userId: client.id, taskId });
+
+    expect(await newBrowser().open(token, CLICK_IN_EMAIL, { entry: comment })).toBe(
+      `${page}?earlier=1`,
+    );
+    // An entry that isn't one of the task's comments names nothing.
+    const { id: requestId } = await storeRequest(db, null);
+    expect(await getRequestLinkView(ctx, token, { entry: requestId })).toMatchObject({
+      state: 'usable',
+      path: page,
+    });
+  });
+
+  it('names the task only while its person reads the project, and signs nobody in otherwise', async () => {
+    const { client, companyId, projectId, taskId, reference, page } = await clientWithTask();
+    const token = await createTaskLink(db, { userId: client.id, taskId });
+    const usable = {
+      state: 'usable',
+      linkId: expect.any(String),
+      target: 'task',
+      reference,
+      path: page,
+      account: { userId: client.id, name: client.name, email: client.email },
+    };
+    expect(await getRequestLinkView(ctx, token)).toEqual(usable);
+
+    await saveSettings(db, { 'projects.enabled': false });
+    expect(await getRequestLinkView(ctx, token)).toEqual({
+      state: 'unavailable',
+      target: 'task',
+      reference: null,
+      path: null,
+    });
+    await turnOnProjects(db);
+    expect(await getRequestLinkView(ctx, token)).toEqual(usable);
+
+    await db
+      .delete(projectCompany)
+      .where(and(eq(projectCompany.projectId, projectId), eq(projectCompany.companyId, companyId)));
+    expect(await getRequestLinkView(ctx, token)).toEqual({
+      state: 'unavailable',
+      target: 'task',
+      reference: null,
+      path: null,
+    });
+    expect(await newBrowser().open(token, CLICK_IN_EMAIL)).toMatch(/^\/auth\/request-link\?/);
+    expect(await sessionsOf(client.id)).toEqual([]);
+
+    await endSessionsOf(db, client.id);
+    expect(await getRequestLinkView(ctx, token)).toEqual({
+      state: 'ended',
+      target: 'task',
+      reference: null,
+      path: null,
+    });
+  });
+
+  it('ends with the user’s trusted devices, as a request’s does', async () => {
+    const { client, taskId, reference, page } = await clientWithTask();
+    const token = await createTaskLink(db, { userId: client.id, taskId });
+
+    await endSessionsOf(db, client.id);
+
+    expect(await getRequestLinkView(ctx, token)).toEqual({
+      state: 'ended',
+      target: 'task',
+      reference,
+      path: page,
     });
   });
 });

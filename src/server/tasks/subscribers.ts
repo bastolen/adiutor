@@ -10,7 +10,8 @@
  *   subscriber who leaves the project no longer counts (`loadSubscribers`).
  * - **Who changes it:** everyone in the project subscribes and unsubscribes
  *   themselves while it isn't archived (`maySubscribeToTask`); whoever works
- *   on it does so for the others (`maySubscribeOthers`, `subscribableIn`).
+ *   on it does so for the others (`maySubscribeOthers`, `subscribableIn`),
+ *   who are told they were subscribed (`tellTaskSubscribed`, decision 0091).
  * - **Automatically:** whoever creates a task, comments on it, is assigned
  *   to it or is mentioned in it is subscribed (`subscribeAutomatically`);
  *   they can unsubscribe. Leading the project subscribes nobody.
@@ -37,6 +38,7 @@ import { personKeysSchema } from './assignees';
 import { assertTaskChangeLimit, changeTask, TASK_CHANGE_MOMENT, taskToChange } from './change';
 import { loadSubscribers, subscribableIn, TASK_SUBSCRIBED } from './participants';
 import personKey, { byNameThenKey } from './person-key';
+import { tellTaskSubscribed } from './tell-people';
 
 /** Someone who can be subscribed to a task, as the dialog that changes subscribers lists them. */
 export interface SubscribableTaskPerson {
@@ -211,6 +213,8 @@ export async function changeTaskSubscribers(
             createdAt: TASK_CHANGE_MOMENT,
           })),
         );
+        // The people someone else subscribed hear of it; the people unsubscribed don't.
+        await tellTaskSubscribed(tx, { task: locked.task, actorId: actor.id }, adding);
       }
       if (removing.length > 0) {
         await tx

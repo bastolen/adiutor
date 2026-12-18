@@ -6,7 +6,9 @@
  * checklist holds each place once and only a ticked item says who ticked it,
  * and what outlives an account and what goes with it. Also its files (decision
  * 0089): on a task's text or a request's, never both, and gone with the
- * task or the comment.
+ * task or the comment. And what emails about tasks need (decision 0091): a
+ * due-date reminder noted once per person, kind and due date, and a link in
+ * an email that opens a request or a task, exactly one.
  */
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -22,11 +24,13 @@ import {
 } from '../../tests/integration/helpers';
 import {
   requestAttachment,
+  requestSignInLink,
   task,
   taskChecklistItem,
   taskEntry,
   taskMention,
   taskParticipant,
+  taskReminder,
   user,
 } from './schema';
 
@@ -316,5 +320,65 @@ describe('the task_checklist_item table', () => {
 
     await db.delete(task).where(eq(task.id, taskId));
     expect(await db.select().from(taskChecklistItem)).toEqual([]);
+  });
+});
+
+describe('the task_reminder table', () => {
+  it('notes each reminder once per person, kind and due date', async () => {
+    const reminder = { taskId, userId: personId, kind: 'due_soon' as const, dueOn: '2026-12-18' };
+    await db.insert(taskReminder).values(reminder);
+    await expect(db.insert(taskReminder).values(reminder)).rejects.toThrow();
+
+    // Another kind, or a moved due date, is another reminder.
+    await db.insert(taskReminder).values({ ...reminder, kind: 'overdue' });
+    await db.insert(taskReminder).values({ ...reminder, dueOn: '2026-12-21' });
+    expect(await db.select().from(taskReminder)).toHaveLength(3);
+  });
+
+  it('goes with the task and with the person', async () => {
+    await db
+      .insert(taskReminder)
+      .values({ taskId, userId: personId, kind: 'overdue', dueOn: '2026-12-18' });
+    await db.delete(user).where(eq(user.id, personId));
+    expect(await db.select().from(taskReminder)).toEqual([]);
+
+    await db
+      .insert(taskReminder)
+      .values({ taskId, userId: authorId, kind: 'overdue', dueOn: '2026-12-18' });
+    await db.delete(task).where(eq(task.id, taskId));
+    expect(await db.select().from(taskReminder)).toEqual([]);
+  });
+});
+
+describe('a sign-in link for a task', () => {
+  /**
+   * Stores a link with the given targets.
+   *
+   * @param targets - What it opens.
+   * @param targets.requestId - A request.
+   * @param targets.taskId - A task.
+   * @returns The insert.
+   */
+  const storeLink = (targets: { requestId?: string; taskId?: string }) =>
+    db.insert(requestSignInLink).values({
+      userId: personId,
+      tokenHash: `hash-${crypto.randomUUID()}`,
+      expiresAt: new Date(Date.now() + 60_000),
+      ...targets,
+    });
+
+  it('opens a request or a task, exactly one', async () => {
+    const requestId = (await storeRequest(db, (await createCompany(db)).id)).id;
+
+    await storeLink({ taskId });
+    await storeLink({ requestId });
+    await expect(storeLink({})).rejects.toThrow();
+    await expect(storeLink({ requestId, taskId })).rejects.toThrow();
+  });
+
+  it('goes with its task', async () => {
+    await storeLink({ taskId });
+    await db.delete(task).where(eq(task.id, taskId));
+    expect(await db.select().from(requestSignInLink)).toEqual([]);
   });
 });

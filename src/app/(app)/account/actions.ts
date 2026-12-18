@@ -28,6 +28,7 @@ import setOwnLocale from '@/server/people/own-locale';
 import saveFirstTimeZone, { setOwnTimeZone } from '@/server/people/own-time-zone';
 import { setOwnPicture } from '@/server/people/pictures';
 import { setOwnNewRequestEmails, setOwnRequestEmails } from '@/server/people/request-emails';
+import { setOwnTaskEmails } from '@/server/people/task-emails';
 import { assertRateLimit, RATE_LIMITS } from '@/server/rate-limit';
 
 import { VERIFIED_RETURN_PATH } from './account-sections';
@@ -234,6 +235,31 @@ export async function newRequestEmailsAction(
     return {
       ok: true,
       message: on ? t('profile.newRequestEmailsTurnedOn') : t('profile.newRequestEmailsTurnedOff'),
+    };
+  });
+}
+
+/**
+ * Turns emails about tasks on or off for the signed-in user
+ * (`setOwnTaskEmails`). The page is refreshed, so the row shows what's set.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Field `enabled`: `yes` to turn them on, `no` to turn them off.
+ * @returns A confirmation, or why it failed.
+ */
+export async function taskEmailsAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor({ allowMissingMfa: true });
+    const on = field(formData, 'enabled') === 'yes';
+    await setOwnTaskEmails(appContext, actor, on);
+    refresh();
+    const t = await getTranslations('account');
+    return {
+      ok: true,
+      message: on ? t('profile.taskEmailsTurnedOn') : t('profile.taskEmailsTurnedOff'),
     };
   });
 }

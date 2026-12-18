@@ -59,6 +59,19 @@ One file per email in `src/emails/`:
   the company's Hours tab, and a footer that says why they get it and links to the account's choice
   (the `hours-notice` jobs the hourly `reserved-hours` job queues; see
   [Emails about reserved hours](hours.md#emails-about-reserved-hours))
+- `task-update.tsx` for the people on a task (decision 0091): when someone comments on it or
+  changes its status (everyone on it but whoever did it, a mention in a comment told as a mention),
+  when someone else assigns or subscribes them, when a text mentions them, and as a reminder the day
+  before its due date and once it's overdue: one email per person and task with everything the
+  tick found, a comment in full (`EmailMarkdown`) with the names and sizes of its files (never
+  attached or linked), the task's number and project as its first link (opening the task at the
+  first comment the email tells of), a subject of the number and title, and a footer that links to
+  the account's **Emails about tasks** setting (the `task-update` jobs, batched; reminders come from
+  the hourly `task-reminders` job; see [Emails about tasks](projects.md#emails-about-tasks)). Its
+  links sign the reader in like a request's ([Links in emails about tasks](authentication.md#links-in-emails-about-tasks)),
+  a note says not to forward it, and it has no reply address: it says replies aren't read. Each
+  email is read again when it's sent, and goes to nobody who turned the setting off or no longer
+  reads the task
 - `added-to-company.tsx` for someone staff added to a company with a role (`addMember` queues an
   `added-to-company` job in the transaction that adds them, so it goes out at the next tick; see
   [Background jobs](jobs.md#queued-jobs))

@@ -111,6 +111,7 @@ describe('database rules', () => {
     'task_link_kind_valid',
     'task_participant_role_valid',
     'task_priority_valid',
+    'task_reminder_kind_valid',
     'task_status_valid',
     'task_text_version_body_format_valid',
     'webhook_delivery_last_error_valid',

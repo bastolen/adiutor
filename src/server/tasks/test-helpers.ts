@@ -20,10 +20,10 @@ import type { ProjectRow } from '../projects';
 
 /**
  * The context every tasks test file shares: one database client, emptied
- * before each test, as when a file called `setupTestContext()` itself, and
- * the storage its files are kept in.
+ * before each test, as when a file called `setupTestContext()` itself, the
+ * storage its files are kept in, and the emails it sent.
  */
-export const { ctx, db, storage } = setupTestContext();
+export const { ctx, db, storage, sent } = setupTestContext();
 
 /** A project with projects turned on, and its readers. */
 export interface TaskProject {

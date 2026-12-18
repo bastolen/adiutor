@@ -1,5 +1,5 @@
 {
-  "id": "86b7bfa6-72e9-45dd-b1b8-82cc58f446b0",
+  "id": "c3909bc2-5eb2-4f4e-84a9-b67d143388b8",
   "prevId": "dd4da80c-40ed-43cc-ade5-5ed14a4d2a6d",
   "version": "7",
   "dialect": "postgresql",
@@ -1053,6 +1053,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "task_emails": {
+          "name": "task_emails",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
         },
         "activity_order": {
           "name": "activity_order",
@@ -4804,170 +4811,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.project_label": {
-      "name": "project_label",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "uuidv7()"
-        },
-        "project_id": {
-          "name": "project_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "key": {
-          "name": "key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tone": {
-          "name": "tone",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'grey'"
-        },
-        "archived_at": {
-          "name": "archived_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_by": {
-          "name": "created_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "project_label_key_idx": {
-          "name": "project_label_key_idx",
-          "columns": [
-            {
-              "expression": "project_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "project_label_name_idx": {
-          "name": "project_label_name_idx",
-          "columns": [
-            {
-              "expression": "project_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "lower(\"name\")",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "project_label_created_by_idx": {
-          "name": "project_label_created_by_idx",
-          "columns": [
-            {
-              "expression": "created_by",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "project_label_project_id_project_id_fk": {
-          "name": "project_label_project_id_project_id_fk",
-          "tableFrom": "project_label",
-          "tableTo": "project",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "project_label_created_by_user_id_fk": {
-          "name": "project_label_created_by_user_id_fk",
-          "tableFrom": "project_label",
-          "tableTo": "user",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "project_label_key_form": {
-          "name": "project_label_key_form",
-          "value": "\"project_label\".\"key\" ~ '^[a-z0-9_]{1,40}$'"
-        },
-        "project_label_tone_valid": {
-          "name": "project_label_tone_valid",
-          "value": "\"project_label\".\"tone\" in ('grey', 'blue', 'green', 'yellow', 'red', 'purple')"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.project_member": {
       "name": "project_member",
       "schema": "",
@@ -5091,134 +4934,6 @@
           "tableTo": "user",
           "columnsFrom": [
             "added_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.project_milestone": {
-      "name": "project_milestone",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "uuidv7()"
-        },
-        "project_id": {
-          "name": "project_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "due_on": {
-          "name": "due_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "closed_at": {
-          "name": "closed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_by": {
-          "name": "created_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "project_milestone_project_idx": {
-          "name": "project_milestone_project_idx",
-          "columns": [
-            {
-              "expression": "project_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "project_milestone_created_by_idx": {
-          "name": "project_milestone_created_by_idx",
-          "columns": [
-            {
-              "expression": "created_by",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "project_milestone_project_id_project_id_fk": {
-          "name": "project_milestone_project_id_project_id_fk",
-          "tableFrom": "project_milestone",
-          "tableTo": "project",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "project_milestone_created_by_user_id_fk": {
-          "name": "project_milestone_created_by_user_id_fk",
-          "tableFrom": "project_milestone",
-          "tableTo": "user",
-          "columnsFrom": [
-            "created_by"
           ],
           "columnsTo": [
             "id"
@@ -9455,7 +9170,13 @@
           "name": "request_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "task_id": {
+          "name": "task_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         },
         "token_hash": {
           "name": "token_hash",
@@ -9529,6 +9250,21 @@
           "method": "btree",
           "with": {}
         },
+        "request_sign_in_link_task_idx": {
+          "name": "request_sign_in_link_task_idx",
+          "columns": [
+            {
+              "expression": "task_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "request_sign_in_link_expires_at_idx": {
           "name": "request_sign_in_link_expires_at_idx",
           "columns": [
@@ -9571,12 +9307,30 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "request_sign_in_link_task_id_task_id_fk": {
+          "name": "request_sign_in_link_task_id_task_id_fk",
+          "tableFrom": "request_sign_in_link",
+          "tableTo": "task",
+          "columnsFrom": [
+            "task_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "request_sign_in_link_one_target": {
+          "name": "request_sign_in_link_one_target",
+          "value": "(\"request_sign_in_link\".\"request_id\" is null) <> (\"request_sign_in_link\".\"task_id\" is null)"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.company_sla": {
@@ -10251,12 +10005,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "milestone_id": {
-          "name": "milestone_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "title": {
           "name": "title",
           "type": "text",
@@ -10409,21 +10157,6 @@
           "method": "btree",
           "with": {}
         },
-        "task_milestone_idx": {
-          "name": "task_milestone_idx",
-          "columns": [
-            {
-              "expression": "milestone_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "task_title_search_idx": {
           "name": "task_title_search_idx",
           "columns": [
@@ -10480,19 +10213,6 @@
             "id"
           ],
           "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "task_milestone_id_project_milestone_id_fk": {
-          "name": "task_milestone_id_project_milestone_id_fk",
-          "tableFrom": "task",
-          "tableTo": "project_milestone",
-          "columnsFrom": [
-            "milestone_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
           "onUpdate": "no action"
         },
         "task_created_by_user_id_fk": {
@@ -10774,24 +10494,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "milestone_id": {
-          "name": "milestone_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "from_milestone_id": {
-          "name": "from_milestone_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "label_id": {
-          "name": "label_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -10857,51 +10559,6 @@
           "columns": [
             {
               "expression": "other_task_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "task_entry_milestone_idx": {
-          "name": "task_entry_milestone_idx",
-          "columns": [
-            {
-              "expression": "milestone_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "task_entry_from_milestone_idx": {
-          "name": "task_entry_from_milestone_idx",
-          "columns": [
-            {
-              "expression": "from_milestone_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "task_entry_label_idx": {
-          "name": "task_entry_label_idx",
-          "columns": [
-            {
-              "expression": "label_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -10981,45 +10638,6 @@
           ],
           "onDelete": "set null",
           "onUpdate": "no action"
-        },
-        "task_entry_milestone_id_project_milestone_id_fk": {
-          "name": "task_entry_milestone_id_project_milestone_id_fk",
-          "tableFrom": "task_entry",
-          "tableTo": "project_milestone",
-          "columnsFrom": [
-            "milestone_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "task_entry_from_milestone_id_project_milestone_id_fk": {
-          "name": "task_entry_from_milestone_id_project_milestone_id_fk",
-          "tableFrom": "task_entry",
-          "tableTo": "project_milestone",
-          "columnsFrom": [
-            "from_milestone_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "task_entry_label_id_project_label_id_fk": {
-          "name": "task_entry_label_id_project_label_id_fk",
-          "tableFrom": "task_entry",
-          "tableTo": "project_label",
-          "columnsFrom": [
-            "label_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -11028,7 +10646,7 @@
       "checkConstraints": {
         "task_entry_kind_fits_values": {
           "name": "task_entry_kind_fits_values",
-          "value": "(\"task_entry\".\"kind\" = 'comment') = (\"task_entry\".\"body\" is not null) and (\"task_entry\".\"kind\" <> 'comment' or (\"task_entry\".\"from_value\" is null and \"task_entry\".\"to_value\" is null)) and (\"task_entry\".\"kind\" in ('comment', 'due', 'milestone') or \"task_entry\".\"to_value\" is not null)"
+          "value": "(\"task_entry\".\"kind\" = 'comment') = (\"task_entry\".\"body\" is not null) and (\"task_entry\".\"kind\" <> 'comment' or (\"task_entry\".\"from_value\" is null and \"task_entry\".\"to_value\" is null)) and (\"task_entry\".\"kind\" in ('comment', 'due') or \"task_entry\".\"to_value\" is not null)"
         },
         "task_entry_assignment_fits_values": {
           "name": "task_entry_assignment_fits_values",
@@ -11042,17 +10660,9 @@
           "name": "task_entry_link_kind_fits",
           "value": "(\"task_entry\".\"kind\" = 'link') = (\"task_entry\".\"link_kind\" is not null)"
         },
-        "task_entry_milestone_fits_values": {
-          "name": "task_entry_milestone_fits_values",
-          "value": "case when \"task_entry\".\"kind\" = 'milestone' then \"task_entry\".\"milestone_id\" is distinct from \"task_entry\".\"from_milestone_id\" and \"task_entry\".\"from_value\" is null and \"task_entry\".\"to_value\" is null else \"task_entry\".\"milestone_id\" is null and \"task_entry\".\"from_milestone_id\" is null end"
-        },
-        "task_entry_label_fits_values": {
-          "name": "task_entry_label_fits_values",
-          "value": "case when \"task_entry\".\"kind\" = 'labels' then \"task_entry\".\"label_id\" is not null and \"task_entry\".\"to_value\" in ('added', 'removed') and \"task_entry\".\"from_value\" is null else \"task_entry\".\"label_id\" is null end"
-        },
         "task_entry_kind_valid": {
           "name": "task_entry_kind_valid",
-          "value": "\"task_entry\".\"kind\" in ('comment', 'status', 'priority', 'due', 'title', 'assignees', 'subtasks', 'parent', 'link', 'milestone', 'labels')"
+          "value": "\"task_entry\".\"kind\" in ('comment', 'status', 'priority', 'due', 'title', 'assignees', 'subtasks', 'parent', 'link')"
         },
         "task_entry_link_kind_valid": {
           "name": "task_entry_link_kind_valid",
@@ -11063,115 +10673,6 @@
           "value": "\"task_entry\".\"body_format\" in ('plain', 'markdown')"
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.task_label": {
-      "name": "task_label",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "uuidv7()"
-        },
-        "task_id": {
-          "name": "task_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "label_id": {
-          "name": "label_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "added_at": {
-          "name": "added_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "task_label_task_label_idx": {
-          "name": "task_label_task_label_idx",
-          "columns": [
-            {
-              "expression": "task_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "label_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "task_label_label_idx": {
-          "name": "task_label_label_idx",
-          "columns": [
-            {
-              "expression": "label_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "task_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "task_label_task_id_task_id_fk": {
-          "name": "task_label_task_id_task_id_fk",
-          "tableFrom": "task_label",
-          "tableTo": "task",
-          "columnsFrom": [
-            "task_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "task_label_label_id_project_label_id_fk": {
-          "name": "task_label_label_id_project_label_id_fk",
-          "tableFrom": "task_label",
-          "tableTo": "project_label",
-          "columnsFrom": [
-            "label_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.task_link": {
@@ -11557,6 +11058,138 @@
         "task_participant_role_valid": {
           "name": "task_participant_role_valid",
           "value": "\"task_participant\".\"role\" in ('assignee', 'subscriber')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.task_reminder": {
+      "name": "task_reminder",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "task_id": {
+          "name": "task_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "due_on": {
+          "name": "due_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "task_reminder_once_idx": {
+          "name": "task_reminder_once_idx",
+          "columns": [
+            {
+              "expression": "task_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "due_on",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "task_reminder_user_idx": {
+          "name": "task_reminder_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "task_reminder_task_id_task_id_fk": {
+          "name": "task_reminder_task_id_task_id_fk",
+          "tableFrom": "task_reminder",
+          "tableTo": "task",
+          "columnsFrom": [
+            "task_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "task_reminder_user_id_user_id_fk": {
+          "name": "task_reminder_user_id_user_id_fk",
+          "tableFrom": "task_reminder",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "task_reminder_kind_valid": {
+          "name": "task_reminder_kind_valid",
+          "value": "\"task_reminder\".\"kind\" in ('due_soon', 'overdue')"
         }
       },
       "isRLSEnabled": false

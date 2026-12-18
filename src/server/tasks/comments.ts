@@ -6,7 +6,8 @@
  * it, so a link to one of the staff's pages in it is kept as its text.
  * Commenting subscribes the commenter, also one who unsubscribed before, and
  * the people the comment mentions (`storeTaskMentions`). The files the
- * commenter uploaded go with it (`claimAttachments`, decision 0089).
+ * commenter uploaded go with it (`claimAttachments`, decision 0089). The
+ * people on the task are told of it (`tellPeopleOnTask`, decision 0091).
  */
 import { eq } from 'drizzle-orm';
 
@@ -22,6 +23,7 @@ import withoutStaffPageLinks from '../staff-links';
 import { assertTaskCommentLimit, changeTask, TASK_CHANGE_MOMENT, taskToChange } from './change';
 import { mentionedInText, storeTaskMentions } from './mentions';
 import { subscribeAutomatically } from './participants';
+import { tellPeopleOnTask } from './tell-people';
 
 /**
  * Adds a comment to a task, with the people it mentions, and subscribes its
@@ -76,11 +78,18 @@ export async function commentOnTask(
         .where(eq(task.id, locked.task.id));
       await subscribeAutomatically(tx, locked.task.id, [actor.id]);
       // The people the comment mentions, once the comment they belong to is there.
-      await storeTaskMentions(
+      const mentions = await storeTaskMentions(
         tx,
         actor,
         { projectId: locked.project.id, taskId: locked.task.id, entryId: stored.id },
         written,
+      );
+      // Everyone on the task, the people it mentions and subscribed among them.
+      await tellPeopleOnTask(
+        tx,
+        { task: locked.task, actorId: actor.id },
+        [{ event: 'comment', entryId: stored.id }],
+        mentions,
       );
       await claimAttachments(
         tx,

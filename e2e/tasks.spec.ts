@@ -15,13 +15,15 @@
  *   controls that change other people; a comment mentions them by name; and
  *   once the colleague's company only follows the project, they're no longer
  *   among its assignees, nor have My tasks.
- * - Subtasks and the checklist: a Client who works on it adds a subtask by
- *   its title and one with every detail, puts an existing task under it by
+ * - Subtasks and the checklist: a new task shows neither section; a Client
+ *   who works on it opens them from the Add menu (a subtask's menu offers
+ *   the checklist alone), adds a subtask by its title and one with every detail, puts an existing task under it by
  *   its number (refused, with why, for one with subtasks and for itself),
- *   takes one off, and both histories say so; the Tasks table names the
+ *   takes one off through its line menu, and both histories say so; the Tasks table names the
  *   parent; they add, tick, edit, move and remove checklist items, none of
  *   which goes in the history; and a Client at a company that follows the
- *   project reads both cards without their controls.
+ *   project reads both sections, which they fold, without an Add menu or
+ *   line menus.
  * - A project's board: a staff member on the project narrows the Tasks table
  *   to their own tasks and takes the filter to the board with the toggle,
  *   under the same Tasks tab; they move a card with its Move menu (focus
@@ -473,7 +475,7 @@ test('workers break a task down and keep its checklist, and a company that follo
   browser,
   putBack,
 }) => {
-  // Two people sign in, and the worker goes through every control of both cards.
+  // Two people sign in, and the worker goes through every control of both sections.
   test.setTimeout(120_000);
   const suffix = randomUUID().slice(0, 8);
   const key = `S${suffix.slice(0, 6).toUpperCase()}`;
@@ -494,12 +496,19 @@ test('workers break a task down and keep its checklist, and a company that follo
   await storeProjectAccess(key, follower.companyId, 'follow');
   const { page } = worker;
 
-  // A subtask by its title alone: the field empties for the next one, and the history says so.
+  // A new task shows neither section. The Add menu opens the Subtasks section's form; a subtask
+  // by its title alone: the field empties for the next one, and the history says so.
   await page.goto(`/tasks/${parent}`);
-  const subtasks = page.getByRole('region', { name: 'Subtasks' });
+  const subtasks = page.getByRole('group', { name: 'Subtasks' });
+  const checklist = page.getByRole('group', { name: 'Checklist' });
   const activity = page.getByRole('region', { name: 'Activity' });
-  await expect(subtasks).toContainText('No subtasks yet.');
+  const addMenu = page.getByRole('button', { name: 'Add', exact: true });
+  await expect(subtasks).toHaveCount(0);
+  await expect(checklist).toHaveCount(0);
+  await addMenu.click();
+  await page.getByRole('menuitem', { name: 'Subtask', exact: true }).click();
   const title = subtasks.getByRole('textbox', { name: 'New subtask' });
+  await expect(title).toBeFocused();
   await title.fill('Pick the photos');
   await title.press('Enter');
   await expect(toasts(page)).toContainText(`Subtask ${quick} created.`);
@@ -522,13 +531,20 @@ test('workers break a task down and keep its checklist, and a company that follo
   await expect(
     page.getByRole('region', { name: 'Details' }).getByRole('link', { name: parent }),
   ).toHaveAttribute('href', `/tasks/${parent}`);
-  // A subtask takes no subtasks of its own.
+  // A subtask takes no subtasks of its own: its Add menu offers the checklist alone.
   await expect(subtasks).toHaveCount(0);
+  await addMenu.click();
+  await expect(page.getByRole('menuitem', { name: 'Checklist item' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Subtask', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: /^Existing task/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
   await page.getByRole('link', { name: `Back to ${parent}` }).click();
   await expect(page).toHaveURL(`/tasks/${parent}`);
 
   // An existing task by its number: the refusals say why, inside the dialog.
-  await subtasks.getByRole('button', { name: 'Add existing task' }).click();
+  await addMenu.click();
+  await page.getByRole('menuitem', { name: 'Existing task as a subtask…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Add an existing task' });
   const number = dialog.getByRole('textbox', { name: 'Task number' });
   const add = dialog.getByRole('button', { name: 'Add as subtask' });
@@ -545,10 +561,11 @@ test('workers break a task down and keep its checklist, and a company that follo
   await expect(dialog).toBeHidden();
   await expect(toasts(page)).toContainText(`${existing} added as a subtask.`);
   await expect(subtasks.getByRole('listitem')).toHaveCount(3);
-  await expect(subtasks).toContainText('0 of 3 done');
+  await expect(subtasks.getByRole('button', { name: /^Subtasks/ })).toContainText('0 of 3 done');
 
   // Taking one off leaves it a task of its own; its history tells of both.
-  await subtasks.getByRole('button', { name: `Remove ${existing} from the subtasks` }).click();
+  await subtasks.getByRole('button', { name: `Actions for ${existing}` }).click();
+  await page.getByRole('menuitem', { name: 'Remove from this task' }).click();
   await expect(toasts(page)).toContainText(`${existing} removed from the subtasks.`);
   await expect(subtasks.getByRole('listitem')).toHaveCount(2);
   await page.goto(`/tasks/${existing}`);
@@ -565,11 +582,14 @@ test('workers break a task down and keep its checklist, and a company that follo
     `Subtask of ${parent}`,
   );
 
-  // The checklist: items added at the end, one ticked, one edited and moved up, one removed.
+  // The checklist: opened from the Add menu, items added at the end, one ticked, one edited and
+  // moved up, one removed.
   await page.goto(`/tasks/${parent}`);
-  const checklist = page.getByRole('region', { name: 'Checklist' });
-  await expect(checklist).toContainText('Nothing on the checklist yet.');
+  await expect(checklist).toHaveCount(0);
+  await addMenu.click();
+  await page.getByRole('menuitem', { name: 'Checklist item' }).click();
   const item = checklist.getByRole('textbox', { name: 'New item' });
+  await expect(item).toBeFocused();
   await item.fill('Check the contrast');
   await item.press('Enter');
   await expect(checklist.getByRole('checkbox')).toHaveCount(1);
@@ -583,20 +603,23 @@ test('workers break a task down and keep its checklist, and a company that follo
   await contrast.check();
   await expect(toasts(page)).toContainText('Item ticked.');
   await expect(checklist).toContainText('Ticked by you');
-  await expect(checklist).toContainText('1 of 2 done');
+  await expect(checklist.getByRole('button', { name: /^Checklist/ })).toContainText('1 of 2 done');
   await page.reload();
   await expect(contrast).toBeChecked();
 
-  await checklist.getByRole('button', { name: 'Edit “Test on phones”' }).click();
+  await checklist.getByRole('button', { name: 'Actions for “Test on phones”' }).click();
+  await page.getByRole('menuitem', { name: 'Edit' }).click();
   const edit = page.getByRole('dialog', { name: 'Edit item' });
   await edit.getByRole('textbox', { name: 'Item' }).fill('Test on phones and tablets');
   await edit.getByRole('button', { name: 'Save item' }).click();
   await expect(toasts(page)).toContainText('Item saved.');
-  await checklist.getByRole('button', { name: 'Move “Test on phones and tablets” up' }).click();
+  await checklist.getByRole('button', { name: 'Actions for “Test on phones and tablets”' }).click();
+  await page.getByRole('menuitem', { name: 'Move up' }).click();
   await expect(toasts(page)).toContainText('Item moved.');
   await expect(checklist.getByRole('listitem').first()).toContainText('Test on phones and tablets');
 
-  await checklist.getByRole('button', { name: 'Remove “Check the contrast”' }).click();
+  await checklist.getByRole('button', { name: 'Actions for “Check the contrast”' }).click();
+  await page.getByRole('menuitem', { name: 'Remove' }).click();
   const confirm = page.getByRole('alertdialog', { name: 'Remove this item?' });
   await expect(confirm).toContainText('“Check the contrast” is taken off the checklist for good.');
   await confirm.getByRole('button', { name: 'Remove item' }).click();
@@ -605,18 +628,30 @@ test('workers break a task down and keep its checklist, and a company that follo
   // None of it is in the history.
   await expect(activity).not.toContainText('Check the contrast');
 
-  // The company that follows the project reads both cards, without their controls.
+  // The company that follows the project reads both sections, without their controls: no Add
+  // menu, no "Add item" or "Add subtask", no line menus and no fields, only the headings fold.
   await follower.page.goto(`/tasks/${parent}`);
-  const readChecklist = follower.page.getByRole('region', { name: 'Checklist' });
+  const readChecklist = follower.page.getByRole('group', { name: 'Checklist' });
   await expect(
     readChecklist.getByRole('checkbox', { name: 'Test on phones and tablets' }),
   ).toBeDisabled();
-  await expect(readChecklist.getByRole('button')).toHaveCount(0);
+  await expect(follower.page.getByRole('button', { name: 'Add', exact: true })).toHaveCount(0);
+  await expect(readChecklist.getByRole('button')).toHaveCount(1);
+  await expect(readChecklist.getByRole('button', { name: /^Checklist/ })).toBeVisible();
   await expect(readChecklist.getByRole('textbox')).toHaveCount(0);
-  const readSubtasks = follower.page.getByRole('region', { name: 'Subtasks' });
+  const readSubtasks = follower.page.getByRole('group', { name: 'Subtasks' });
   await expect(readSubtasks.getByRole('link', { name: quick })).toBeVisible();
-  await expect(readSubtasks.getByRole('button')).toHaveCount(0);
+  await expect(readSubtasks.getByRole('button')).toHaveCount(1);
+  await expect(readSubtasks.getByRole('button', { name: /^Subtasks/ })).toBeVisible();
   await expect(readSubtasks.getByRole('textbox')).toHaveCount(0);
+  await expect(follower.page.getByRole('button', { name: /^Actions for/ })).toHaveCount(0);
+  // They fold, and unfold again.
+  const readHeading = readChecklist.getByRole('button', { name: /^Checklist/ });
+  await readHeading.click();
+  await expect(readHeading).toHaveAttribute('aria-expanded', 'false');
+  await expect(readChecklist.getByRole('checkbox')).toHaveCount(0);
+  await readHeading.click();
+  await expect(readChecklist.getByRole('checkbox')).toHaveCount(1);
 });
 
 test('a project’s board: a worker moves cards with the Move menu and by dragging, a reader only reads', async ({
@@ -726,7 +761,7 @@ test('workers link tasks and read both sides, a task of another project is refus
   browser,
   putBack,
 }) => {
-  // Two people sign in, and the worker goes through the card's controls.
+  // Two people sign in, and the worker goes through the section's controls.
   test.setTimeout(120_000);
   const suffix = randomUUID().slice(0, 8);
   const key = `L${suffix.slice(0, 6).toUpperCase()}`;
@@ -754,12 +789,14 @@ test('workers link tasks and read both sides, a task of another project is refus
   const { page } = worker;
 
   await page.goto(`/tasks/${first}`);
-  const links = page.getByRole('region', { name: 'Linked tasks' });
+  const links = page.getByRole('group', { name: 'Linked tasks' });
   const activity = page.getByRole('region', { name: 'Activity' });
-  await expect(links).toContainText('No linked tasks yet.');
+  // No section without links: the first comes from the Add menu.
+  await expect(links).toHaveCount(0);
 
   // "This task blocks it", by the number alone.
-  await links.getByRole('button', { name: 'Link a task' }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Linked task…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Link a task' });
   await dialog.getByRole('combobox', { name: 'Link', exact: true }).click();
   await page.getByRole('option', { name: 'This task blocks it' }).click();
@@ -777,8 +814,8 @@ test('workers link tasks and read both sides, a task of another project is refus
     `You marked this task as blocking ${second} “Write the copy”.`,
   );
 
-  // Related is the default; "#3" works as a number, and the same task again is told so.
-  await links.getByRole('button', { name: 'Link a task' }).click();
+  // Related is the default, and "#3" works as a number; the section's own button opens the dialog.
+  await links.getByRole('button', { name: 'Link task' }).click();
   await dialog.getByRole('textbox', { name: 'Task number' }).fill(`#${third.split('-')[1]}`);
   await dialog.getByRole('button', { name: 'Link task' }).click();
   await expect(dialog).toBeHidden();
@@ -786,10 +823,11 @@ test('workers link tasks and read both sides, a task of another project is refus
   const related = links.getByRole('list', { name: 'Related' });
   await expect(related).toContainText('Pick the fonts');
   await expect(activity).toContainText(`You linked this task to ${third} “Pick the fonts”.`);
-  await expect(links.getByRole('heading', { level: 3 })).toHaveText(['Blocks', 'Related']);
+  await expect(links.getByRole('heading', { level: 4 })).toHaveText(['Blocks', 'Related']);
+  await expect(links.getByRole('button', { name: /^Linked tasks/ })).toContainText('2');
 
   // A task of another project is refused inside the dialog, and nothing is linked.
-  await links.getByRole('button', { name: 'Link a task' }).click();
+  await links.getByRole('button', { name: 'Link task' }).click();
   await dialog.getByRole('textbox', { name: 'Task number' }).fill(other);
   await dialog.getByRole('button', { name: 'Link task' }).click();
   await expect(dialog).toContainText(
@@ -801,31 +839,29 @@ test('workers link tasks and read both sides, a task of another project is refus
 
   // The other side: "Blocked by", with its own history, read by the follower by name.
   await follower.page.goto(`/tasks/${second}`);
-  const readLinks = follower.page.getByRole('region', { name: 'Linked tasks' });
+  const readLinks = follower.page.getByRole('group', { name: 'Linked tasks' });
   await expect(readLinks.getByRole('list', { name: 'Blocked by' })).toContainText(first);
   await expect(follower.page.getByRole('region', { name: 'Activity' })).toContainText(
     `${worker.name} marked this task as blocked by ${first} “Relaunch the website”.`,
   );
-  // Without the controls of someone who works on the project.
-  await expect(readLinks.getByRole('button')).toHaveCount(0);
+  // Without the controls of someone who works on the project: only the fold, and no Add menu.
+  await expect(readLinks.getByRole('button')).toHaveText([/^Linked tasks/]);
+  await expect(follower.page.getByRole('button', { name: 'Add', exact: true })).toHaveCount(0);
   await follower.page.goto(`/tasks/${stored}`);
-  await expect(
-    follower.page
-      .getByRole('region', { name: 'Linked tasks' })
-      .getByRole('list', { name: 'Related' }),
-  ).toContainText('Pick the fonts');
-  await expect(
-    follower.page.getByRole('region', { name: 'Linked tasks' }).getByRole('button'),
-  ).toHaveCount(0);
-  // A task without links shows the follower no card.
+  const storedLinks = follower.page.getByRole('group', { name: 'Linked tasks' });
+  await expect(storedLinks.getByRole('list', { name: 'Related' })).toContainText('Pick the fonts');
+  await expect(storedLinks.getByRole('button')).toHaveText([/^Linked tasks/]);
+  // A task without links shows the follower no section.
   await follower.page.goto(`/tasks/${lonely}`);
-  await expect(follower.page.getByRole('region', { name: 'Linked tasks' })).toHaveCount(0);
+  await expect(follower.page.getByRole('group', { name: 'Linked tasks' })).toHaveCount(0);
 
-  // Removing a link takes the button away; focus moves to the card's heading.
-  await links.getByRole('button', { name: `Remove the link to ${third}` }).click();
+  // Removing a link from its line's menu takes the line away; focus moves to the section's
+  // heading.
+  await links.getByRole('button', { name: `Actions for ${third}` }).click();
+  await page.getByRole('menuitem', { name: 'Remove link' }).click();
   await expect(toasts(page)).toContainText(`Link to ${third} removed.`);
   await expect(related).toHaveCount(0);
-  await expect(links.getByRole('heading', { name: 'Linked tasks' })).toBeFocused();
+  await expect(links.getByRole('button', { name: /^Linked tasks/ })).toBeFocused();
   await expect(activity).toContainText(`You unlinked this task from ${third} “Pick the fonts”.`);
   await expect(links.getByRole('listitem')).toHaveCount(1);
 });

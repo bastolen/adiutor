@@ -37,6 +37,7 @@ import { ownHoursEmails } from '@/server/people/hours-emails';
 import { ownLanguage } from '@/server/people/own-locale';
 import { ownTimeZone } from '@/server/people/own-time-zone';
 import { ownNewRequestEmails, ownRequestEmails } from '@/server/people/request-emails';
+import { ownTaskEmails } from '@/server/people/task-emails';
 import { listOwnSavedReplies } from '@/server/requests';
 
 import SavedRepliesCard from '../../_requests/saved-replies-card';
@@ -68,13 +69,14 @@ async function Preferences({
   searchParams: Promise<AccountParams & SearchParams>;
 }) {
   const actor = await getActor({ allowMissingMfa: true });
-  const [params, language, zone, requestEmails, newRequestEmails, hoursEmails, t] =
+  const [params, language, zone, requestEmails, newRequestEmails, taskEmails, hoursEmails, t] =
     await Promise.all([
       searchParams,
       ownLanguage(appContext, actor),
       ownTimeZone(appContext, actor),
       ownRequestEmails(appContext, actor),
       ownNewRequestEmails(appContext, actor),
+      ownTaskEmails(appContext, actor),
       ownHoursEmails(appContext, actor),
       getTranslations('account'),
     ]);
@@ -152,6 +154,7 @@ async function Preferences({
       <EmailsCard
         requestEmails={requestEmails}
         newRequestEmails={newRequestEmails}
+        taskEmails={taskEmails}
         hoursEmails={hoursEmails}
       />
       {replies && tTables && (

@@ -49,6 +49,7 @@ export const user = pgTable('user', {
   newRequestEmails: boolean('new_request_emails').default(false).notNull(),
   hoursEmails: boolean('hours_emails').default(true).notNull(),
   staffHoursEmails: boolean('staff_hours_emails').default(false).notNull(),
+  taskEmails: boolean('task_emails').default(true).notNull(),
   activityOrder: text('activity_order', { enum: ['oldest', 'newest'] }),
   activityGroups: text('activity_groups').array(),
 });

@@ -13,6 +13,7 @@ import { requestUpdateRunner, requestUpdatesBatch } from './queued/request-updat
 import securityNoticeJob from './queued/security-notice';
 import smtpChangedJob from './queued/smtp-changed';
 import staffAdminAddedJob from './queued/staff-admin-added';
+import { taskUpdateRunner, taskUpdatesBatch } from './queued/task-updates';
 import webhookDeliveryJob from './queued/webhook-delivery';
 import webhookTurnedOffJob from './queued/webhook-turned-off';
 import attachmentFiles from './recurring/attachment-files';
@@ -25,6 +26,7 @@ import leftoverProviderTokens from './recurring/leftover-provider-tokens';
 import missedDeadlines from './recurring/missed-deadlines';
 import reservedHours from './recurring/reserved-hours';
 import retention from './recurring/retention';
+import taskReminders from './recurring/task-reminders';
 
 /** The recurring jobs, in the order the tick runs them when several are due. */
 export const RECURRING_JOBS: readonly RecurringJob[] = [
@@ -36,6 +38,7 @@ export const RECURRING_JOBS: readonly RecurringJob[] = [
   attachmentPreviews,
   missedDeadlines,
   reservedHours,
+  taskReminders,
   retention,
   // Last: it's due at every tick, so a mailbox full of mail never takes the other jobs' time.
   incomingMail,
@@ -65,6 +68,7 @@ export const QUEUED_JOBS: readonly QueuedJobRunner[] = [
   webhookDeliveryJob,
   webhookTurnedOffJob,
   hoursNoticeJob,
+  taskUpdateRunner,
 ];
 
 /**
@@ -78,4 +82,4 @@ export function findQueuedKind(name: string): QueuedJobRunner | undefined {
 }
 
 /** The batches of the batch groups that kinds of queued job name in `batch.group`. */
-export const JOB_BATCHES: readonly JobBatch[] = [requestUpdatesBatch];
+export const JOB_BATCHES: readonly JobBatch[] = [requestUpdatesBatch, taskUpdatesBatch];

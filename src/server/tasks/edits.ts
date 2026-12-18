@@ -18,7 +18,8 @@
  * mention of the editor themselves or of someone who has left the project,
  * whom a new text couldn't mention (`peopleMentionedIn`); the version keeps
  * them as plain "@Name" text. Someone the edit mentions newly is subscribed
- * to the task; someone it mentioned already isn't again.
+ * to the task and told of it (`tellTaskMentioned`, decision 0091); someone
+ * it mentioned already isn't again.
  */
 import { and, count, eq, isNull } from 'drizzle-orm';
 
@@ -44,6 +45,7 @@ import {
   storeTaskMentions,
   versionText,
 } from './mentions';
+import { tellTaskMentioned } from './tell-people';
 
 /** What an edit did. */
 export interface TaskEditResult {
@@ -167,13 +169,14 @@ async function applyTaskEdit(
       .where(eq(taskEntry.id, text.entryId));
   }
   await forgetTextMentions(tx, text);
-  // Whoever the text mentioned already isn't subscribed again for an edit.
-  await storeTaskMentions(
+  // Whoever the text mentioned already isn't subscribed again for an edit, nor told again.
+  const before = mentions.flatMap(({ person }) => (person?.id ? [person.id] : []));
+  const now = await storeTaskMentions(tx, actor, text, written, before);
+  await tellTaskMentioned(
     tx,
-    actor,
-    text,
-    written,
-    mentions.flatMap(({ person }) => (person?.id ? [person.id] : [])),
+    { task: { id: text.taskId, projectId: text.projectId }, actorId: actor.id },
+    now.filter((userId) => !before.includes(userId)),
+    text.entryId,
   );
   return { changed: true };
 }

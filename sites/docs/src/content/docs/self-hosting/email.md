@@ -7,7 +7,7 @@ sidebar:
 
 This page is for operators who connect Adiutor to a mail server. It covers where the mail server is set, the sender address, TLS, the connections Adiutor keeps open, what happens when there is no mail server, and the mailbox replies by email are read from.
 
-Adiutor sends sign-in links and codes, password resets, invitations and reminders, security notices and the emails about requests. See [Emails](/reference/emails/) for each one. Sign-in links and codes travel by email, so whoever controls the mail server can read them: choose it with care.
+Adiutor sends sign-in links and codes, password resets, invitations and reminders, security notices and the emails about requests and tasks. See [Emails](/reference/emails/) for each one. Sign-in links and codes travel by email, so whoever controls the mail server can read them: choose it with care.
 
 ## Where the mail server is set
 

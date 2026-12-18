@@ -1,24 +1,36 @@
 /**
- * @file Tests for the Subtasks card of a task's page: each subtask by its
- * number (a link to its page) and title, with its status, due date and who
- * it's assigned to; how many are done, leaving the cancelled ones out;
- * nothing for a subtask, nor for a reader who can't add one while there are
- * none; and the controls that add and remove subtasks only for whoever may,
- * until the task holds as many as it may.
+ * @file Tests for the Subtasks section of a task's Description card: each
+ * subtask by its number (a link to its page) and title, with its status, due
+ * date and who it's assigned to; how many are done beside its name, leaving
+ * the cancelled ones out, and folded at first once none is left to do;
+ * nothing for a subtask, nor while there are none and its form is closed;
+ * and "Add subtask" and each line's "⋯" menu only for whoever may, until the
+ * task holds as many as it may.
  */
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { MAX_SUBTASKS } from '@/lib/input-rules';
 import type { TaskSubtaskView, TaskView } from '@/server/tasks';
 
 import renderInLocale from '../../../../../tests/i18n/render';
-import SubtasksCard from './subtasks-card';
+import SubtasksSection from './subtasks-section';
+import { TaskSections } from './task-sections';
 
 vi.mock('./subtask-actions', () => ({
   addSubtaskAction: vi.fn(),
   createSubtaskAction: vi.fn(),
   removeSubtaskAction: vi.fn(),
+}));
+
+// The page's Add menu, beside the sections, links tasks too.
+vi.mock('./link-actions', () => ({
+  linkTaskAction: vi.fn(),
+  unlinkTaskAction: vi.fn(),
+  linkRequestAction: vi.fn(),
+  unlinkRequestAction: vi.fn(),
 }));
 
 /** Today, for what's overdue. */
@@ -71,13 +83,30 @@ function taskOf(task: Partial<TaskView> = {}): TaskView {
   } as TaskView;
 }
 
-describe('SubtasksCard', () => {
-  it('lists each subtask with its status, due date and assignees, and how many are done', () => {
-    render(<SubtasksCard task={taskOf()} today={TODAY} changes={false} />);
+/**
+ * The section inside what the page puts around it.
+ *
+ * @param task - What differs from a task of its own with the three subtasks.
+ * @param changes - Whether the reader may add and remove subtasks.
+ * @returns The element.
+ */
+const section = (task: Partial<TaskView> = {}, changes = false): ReactElement => (
+  <TaskSections>
+    <SubtasksSection task={taskOf(task)} today={TODAY} changes={changes} />
+  </TaskSections>
+);
 
-    expect(screen.getByRole('heading', { level: 2, name: 'Subtasks' })).toBeInTheDocument();
+describe('SubtasksSection', () => {
+  it('lists each subtask with its status, due date and assignees, and how many are done', () => {
+    render(section());
+
+    const group = screen.getByRole('group', { name: 'Subtasks' });
     // The cancelled one doesn't count.
-    expect(screen.getByText('1 of 2 done')).toBeInTheDocument();
+    expect(within(group).getByText('1 of 2 done')).toBeInTheDocument();
+    expect(within(group).getByRole('button', { name: /^Subtasks/ })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
     const items = within(screen.getByRole('list', { name: 'Subtasks' })).getAllByRole('listitem');
     expect(items).toHaveLength(3);
     const [first, second] = items;
@@ -92,46 +121,52 @@ describe('SubtasksCard', () => {
     expect(first).not.toHaveTextContent('Overdue');
     expect(second).toHaveTextContent('In progress');
     expect(second).toHaveTextContent(/overdue/i);
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    // Only read: the heading that folds, nothing else.
+    expect(screen.getAllByRole('button')).toHaveLength(1);
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
 
-  it('shows nothing for a subtask, nor to a reader who can’t add one while there are none', () => {
+  it('starts folded once none is left to do', () => {
+    render(section({ subtasks: [SUBTASKS[0], SUBTASKS[2]] as TaskSubtaskView[] }));
+
+    expect(screen.getByRole('button', { name: /^Subtasks/ })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+  });
+
+  it('shows nothing for a subtask, nor while there are none and its form is closed', () => {
     const { container, rerender } = render(
-      <SubtasksCard
-        task={taskOf({ parent: { reference: 'WR-1', title: 'Relaunch' }, subtasks: [] })}
-        today={TODAY}
-        changes
-      />,
+      section({ parent: { reference: 'WR-1', title: 'Relaunch' }, subtasks: [] }, true),
     );
     expect(container).toBeEmptyDOMElement();
-    rerender(<SubtasksCard task={taskOf({ subtasks: [] })} today={TODAY} changes={false} />);
+    rerender(section({ subtasks: [] }, true));
+    expect(container).toBeEmptyDOMElement();
+    rerender(section({ subtasks: [] }, false));
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('gives whoever may change it the controls that add and remove subtasks', () => {
-    render(<SubtasksCard task={taskOf({ subtasks: [] })} today={TODAY} changes />);
+  it('gives whoever may change it Add subtask, which opens the form, and a menu per line', async () => {
+    const user = userEvent.setup();
+    render(section({}, true));
 
-    expect(screen.getByText('No subtasks yet.')).toBeInTheDocument();
-    expect(screen.queryByText(/done$/)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add existing task' })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add subtask' }));
+    expect(screen.getByRole('textbox', { name: 'New subtask' })).toHaveFocus();
     expect(screen.getByRole('textbox', { name: 'New subtask' })).toBeRequired();
     expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Add with details' })).toHaveAttribute(
       'href',
       '/projects/WR/tasks/new?parent=WR-12',
     );
-  });
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
 
-  it('names the subtask each Remove takes off', () => {
-    render(<SubtasksCard task={taskOf()} today={TODAY} changes />);
-
-    expect(
-      screen.getAllByRole('button', { name: /^Remove/ }).map((button) => button.textContent),
-    ).toEqual(['Remove', 'Remove', 'Remove']);
-    expect(
-      screen.getByRole('button', { name: 'Remove WR-14 from the subtasks' }),
-    ).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Actions for WR-/ })).toHaveLength(3);
+    await user.click(screen.getByRole('button', { name: 'Actions for WR-14' }));
+    expect(screen.getAllByRole('menuitem').map((entry) => entry.textContent)).toEqual([
+      'Remove from this task',
+    ]);
   });
 
   it('says a task is full instead of offering to add another', () => {
@@ -139,23 +174,22 @@ describe('SubtasksCard', () => {
       ...SUBTASKS[1],
       reference: `WR-${index + 20}`,
     })) as TaskSubtaskView[];
-    render(<SubtasksCard task={taskOf({ subtasks: many })} today={TODAY} changes />);
+    render(section({ subtasks: many }, true));
 
     expect(
       screen.getByText(`This task has ${MAX_SUBTASKS} subtasks, as many as a task may have.`),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Add existing task' })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /^Remove WR-/ })).toHaveLength(MAX_SUBTASKS);
+    expect(screen.queryByRole('button', { name: 'Add subtask' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Actions for WR-/ })).toHaveLength(MAX_SUBTASKS);
   });
 
   it.each([
     ['nl-NL', 'Subtaken', '1 van 2 klaar'],
     ['es-ES', 'Subtareas', '1 de 2 hechas'],
   ] as const)('speaks %s', (locale, title, progress) => {
-    renderInLocale(locale, <SubtasksCard task={taskOf()} today={TODAY} changes={false} />);
+    renderInLocale(locale, section());
 
-    expect(screen.getByRole('heading', { level: 2, name: title })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: title })).toBeInTheDocument();
     expect(screen.getByText(progress)).toBeInTheDocument();
   });
 });

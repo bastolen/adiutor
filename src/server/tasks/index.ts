@@ -7,8 +7,10 @@
  * their checklists, putting them in their project's milestones and
  * labelling them, and linking them to each other and to requests (whose
  * side the module that links them checks), reading one and listing a project's, listing the
- * reader's own across projects (My tasks), and taking people off tasks
- * once they lost their place there. The code lives in the files next to
+ * reader's own across projects (My tasks), taking people off tasks
+ * once they lost their place there, reading what an email about a task
+ * may tell, where its sign-in link may take its person and the reminders of
+ * due dates (decision 0091). The code lives in the files next to
  * it, and nothing outside this folder imports them directly. Tasks reach
  * their project only through the projects module's own API, and never
  * import the requests module: a request is only an ID here, linked by
@@ -70,6 +72,14 @@ export { linkTask, type TaskLinkChangeResult, unlinkTask } from './links';
 export { listTasks, type ListTasksOptions, type TaskListItem, type TaskSearchFound } from './list';
 export { listTaskMentionable, type MentionableTaskPerson } from './mentions';
 export { setTaskMilestone, type TaskMilestoneView } from './milestone';
+export {
+  type QueuedTaskNews,
+  readTaskUpdate,
+  type TaskUpdate,
+  type TaskUpdateAnchor,
+} from './read-task-update';
+export { checkTaskReminders, TASK_REMINDER_PAGE } from './reminders';
+export { type TaskSignInTarget, taskSignInTarget } from './sign-in-target';
 export {
   linkTaskWithRequest,
   listProjectsForNewTask,

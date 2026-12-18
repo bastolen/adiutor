@@ -1,8 +1,10 @@
 /**
- * @file Another task as a line in one of a task page's cards (its subtasks,
- * its linked tasks; decision 0088): its number (a link to its page) and
- * title, and under them its status, its due date (overdue said in words
- * too) and who it's assigned to. Its text comes from `tasks.detail.line`.
+ * @file Another task as a line on a task's page (its subtasks, its linked
+ * tasks; decision 0088): its number (a link to its page) and title, then its
+ * due date (overdue said in words too), its status and who it's assigned
+ * to, on one line that wraps on a narrow screen. The line's actions (a "⋯"
+ * menu, a Remove button) sit beside it, in the caller's `li`. Its text
+ * comes from `tasks.detail.line`.
  */
 import { useLocale, useTranslations } from 'next-intl';
 
@@ -18,7 +20,8 @@ import { TaskPeopleAvatars, useTaskPersonName } from '../../_tasks/task-person';
 const MAX_AVATARS = 3;
 
 /**
- * A task's number and title, with its status, due date and assignees under them.
+ * A task's number and title, followed by its due date, status and assignees.
+ * It fills the room its row leaves beside the line's actions.
  *
  * @param props - Component props.
  * @param props.task - The task, as the page gets it.
@@ -31,32 +34,30 @@ export default function TaskLine({ task, today }: { task: TaskSubtaskView; today
   const { reference, assignees } = task;
   const shown = assignees.slice(0, MAX_AVATARS);
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <p className="text-sm wrap-anywhere text-foreground">
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 py-1">
+      <p className="min-w-0 flex-1 basis-56 text-sm wrap-anywhere text-foreground">
         <TextLink href={taskPath(reference)} className="font-mono">
           {reference}
         </TextLink>{' '}
         {task.title}
       </p>
-      <div className="flex flex-wrap items-center gap-2">
-        <TaskStatusBadge status={task.status} wrap />
-        {task.dueOn && <TaskDueBadge due={task.dueOn} status={task.status} today={today} wrap />}
-        {assignees.length > 0 && (
-          <>
-            <TaskPeopleAvatars
-              people={shown}
-              more={
-                assignees.length > shown.length
-                  ? t('moreAssignees', { count: assignees.length - shown.length })
-                  : null
-              }
-            />
-            <span className="sr-only">
-              {t('assignedTo', { names: formatList(assignees.map(nameOf), locale) })}
-            </span>
-          </>
-        )}
-      </div>
+      {task.dueOn && <TaskDueBadge due={task.dueOn} status={task.status} today={today} wrap />}
+      <TaskStatusBadge status={task.status} wrap />
+      {assignees.length > 0 && (
+        <>
+          <TaskPeopleAvatars
+            people={shown}
+            more={
+              assignees.length > shown.length
+                ? t('moreAssignees', { count: assignees.length - shown.length })
+                : null
+            }
+          />
+          <span className="sr-only">
+            {t('assignedTo', { names: formatList(assignees.map(nameOf), locale) })}
+          </span>
+        </>
+      )}
     </div>
   );
 }
