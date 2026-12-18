@@ -35,6 +35,12 @@ vi.mock('./link-actions', () => ({
   unlinkRequestAction: vi.fn(),
 }));
 
+vi.mock('./time-actions', () => ({
+  logTaskTimeAction: vi.fn(),
+  changeTaskTimeAction: vi.fn(),
+  removeTaskTimeAction: vi.fn(),
+}));
+
 vi.mock('./subtask-actions', () => ({
   addSubtaskAction: vi.fn(),
   createSubtaskAction: vi.fn(),
@@ -51,6 +57,8 @@ interface Offers {
   existing?: boolean;
   /** Whether it offers a linked task. */
   link?: boolean;
+  /** Whether it offers to log time. */
+  time?: boolean;
 }
 
 /**
@@ -82,6 +90,7 @@ function Page({
         subtask={shown.subtask ?? false}
         existing={shown.existing ? { task: 'WR-12', example: 'WR-12' } : null}
         link={shown.link ? { task: 'WR-12', example: 'WR-12' } : null}
+        time={shown.time ? { task: 'WR-12', workers: [] } : null}
       />
       <TaskSection
         name="checklist"
@@ -120,7 +129,10 @@ describe('AddToTaskMenu', () => {
   it('offers only what the reader may add', async () => {
     const user = userEvent.setup();
     const { rerender } = render(
-      <Page lines={[]} offers={{ checklist: true, subtask: true, existing: true, link: true }} />,
+      <Page
+        lines={[]}
+        offers={{ checklist: true, subtask: true, existing: true, link: true, time: true }}
+      />,
     );
 
     await openAddMenu(user);
@@ -129,6 +141,7 @@ describe('AddToTaskMenu', () => {
       'Subtask',
       'Existing task as a subtask…',
       'Linked task…',
+      'Time…',
     ]);
     await user.keyboard('{Escape}');
 
@@ -176,6 +189,22 @@ describe('AddToTaskMenu', () => {
     const button = await openAddMenu(user);
     await user.click(screen.getByRole('menuitem', { name: 'Existing task as a subtask…' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add an existing task' });
+    await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
+
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(button).toHaveFocus());
+  });
+
+  it('opens the dialog that logs time, and gives focus back to its button', async () => {
+    const user = userEvent.setup();
+    render(<Page lines={[]} offers={{ time: true }} />);
+
+    const button = await openAddMenu(user);
+    expect(screen.getAllByRole('menuitem').map((entry) => entry.textContent)).toEqual(['Time…']);
+    await user.click(screen.getByRole('menuitem', { name: 'Time…' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Log time' });
     await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
 
     await user.keyboard('{Escape}');

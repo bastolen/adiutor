@@ -103,15 +103,17 @@ export async function changeTaskStatusAction(
 }
 
 /**
- * Changes a task's title, priority and due date from the Edit details
- * dialog, which sends what it started from (`was_title`, `was_priority`,
- * `was_due`): when a colleague changed a detail meanwhile, nothing is saved,
- * and the dialog starts from the task as it is when it's opened again.
+ * Changes a task's title, priority, due date and estimate from the Edit
+ * details dialog, which sends what it started from (`was_title`,
+ * `was_priority`, `was_due`, `was_estimate`): when a colleague changed a
+ * detail meanwhile, nothing is saved, and the dialog starts from the task as
+ * it is when it's opened again.
  *
  * @param _previous - The previous result (unused).
  * @param formData - Fields `task` (its reference), `title`, `priority` and `due` (`YYYY-MM-DD`,
- *   or empty for none), and the values the dialog started from: `was_title`, `was_priority` and
- *   `was_due`.
+ *   or empty for none), `estimate_hours` and `estimate_minutes` (both empty for no estimate), and
+ *   the values the dialog started from: `was_title`, `was_priority`, `was_due` and `was_estimate`
+ *   (the estimate in minutes, or empty for none).
  * @returns A confirmation, or why it failed.
  */
 export async function updateTaskDetailsAction(
@@ -130,6 +132,11 @@ export async function updateTaskDetailsAction(
           title: field(formData, 'was_title'),
           priority: field(formData, 'was_priority'),
           due: field(formData, 'was_due'),
+        },
+        estimate: {
+          hours: field(formData, 'estimate_hours'),
+          minutes: field(formData, 'estimate_minutes'),
+          was: field(formData, 'was_estimate'),
         },
       }),
       true,

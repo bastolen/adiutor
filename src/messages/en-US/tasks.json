@@ -127,7 +127,8 @@
         "checklistItem": "Checklist item",
         "subtask": "Subtask",
         "existing": "Existing task as a subtask…",
-        "linkedTask": "Linked task…"
+        "linkedTask": "Linked task…",
+        "time": "Time…"
       },
       "checklist": {
         "title": "Checklist",
@@ -192,6 +193,32 @@
         "remove": "Remove link",
         "full": "This task is linked to {maximum, number} tasks, as many as a task may be."
       },
+      "time": {
+        "title": "Time",
+        "listLabel": "Logged time",
+        "summary": "{kind, select, none {No estimate} estimate {{estimate} estimated} logged {{total} logged} over {{total} of {estimate} estimated, {over} over} other {{total} of {estimate} estimated}}",
+        "showAll": "Show all {count, number}",
+        "changedMark": "Changed",
+        "log": "Log time",
+        "logTitle": "Log time",
+        "logDescription": "Log time worked on this task. Everyone who reads the project sees the time and who worked it.",
+        "logConfirm": "Log time",
+        "workerLabel": "Who worked",
+        "workerYou": "You",
+        "dayLabel": "Day",
+        "workedLabel": "Time worked",
+        "descriptionLabel": "What was done",
+        "descriptionHint": "One line.",
+        "actionsFor": "Actions for {time} by {name} on {day}",
+        "change": "Change…",
+        "changeTitle": "Change logged time",
+        "changeDescription": "Correct what was logged. The task’s activity shows the change.",
+        "changeConfirm": "Save changes",
+        "remove": "Remove…",
+        "removeTitle": "Remove logged time?",
+        "removeDescription": "{time} by {name} on {day} is taken off the task. Its activity shows that it was removed.",
+        "removeConfirm": "Remove time"
+      },
       "requests": {
         "title": "Requests",
         "none": "No requests linked yet.",
@@ -253,6 +280,8 @@
         "titleLabel": "Title",
         "priorityLabel": "Priority",
         "dueLabel": "Due date (optional)",
+        "estimateLabel": "Estimate (optional)",
+        "estimateHint": "How long the task is expected to take. The time logged shows against it.",
         "save": "Save details"
       },
       "people": {
@@ -273,11 +302,13 @@
         "status": "{self, select, yes {You changed the status from {from} to {to}.} other {<person>{name}</person> changed the status from {from} to {to}.}}",
         "priority": "{self, select, yes {You changed the priority from {from} to {to}.} other {<person>{name}</person> changed the priority from {from} to {to}.}}",
         "due": "{change, select, set {{self, select, yes {You set the due date to {to}.} other {<person>{name}</person> set the due date to {to}.}}} removed {{self, select, yes {You removed the due date.} other {<person>{name}</person> removed the due date.}}} other {{self, select, yes {You changed the due date from {from} to {to}.} other {<person>{name}</person> changed the due date from {from} to {to}.}}}}",
+        "estimate": "{change, select, set {{self, select, yes {You set the estimate to {to}.} other {<person>{name}</person> set the estimate to {to}.}}} removed {{self, select, yes {You removed the estimate.} other {<person>{name}</person> removed the estimate.}}} other {{self, select, yes {You changed the estimate from {from} to {to}.} other {<person>{name}</person> changed the estimate from {from} to {to}.}}}}",
         "title": "{self, select, yes {You renamed the task from “{from}” to “{to}”.} other {<person>{name}</person> renamed the task from “{from}” to “{to}”.}}",
         "assignees": "{change, select, assigned {{self, select, yes {{whom, select, themselves {You assigned yourself to this task.} named {You assigned <assignee>{assigneeName}</assignee> to this task.} other {You assigned someone to this task.}}} other {{whom, select, themselves {<person>{name}</person> assigned themselves to this task.} you {<person>{name}</person> assigned you to this task.} named {<person>{name}</person> assigned <assignee>{assigneeName}</assignee> to this task.} other {<person>{name}</person> assigned someone to this task.}}}}} other {{self, select, yes {{whom, select, themselves {You removed yourself from this task.} named {You removed <assignee>{assigneeName}</assignee> from this task.} other {You removed someone from this task.}}} other {{whom, select, themselves {<person>{name}</person> removed themselves from this task.} you {<person>{name}</person> removed you from this task.} named {<person>{name}</person> removed <assignee>{assigneeName}</assignee> from this task.} other {<person>{name}</person> removed someone from this task.}}}}}}",
         "subtasks": "{change, select, added {{known, select, yes {{self, select, yes {You added the subtask <task>{reference}</task> “{title}”.} other {<person>{name}</person> added the subtask <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You added a subtask.} other {<person>{name}</person> added a subtask.}}}}} other {{known, select, yes {{self, select, yes {You removed the subtask <task>{reference}</task> “{title}”.} other {<person>{name}</person> removed the subtask <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You removed a subtask.} other {<person>{name}</person> removed a subtask.}}}}}}",
         "parent": "{change, select, added {{known, select, yes {{self, select, yes {You made this task a subtask of <task>{reference}</task> “{title}”.} other {<person>{name}</person> made this task a subtask of <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You made this task a subtask.} other {<person>{name}</person> made this task a subtask.}}}}} other {{known, select, yes {{self, select, yes {You removed this task from the subtasks of <task>{reference}</task> “{title}”.} other {<person>{name}</person> removed this task from the subtasks of <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You removed this task from its parent task.} other {<person>{name}</person> removed this task from its parent task.}}}}}}",
-        "link": "{link, select, blocks {{change, select, added {{known, select, yes {{self, select, yes {You marked this task as blocking <task>{reference}</task> “{title}”.} other {<person>{name}</person> marked this task as blocking <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You linked this task to another task.} other {<person>{name}</person> linked this task to another task.}}}}} other {{known, select, yes {{self, select, yes {You marked this task as no longer blocking <task>{reference}</task> “{title}”.} other {<person>{name}</person> marked this task as no longer blocking <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You unlinked this task from another task.} other {<person>{name}</person> unlinked this task from another task.}}}}}}} blocked_by {{change, select, added {{known, select, yes {{self, select, yes {You marked this task as blocked by <task>{reference}</task> “{title}”.} other {<person>{name}</person> marked this task as blocked by <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You linked this task to another task.} other {<person>{name}</person> linked this task to another task.}}}}} other {{known, select, yes {{self, select, yes {You marked this task as no longer blocked by <task>{reference}</task> “{title}”.} other {<person>{name}</person> marked this task as no longer blocked by <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You unlinked this task from another task.} other {<person>{name}</person> unlinked this task from another task.}}}}}}} other {{change, select, added {{known, select, yes {{self, select, yes {You linked this task to <task>{reference}</task> “{title}”.} other {<person>{name}</person> linked this task to <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You linked this task to another task.} other {<person>{name}</person> linked this task to another task.}}}}} other {{known, select, yes {{self, select, yes {You unlinked this task from <task>{reference}</task> “{title}”.} other {<person>{name}</person> unlinked this task from <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You unlinked this task from another task.} other {<person>{name}</person> unlinked this task from another task.}}}}}}}}"
+        "link": "{link, select, blocks {{change, select, added {{known, select, yes {{self, select, yes {You marked this task as blocking <task>{reference}</task> “{title}”.} other {<person>{name}</person> marked this task as blocking <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You linked this task to another task.} other {<person>{name}</person> linked this task to another task.}}}}} other {{known, select, yes {{self, select, yes {You marked this task as no longer blocking <task>{reference}</task> “{title}”.} other {<person>{name}</person> marked this task as no longer blocking <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You unlinked this task from another task.} other {<person>{name}</person> unlinked this task from another task.}}}}}}} blocked_by {{change, select, added {{known, select, yes {{self, select, yes {You marked this task as blocked by <task>{reference}</task> “{title}”.} other {<person>{name}</person> marked this task as blocked by <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You linked this task to another task.} other {<person>{name}</person> linked this task to another task.}}}}} other {{known, select, yes {{self, select, yes {You marked this task as no longer blocked by <task>{reference}</task> “{title}”.} other {<person>{name}</person> marked this task as no longer blocked by <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You unlinked this task from another task.} other {<person>{name}</person> unlinked this task from another task.}}}}}}} other {{change, select, added {{known, select, yes {{self, select, yes {You linked this task to <task>{reference}</task> “{title}”.} other {<person>{name}</person> linked this task to <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You linked this task to another task.} other {<person>{name}</person> linked this task to another task.}}}}} other {{known, select, yes {{self, select, yes {You unlinked this task from <task>{reference}</task> “{title}”.} other {<person>{name}</person> unlinked this task from <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You unlinked this task from another task.} other {<person>{name}</person> unlinked this task from another task.}}}}}}}}",
+        "time": "{change, select, logged {{self, select, yes {{whom, select, own {You logged {time} worked on {day}: “{what}”.} you {You logged {time} worked on {day}: “{what}”.} named {You logged {time} that <worker>{workerName}</worker> worked on {day}: “{what}”.} other {You logged {time} that someone worked on {day}: “{what}”.}}} other {{whom, select, own {<person>{name}</person> logged {time} worked on {day}: “{what}”.} you {<person>{name}</person> logged {time} that you worked on {day}: “{what}”.} named {<person>{name}</person> logged {time} that <worker>{workerName}</worker> worked on {day}: “{what}”.} other {<person>{name}</person> logged {time} that someone worked on {day}: “{what}”.}}}}} changed {{self, select, yes {{whom, select, own {You corrected your time to {time} worked on {day}: “{what}”.} you {You corrected your time to {time} worked on {day}: “{what}”.} named {You corrected <worker>{workerName}</worker>’s time to {time} worked on {day}: “{what}”.} other {You corrected someone’s time to {time} worked on {day}: “{what}”.}}} other {{whom, select, own {<person>{name}</person> corrected their time to {time} worked on {day}: “{what}”.} you {<person>{name}</person> corrected your time to {time} worked on {day}: “{what}”.} named {<person>{name}</person> corrected <worker>{workerName}</worker>’s time to {time} worked on {day}: “{what}”.} other {<person>{name}</person> corrected someone’s time to {time} worked on {day}: “{what}”.}}}}} other {{self, select, yes {{whom, select, own {You removed the {time} you worked on {day}: “{what}”.} you {You removed the {time} you worked on {day}: “{what}”.} named {You removed the {time} <worker>{workerName}</worker> worked on {day}: “{what}”.} other {You removed the {time} someone worked on {day}: “{what}”.}}} other {{whom, select, own {<person>{name}</person> removed the {time} they worked on {day}: “{what}”.} you {<person>{name}</person> removed the {time} you worked on {day}: “{what}”.} named {<person>{name}</person> removed the {time} <worker>{workerName}</worker> worked on {day}: “{what}”.} other {<person>{name}</person> removed the {time} someone worked on {day}: “{what}”.}}}}}}"
       },
       "saved": {
         "status": "{changed, select, no {Nothing changed.} other {Status saved.}}",
@@ -296,7 +327,10 @@
         "checklistMoved": "{changed, select, no {Nothing changed.} other {Item moved.}}",
         "checklistRemoved": "Item removed.",
         "linked": "{changed, select, no {{reference} is linked to this task already.} other {{reference} linked.}}",
-        "unlinked": "{changed, select, no {Nothing changed.} other {Link to {reference} removed.}}"
+        "unlinked": "{changed, select, no {Nothing changed.} other {Link to {reference} removed.}}",
+        "timeLogged": "Time logged.",
+        "timeChanged": "{changed, select, no {Nothing changed.} other {Time changed.}}",
+        "timeRemoved": "Time removed."
       }
     },
     "attachments": {

@@ -69,6 +69,7 @@ function entryOf(id: string, entry: Partial<TaskEntryView> = {}): TaskEntryView 
     to: 'in_progress',
     person: null,
     personIsAuthor: false,
+    workerIsAuthor: false,
     otherTask: null,
     linkKind: null,
     time: null,
@@ -185,6 +186,21 @@ describe('TaskActivity', () => {
       'Sam Support renamed the task from “Draw a banner” to “Draw the banner”.',
     ],
     [
+      'an estimate set',
+      { kind: 'estimate', from: null, to: '90' },
+      'Sam Support set the estimate to 1 h 30 min.',
+    ],
+    [
+      'an estimate changed',
+      { kind: 'estimate', from: '90', to: '300' },
+      'Sam Support changed the estimate from 1 h 30 min to 5 h.',
+    ],
+    [
+      'an estimate taken off',
+      { kind: 'estimate', from: '90', to: null },
+      'Sam Support removed the estimate.',
+    ],
+    [
       'a status this version does not know',
       { kind: 'status', from: 'todo', to: 'parked' },
       'Sam Support changed the status from To do to parked.',
@@ -199,6 +215,104 @@ describe('TaskActivity', () => {
 
   /** Pat, someone at a company the reader is told of by name. */
   const PAT: TaskPerson = { ...CASEY, name: 'Pat Client', isViewer: false };
+
+  /**
+   * Time as a change left it.
+   *
+   * @param worker - Who worked it.
+   * @returns The time.
+   */
+  const timeBy = (worker: TaskPerson) => ({
+    worker,
+    day: '2026-12-12',
+    minutes: 90,
+    description: 'Drew the banner',
+  });
+
+  it.each<[string, Partial<TaskEntryView>, string]>([
+    [
+      'their own time logged',
+      { to: 'logged', time: timeBy(SAM), workerIsAuthor: true },
+      'Sam Support logged 1 h 30 min worked on Sat, Dec 12, 2026: “Drew the banner”.',
+    ],
+    [
+      'time logged for someone',
+      { to: 'logged', time: timeBy(PAT) },
+      'Sam Support logged 1 h 30 min that Pat Client worked on Sat, Dec 12, 2026: “Drew the banner”.',
+    ],
+    [
+      'time logged for someone who goes by the same name',
+      { to: 'logged', time: timeBy({ ...PAT, name: 'Sam Support' }) },
+      'Sam Support logged 1 h 30 min that Sam Support worked on Sat, Dec 12, 2026: “Drew the banner”.',
+    ],
+    [
+      'time logged for the reader',
+      { to: 'logged', time: timeBy(CASEY) },
+      'Sam Support logged 1 h 30 min that you worked on Sat, Dec 12, 2026: “Drew the banner”.',
+    ],
+    [
+      'time logged for someone without a name',
+      { to: 'logged', time: timeBy({ ...PAT, name: null }) },
+      'Sam Support logged 1 h 30 min that someone worked on Sat, Dec 12, 2026: “Drew the banner”.',
+    ],
+    [
+      'their own time corrected',
+      { to: 'changed', time: timeBy(SAM), workerIsAuthor: true },
+      'Sam Support corrected their time to 1 h 30 min worked on Sat, Dec 12, 2026: “Drew the banner”.',
+    ],
+    [
+      'someone else’s time corrected',
+      { to: 'changed', time: timeBy(PAT) },
+      'Sam Support corrected Pat Client’s time to 1 h 30 min worked on Sat, Dec 12, 2026: “Drew the banner”.',
+    ],
+    [
+      'their own time removed',
+      { to: 'removed', time: timeBy(SAM), workerIsAuthor: true },
+      'Sam Support removed the 1 h 30 min they worked on Sat, Dec 12, 2026: “Drew the banner”.',
+    ],
+    [
+      'someone else’s time removed',
+      { to: 'removed', time: timeBy(PAT) },
+      'Sam Support removed the 1 h 30 min Pat Client worked on Sat, Dec 12, 2026: “Drew the banner”.',
+    ],
+  ])('says what %s did, with a clock', (_, entry, sentence) => {
+    render(
+      <TaskActivity
+        task={taskOf([entryOf('1', { kind: 'time', from: null, ...entry })])}
+        address={ADDRESS}
+        earlierHref={null}
+      />,
+    );
+
+    expect(entryTexts()[0]).toContain(sentence);
+    expect(
+      within(screen.getByRole('list')).getByRole('listitem').querySelector('svg'),
+    ).not.toBeNull();
+  });
+
+  it('says “You” for the reader’s own time, and leaves out time an entry lost', () => {
+    render(
+      <TaskActivity
+        task={taskOf([
+          entryOf('1', {
+            kind: 'time',
+            author: CASEY,
+            to: 'logged',
+            time: timeBy(CASEY),
+            workerIsAuthor: true,
+          }),
+          entryOf('2', { kind: 'time', to: 'logged', time: null }),
+        ])}
+        address={ADDRESS}
+        earlierHref={null}
+      />,
+    );
+
+    expect(entryTexts()).toHaveLength(1);
+    expect(entryTexts()[0]).toContain(
+      'You logged 1 h 30 min worked on Sat, Dec 12, 2026: “Drew the banner”.',
+    );
+  });
 
   it.each<[string, Partial<TaskEntryView>, string]>([
     ['someone assigned', { person: PAT }, 'Sam Support assigned Pat Client to this task.'],

@@ -12,7 +12,7 @@
  */
 'use client';
 
-import { ChevronDown, Hash, Link2, ListChecks, ListTree, Plus } from 'lucide-react';
+import { ChevronDown, Clock, Hash, Link2, ListChecks, ListTree, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import {
   createContext,
@@ -36,10 +36,12 @@ import cn from '@/lib/cn';
 
 import { AddExistingSubtask } from './add-subtask';
 import { LinkTaskDialog } from './link-dialogs';
+import { LogTaskTimeDialog } from './log-task-time-dialog';
 import { SectionFormContext } from './section-form';
+import type { TaskTimeWorker } from './task-time-fields';
 
 /** The sections of a task's Description card. */
-export type TaskSectionName = 'checklist' | 'subtasks' | 'links';
+export type TaskSectionName = 'checklist' | 'subtasks' | 'links' | 'time';
 
 /** No form open: what a page starts with, and goes back to when it's hidden. */
 const NO_FORMS: ReadonlySet<TaskSectionName> = new Set();
@@ -156,6 +158,12 @@ interface AddToTaskMenuProps {
    * more links); null otherwise.
    */
   link: { task: string; example: string } | null;
+  /**
+   * The task to log time on and who the reader may log it for, themselves
+   * among them (empty for someone who logs only their own), when the reader
+   * may log time now; null otherwise.
+   */
+  time: { task: string; workers: readonly TaskTimeWorker[] } | null;
 }
 
 /**
@@ -163,7 +171,7 @@ interface AddToTaskMenuProps {
  * may add to the task now. "Checklist item" and "Subtask" open that
  * section's form in the Description card (unfolding the section) with the
  * cursor in its field, so the menu doesn't give focus back to its button;
- * "Existing task as a subtask…" and "Linked task…" open their dialogs,
+ * "Existing task as a subtask…", "Linked task…" and "Time…" open their dialogs,
  * which return focus to the button when they close. Both happen once the
  * menu has closed: until then it keeps focus inside itself. With nothing to
  * add there's no button. The menu's open state is transient, so it isn't
@@ -171,17 +179,18 @@ interface AddToTaskMenuProps {
  *
  * @returns The button with its menu and dialogs, or nothing.
  */
-export function AddToTaskMenu({ checklist, subtask, existing, link }: AddToTaskMenuProps) {
+export function AddToTaskMenu({ checklist, subtask, existing, link, time }: AddToTaskMenuProps) {
   const t = useTranslations('tasks.detail.add');
   const { addButtonRef, openForm } = useTaskSections();
   const [open, setOpen] = useTransientState(false);
   const [addingExisting, setAddingExisting] = useTransientState(false);
   const [linking, setLinking] = useTransientState(false);
+  const [loggingTime, setLoggingTime] = useTransientState(false);
   // The entry picked, answered once the menu has closed: while it's open it keeps focus inside
   // itself, so a field or a dialog that took focus before then would lose it again.
-  const chosen = useRef<'checklist' | 'subtasks' | 'existing' | 'link' | null>(null);
+  const chosen = useRef<'checklist' | 'subtasks' | 'existing' | 'link' | 'time' | null>(null);
 
-  if (!checklist && !subtask && existing === null && link === null) {
+  if (!checklist && !subtask && existing === null && link === null && time === null) {
     return null;
   }
 
@@ -209,6 +218,8 @@ export function AddToTaskMenu({ checklist, subtask, existing, link }: AddToTaskM
               setAddingExisting(true);
             } else if (picked === 'link') {
               setLinking(true);
+            } else if (picked === 'time') {
+              setLoggingTime(true);
             } else {
               openForm(picked, addButtonRef.current);
             }
@@ -254,6 +265,16 @@ export function AddToTaskMenu({ checklist, subtask, existing, link }: AddToTaskM
               {t('linkedTask')}
             </MenuItem>
           )}
+          {time && (
+            <MenuItem
+              onSelect={() => {
+                chosen.current = 'time';
+              }}
+            >
+              <Clock aria-hidden="true" />
+              {t('time')}
+            </MenuItem>
+          )}
         </MenuContent>
       </MenuRoot>
       {existing && (
@@ -271,6 +292,15 @@ export function AddToTaskMenu({ checklist, subtask, existing, link }: AddToTaskM
           example={link.example}
           open={linking}
           onOpenChange={setLinking}
+          returnFocusTo={addButtonRef}
+        />
+      )}
+      {time && (
+        <LogTaskTimeDialog
+          task={time.task}
+          workers={time.workers}
+          open={loggingTime}
+          onOpenChange={setLoggingTime}
           returnFocusTo={addButtonRef}
         />
       )}

@@ -1,8 +1,8 @@
 /**
  * @file A task's activity (decision 0088): its comments, every change of
- * its status, priority, due date and title, everyone assigned to it or
- * removed, and every subtask added or removed (or, on a subtask, its parent
- * taken or left), newest first, as the service gives them a chunk at a
+ * its status, priority, due date, title and estimate, everyone assigned to
+ * it or removed, all time logged, corrected or removed, and every subtask
+ * added or removed (or, on a subtask, its parent taken or left), newest first, as the service gives them a chunk at a
  * time. Each comment names who wrote it and when, and each change is one
  * sentence that names who made it (and whom they assigned or removed, or
  * which task they added or removed, a link to its page). Creating the task,
@@ -13,6 +13,7 @@
 import {
   CalendarClock,
   CircleDot,
+  Clock,
   CornerLeftUp,
   Flag,
   Hourglass,
@@ -32,7 +33,7 @@ import RelativeTime from '@/components/ui/relative-time';
 import ShowEarlierLink from '@/components/ui/show-earlier-link';
 import { focusRing } from '@/components/ui/styles';
 import TextLink from '@/components/ui/text-link';
-import { isCalendarDay } from '@/lib/calendar';
+import { hoursAndMinutes, isCalendarDay } from '@/lib/calendar';
 import cn from '@/lib/cn';
 import { formatCalendarDay } from '@/lib/format';
 import {
@@ -40,12 +41,13 @@ import {
   isTaskPriority,
   isTaskRelationKind,
   isTaskStatus,
+  isTaskTimeChange,
   taskCommentAnchor,
   type TaskChangeKind,
   type TaskRelationKind,
   taskPath,
 } from '@/lib/tasks';
-import type { TaskEntryView, TaskPerson, TaskView } from '@/server/tasks';
+import type { TaskEntryTimeView, TaskEntryView, TaskPerson, TaskView } from '@/server/tasks';
 
 import { attachedCount } from '../../_attachments/attachment-list';
 import type { Attaching } from '../../_attachments/attachment-picker';
@@ -101,6 +103,7 @@ function personTag(person: TaskPerson | null) {
  */
 function ChangeText({ entry, kind }: { entry: TaskEntryView; kind: TaskChangeKind }) {
   const t = useTranslations('tasks');
+  const tDuration = useTranslations('common.duration');
   const locale = useLocale();
   const nameOf = useTaskPersonName();
   const who = {
@@ -150,9 +153,65 @@ function ChangeText({ entry, kind }: { entry: TaskEntryView; kind: TaskChangeKin
       }
       return t.rich('detail.entry.due', { ...who, change, from: day(from), to: day(to) });
     }
+    case 'estimate': {
+      /**
+       * A stored estimate (minutes as text) as the reader's language writes a time.
+       *
+       * @param stored - The stored minutes.
+       * @returns The time, e.g. "1 h 30 min"; the stored text when it isn't minutes.
+       */
+      const time = (stored: string) =>
+        /^\d+$/.test(stored) ? tDuration('text', hoursAndMinutes(Number(stored))) : stored;
+      let change: 'set' | 'removed' | 'changed' = 'changed';
+      if (entry.from === null) {
+        change = 'set';
+      } else if (entry.to === null) {
+        change = 'removed';
+      }
+      return t.rich('detail.entry.estimate', { ...who, change, from: time(from), to: time(to) });
+    }
     default:
       return t.rich('detail.entry.title', { ...who, from, to });
   }
+}
+
+/**
+ * Time logged on the task, corrected or removed: one sentence that names who
+ * did it, how long, which day and what was done ("Ann logged 1 h 30 min on
+ * Dec 12: Drew the banner.", "Ann logged 1 h for Bob on Dec 12: …"), each
+ * name a link to their user page for the readers who got their ID. The time
+ * is as the change left it.
+ *
+ * @param props - Component props.
+ * @param props.entry - The entry.
+ * @param props.time - The time as the change left it.
+ */
+function TimeText({ entry, time }: { entry: TaskEntryView; time: TaskEntryTimeView }) {
+  const t = useTranslations('tasks.detail.entry');
+  const tDuration = useTranslations('common.duration');
+  const locale = useLocale();
+  const nameOf = useTaskPersonName();
+  const { worker } = time;
+  let whom: 'own' | 'you' | 'named' | 'someone' = 'someone';
+  if (entry.workerIsAuthor) {
+    whom = 'own';
+  } else if (worker.isViewer) {
+    whom = 'you';
+  } else if (worker.name !== null) {
+    whom = 'named';
+  }
+  return t.rich('time', {
+    change: isTaskTimeChange(entry.to) ? entry.to : 'changed',
+    self: entry.author.isViewer ? 'yes' : 'no',
+    whom,
+    name: nameOf(entry.author),
+    person: personTag(entry.author),
+    workerName: nameOf(worker),
+    worker: personTag(worker),
+    time: tDuration('text', hoursAndMinutes(time.minutes)),
+    day: formatCalendarDay(time.day, locale),
+    what: time.description,
+  });
 }
 
 /**
@@ -414,6 +473,14 @@ export default function TaskActivity({
               <AssigneeText entry={entry} />
             </SentenceEntry>
           );
+        }
+        if (entry.kind === 'time') {
+          // Time logged, corrected or removed: a clock; an entry without its time isn't listed.
+          return entry.time ? (
+            <SentenceEntry key={entry.id} icon={Clock} at={entry.createdAt}>
+              <TimeText entry={entry} time={entry.time} />
+            </SentenceEntry>
+          ) : null;
         }
         if (isTaskRelationKind(entry.kind)) {
           return (

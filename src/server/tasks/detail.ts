@@ -187,6 +187,12 @@ export interface TaskEntryView {
    */
   personIsAuthor: boolean;
   /**
+   * Whether a `time` entry's time was worked by who logged, corrected or
+   * removed it, said apart from `time.worker` as `personIsAuthor` is. `false`
+   * for every other kind, and once either account is gone.
+   */
+  workerIsAuthor: boolean;
+  /**
    * The other task a `subtasks` entry (the subtask), a `parent` entry (the
    * parent) or a `link` entry (the task linked or unlinked) is about, by its
    * number and its title as it is now: a task of the same project, which
@@ -660,6 +666,7 @@ export async function getTask(
     description: what,
   });
   const entryTimes = new Map(entryTimeRows.map((row) => [row.entryId, timeView(row)]));
+  const entryWorkers = new Map(entryTimeRows.map(({ entryId, userId }) => [entryId, userId]));
 
   return {
     reference: formatTaskNumber(project.key, found.number),
@@ -740,6 +747,8 @@ export async function getTask(
             : null,
         personIsAuthor:
           row.kind === 'assignees' && row.personId !== null && row.personId === row.authorId,
+        workerIsAuthor:
+          row.kind === 'time' && row.authorId !== null && entryWorkers.get(row.id) === row.authorId,
         otherTask:
           row.otherNumber !== null && row.otherTitle !== null
             ? { reference: formatTaskNumber(project.key, row.otherNumber), title: row.otherTitle }

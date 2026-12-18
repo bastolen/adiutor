@@ -127,7 +127,8 @@
         "checklistItem": "Checklistitem",
         "subtask": "Subtaak",
         "existing": "Bestaande taak als subtaak…",
-        "linkedTask": "Gekoppelde taak…"
+        "linkedTask": "Gekoppelde taak…",
+        "time": "Tijd…"
       },
       "checklist": {
         "title": "Checklist",
@@ -192,6 +193,32 @@
         "remove": "Koppeling verwijderen",
         "full": "Deze taak is aan {maximum, number} taken gekoppeld, zoveel als een taak mag hebben."
       },
+      "time": {
+        "title": "Tijd",
+        "listLabel": "Geregistreerde tijd",
+        "summary": "{kind, select, none {Geen schatting} estimate {{estimate} geschat} logged {{total} geregistreerd} over {{total} van {estimate} geschat, {over} boven de schatting} other {{total} van {estimate} geschat}}",
+        "showAll": "Alle {count, number} tonen",
+        "changedMark": "Gewijzigd",
+        "log": "Tijd registreren",
+        "logTitle": "Tijd registreren",
+        "logDescription": "Registreer tijd die aan deze taak is besteed. Iedereen die het project kan lezen, ziet de tijd en wie eraan heeft gewerkt.",
+        "logConfirm": "Tijd registreren",
+        "workerLabel": "Wie heeft eraan gewerkt",
+        "workerYou": "Jij",
+        "dayLabel": "Dag",
+        "workedLabel": "Gewerkte tijd",
+        "descriptionLabel": "Wat er is gedaan",
+        "descriptionHint": "Eén regel.",
+        "actionsFor": "Acties voor {time} van {name} op {day}",
+        "change": "Wijzigen…",
+        "changeTitle": "Geregistreerde tijd wijzigen",
+        "changeDescription": "Corrigeer wat is geregistreerd. De activiteit van de taak laat de wijziging zien.",
+        "changeConfirm": "Wijzigingen opslaan",
+        "remove": "Verwijderen…",
+        "removeTitle": "Geregistreerde tijd verwijderen?",
+        "removeDescription": "{time} van {name} op {day} verdwijnt van de taak. De activiteit van de taak laat zien dat het is verwijderd.",
+        "removeConfirm": "Tijd verwijderen"
+      },
       "requests": {
         "title": "Verzoeken",
         "none": "Nog geen gekoppelde verzoeken.",
@@ -253,6 +280,8 @@
         "titleLabel": "Titel",
         "priorityLabel": "Prioriteit",
         "dueLabel": "Deadline (optioneel)",
+        "estimateLabel": "Schatting (optioneel)",
+        "estimateHint": "Hoe lang de taak naar verwachting duurt. De geregistreerde tijd wordt ertegen getoond.",
         "save": "Gegevens opslaan"
       },
       "people": {
@@ -273,11 +302,13 @@
         "status": "{self, select, yes {Je hebt de status gewijzigd van {from} naar {to}.} other {<person>{name}</person> heeft de status gewijzigd van {from} naar {to}.}}",
         "priority": "{self, select, yes {Je hebt de prioriteit gewijzigd van {from} naar {to}.} other {<person>{name}</person> heeft de prioriteit gewijzigd van {from} naar {to}.}}",
         "due": "{change, select, set {{self, select, yes {Je hebt de deadline op {to} gezet.} other {<person>{name}</person> heeft de deadline op {to} gezet.}}} removed {{self, select, yes {Je hebt de deadline verwijderd.} other {<person>{name}</person> heeft de deadline verwijderd.}}} other {{self, select, yes {Je hebt de deadline gewijzigd van {from} naar {to}.} other {<person>{name}</person> heeft de deadline gewijzigd van {from} naar {to}.}}}}",
+        "estimate": "{change, select, set {{self, select, yes {Je hebt de schatting op {to} gezet.} other {<person>{name}</person> heeft de schatting op {to} gezet.}}} removed {{self, select, yes {Je hebt de schatting verwijderd.} other {<person>{name}</person> heeft de schatting verwijderd.}}} other {{self, select, yes {Je hebt de schatting gewijzigd van {from} naar {to}.} other {<person>{name}</person> heeft de schatting gewijzigd van {from} naar {to}.}}}}",
         "title": "{self, select, yes {Je hebt de taak hernoemd van “{from}” naar “{to}”.} other {<person>{name}</person> heeft de taak hernoemd van “{from}” naar “{to}”.}}",
         "assignees": "{change, select, assigned {{self, select, yes {{whom, select, themselves {Je hebt jezelf aan deze taak toegewezen.} named {Je hebt <assignee>{assigneeName}</assignee> aan deze taak toegewezen.} other {Je hebt iemand aan deze taak toegewezen.}}} other {{whom, select, themselves {<person>{name}</person> heeft zichzelf aan deze taak toegewezen.} you {<person>{name}</person> heeft je aan deze taak toegewezen.} named {<person>{name}</person> heeft <assignee>{assigneeName}</assignee> aan deze taak toegewezen.} other {<person>{name}</person> heeft iemand aan deze taak toegewezen.}}}}} other {{self, select, yes {{whom, select, themselves {Je hebt jezelf van deze taak gehaald.} named {Je hebt <assignee>{assigneeName}</assignee> van deze taak gehaald.} other {Je hebt iemand van deze taak gehaald.}}} other {{whom, select, themselves {<person>{name}</person> heeft zichzelf van deze taak gehaald.} you {<person>{name}</person> heeft je van deze taak gehaald.} named {<person>{name}</person> heeft <assignee>{assigneeName}</assignee> van deze taak gehaald.} other {<person>{name}</person> heeft iemand van deze taak gehaald.}}}}}}",
         "subtasks": "{change, select, added {{known, select, yes {{self, select, yes {Je hebt de subtaak <task>{reference}</task> “{title}” toegevoegd.} other {<person>{name}</person> heeft de subtaak <task>{reference}</task> “{title}” toegevoegd.}}} other {{self, select, yes {Je hebt een subtaak toegevoegd.} other {<person>{name}</person> heeft een subtaak toegevoegd.}}}}} other {{known, select, yes {{self, select, yes {Je hebt de subtaak <task>{reference}</task> “{title}” verwijderd.} other {<person>{name}</person> heeft de subtaak <task>{reference}</task> “{title}” verwijderd.}}} other {{self, select, yes {Je hebt een subtaak verwijderd.} other {<person>{name}</person> heeft een subtaak verwijderd.}}}}}}",
         "parent": "{change, select, added {{known, select, yes {{self, select, yes {Je hebt deze taak een subtaak van <task>{reference}</task> “{title}” gemaakt.} other {<person>{name}</person> heeft deze taak een subtaak van <task>{reference}</task> “{title}” gemaakt.}}} other {{self, select, yes {Je hebt deze taak een subtaak gemaakt.} other {<person>{name}</person> heeft deze taak een subtaak gemaakt.}}}}} other {{known, select, yes {{self, select, yes {Je hebt deze taak uit de subtaken van <task>{reference}</task> “{title}” verwijderd.} other {<person>{name}</person> heeft deze taak uit de subtaken van <task>{reference}</task> “{title}” verwijderd.}}} other {{self, select, yes {Je hebt deze taak bij zijn hoofdtaak weggehaald.} other {<person>{name}</person> heeft deze taak bij zijn hoofdtaak weggehaald.}}}}}}",
-        "link": "{link, select, blocks {{change, select, added {{known, select, yes {{self, select, yes {Je hebt aangegeven dat deze taak <task>{reference}</task> “{title}” blokkeert.} other {<person>{name}</person> heeft aangegeven dat deze taak <task>{reference}</task> “{title}” blokkeert.}}} other {{self, select, yes {Je hebt deze taak aan een andere taak gekoppeld.} other {<person>{name}</person> heeft deze taak aan een andere taak gekoppeld.}}}}} other {{known, select, yes {{self, select, yes {Je hebt aangegeven dat deze taak <task>{reference}</task> “{title}” niet meer blokkeert.} other {<person>{name}</person> heeft aangegeven dat deze taak <task>{reference}</task> “{title}” niet meer blokkeert.}}} other {{self, select, yes {Je hebt deze taak van een andere taak losgekoppeld.} other {<person>{name}</person> heeft deze taak van een andere taak losgekoppeld.}}}}}}} blocked_by {{change, select, added {{known, select, yes {{self, select, yes {Je hebt aangegeven dat deze taak geblokkeerd wordt door <task>{reference}</task> “{title}”.} other {<person>{name}</person> heeft aangegeven dat deze taak geblokkeerd wordt door <task>{reference}</task> “{title}”.}}} other {{self, select, yes {Je hebt deze taak aan een andere taak gekoppeld.} other {<person>{name}</person> heeft deze taak aan een andere taak gekoppeld.}}}}} other {{known, select, yes {{self, select, yes {Je hebt aangegeven dat deze taak niet meer geblokkeerd wordt door <task>{reference}</task> “{title}”.} other {<person>{name}</person> heeft aangegeven dat deze taak niet meer geblokkeerd wordt door <task>{reference}</task> “{title}”.}}} other {{self, select, yes {Je hebt deze taak van een andere taak losgekoppeld.} other {<person>{name}</person> heeft deze taak van een andere taak losgekoppeld.}}}}}}} other {{change, select, added {{known, select, yes {{self, select, yes {Je hebt deze taak gekoppeld aan <task>{reference}</task> “{title}”.} other {<person>{name}</person> heeft deze taak gekoppeld aan <task>{reference}</task> “{title}”.}}} other {{self, select, yes {Je hebt deze taak aan een andere taak gekoppeld.} other {<person>{name}</person> heeft deze taak aan een andere taak gekoppeld.}}}}} other {{known, select, yes {{self, select, yes {Je hebt deze taak losgekoppeld van <task>{reference}</task> “{title}”.} other {<person>{name}</person> heeft deze taak losgekoppeld van <task>{reference}</task> “{title}”.}}} other {{self, select, yes {Je hebt deze taak van een andere taak losgekoppeld.} other {<person>{name}</person> heeft deze taak van een andere taak losgekoppeld.}}}}}}}}"
+        "link": "{link, select, blocks {{change, select, added {{known, select, yes {{self, select, yes {Je hebt aangegeven dat deze taak <task>{reference}</task> “{title}” blokkeert.} other {<person>{name}</person> heeft aangegeven dat deze taak <task>{reference}</task> “{title}” blokkeert.}}} other {{self, select, yes {Je hebt deze taak aan een andere taak gekoppeld.} other {<person>{name}</person> heeft deze taak aan een andere taak gekoppeld.}}}}} other {{known, select, yes {{self, select, yes {Je hebt aangegeven dat deze taak <task>{reference}</task> “{title}” niet meer blokkeert.} other {<person>{name}</person> heeft aangegeven dat deze taak <task>{reference}</task> “{title}” niet meer blokkeert.}}} other {{self, select, yes {Je hebt deze taak van een andere taak losgekoppeld.} other {<person>{name}</person> heeft deze taak van een andere taak losgekoppeld.}}}}}}} blocked_by {{change, select, added {{known, select, yes {{self, select, yes {Je hebt aangegeven dat deze taak geblokkeerd wordt door <task>{reference}</task> “{title}”.} other {<person>{name}</person> heeft aangegeven dat deze taak geblokkeerd wordt door <task>{reference}</task> “{title}”.}}} other {{self, select, yes {Je hebt deze taak aan een andere taak gekoppeld.} other {<person>{name}</person> heeft deze taak aan een andere taak gekoppeld.}}}}} other {{known, select, yes {{self, select, yes {Je hebt aangegeven dat deze taak niet meer geblokkeerd wordt door <task>{reference}</task> “{title}”.} other {<person>{name}</person> heeft aangegeven dat deze taak niet meer geblokkeerd wordt door <task>{reference}</task> “{title}”.}}} other {{self, select, yes {Je hebt deze taak van een andere taak losgekoppeld.} other {<person>{name}</person> heeft deze taak van een andere taak losgekoppeld.}}}}}}} other {{change, select, added {{known, select, yes {{self, select, yes {Je hebt deze taak gekoppeld aan <task>{reference}</task> “{title}”.} other {<person>{name}</person> heeft deze taak gekoppeld aan <task>{reference}</task> “{title}”.}}} other {{self, select, yes {Je hebt deze taak aan een andere taak gekoppeld.} other {<person>{name}</person> heeft deze taak aan een andere taak gekoppeld.}}}}} other {{known, select, yes {{self, select, yes {Je hebt deze taak losgekoppeld van <task>{reference}</task> “{title}”.} other {<person>{name}</person> heeft deze taak losgekoppeld van <task>{reference}</task> “{title}”.}}} other {{self, select, yes {Je hebt deze taak van een andere taak losgekoppeld.} other {<person>{name}</person> heeft deze taak van een andere taak losgekoppeld.}}}}}}}}",
+        "time": "{change, select, logged {{self, select, yes {{whom, select, own {Je hebt {time} geregistreerd, gewerkt op {day}: “{what}”.} you {Je hebt {time} geregistreerd, gewerkt op {day}: “{what}”.} named {Je hebt {time} geregistreerd die <worker>{workerName}</worker> op {day} heeft gewerkt: “{what}”.} other {Je hebt {time} geregistreerd die iemand op {day} heeft gewerkt: “{what}”.}}} other {{whom, select, own {<person>{name}</person> heeft {time} geregistreerd, gewerkt op {day}: “{what}”.} you {<person>{name}</person> heeft {time} geregistreerd die jij op {day} hebt gewerkt: “{what}”.} named {<person>{name}</person> heeft {time} geregistreerd die <worker>{workerName}</worker> op {day} heeft gewerkt: “{what}”.} other {<person>{name}</person> heeft {time} geregistreerd die iemand op {day} heeft gewerkt: “{what}”.}}}}} changed {{self, select, yes {{whom, select, own {Je hebt je tijd gecorrigeerd naar {time}, gewerkt op {day}: “{what}”.} you {Je hebt je tijd gecorrigeerd naar {time}, gewerkt op {day}: “{what}”.} named {Je hebt de tijd van <worker>{workerName}</worker> gecorrigeerd naar {time}, gewerkt op {day}: “{what}”.} other {Je hebt de tijd van iemand gecorrigeerd naar {time}, gewerkt op {day}: “{what}”.}}} other {{whom, select, own {<person>{name}</person> heeft eigen tijd gecorrigeerd naar {time}, gewerkt op {day}: “{what}”.} you {<person>{name}</person> heeft je tijd gecorrigeerd naar {time}, gewerkt op {day}: “{what}”.} named {<person>{name}</person> heeft de tijd van <worker>{workerName}</worker> gecorrigeerd naar {time}, gewerkt op {day}: “{what}”.} other {<person>{name}</person> heeft de tijd van iemand gecorrigeerd naar {time}, gewerkt op {day}: “{what}”.}}}}} other {{self, select, yes {{whom, select, own {Je hebt de {time} verwijderd die je op {day} hebt gewerkt: “{what}”.} you {Je hebt de {time} verwijderd die je op {day} hebt gewerkt: “{what}”.} named {Je hebt de {time} verwijderd die <worker>{workerName}</worker> op {day} heeft gewerkt: “{what}”.} other {Je hebt de {time} verwijderd die iemand op {day} heeft gewerkt: “{what}”.}}} other {{whom, select, own {<person>{name}</person> heeft eigen tijd van {time} verwijderd, gewerkt op {day}: “{what}”.} you {<person>{name}</person> heeft de {time} verwijderd die je op {day} hebt gewerkt: “{what}”.} named {<person>{name}</person> heeft de {time} verwijderd die <worker>{workerName}</worker> op {day} heeft gewerkt: “{what}”.} other {<person>{name}</person> heeft de {time} verwijderd die iemand op {day} heeft gewerkt: “{what}”.}}}}}}"
       },
       "saved": {
         "status": "{changed, select, no {Er is niets gewijzigd.} other {Status opgeslagen.}}",
@@ -296,7 +327,10 @@
         "checklistMoved": "{changed, select, no {Er is niets gewijzigd.} other {Item verplaatst.}}",
         "checklistRemoved": "Item verwijderd.",
         "linked": "{changed, select, no {{reference} is al aan deze taak gekoppeld.} other {{reference} gekoppeld.}}",
-        "unlinked": "{changed, select, no {Er is niets gewijzigd.} other {Koppeling met {reference} verwijderd.}}"
+        "unlinked": "{changed, select, no {Er is niets gewijzigd.} other {Koppeling met {reference} verwijderd.}}",
+        "timeLogged": "Tijd geregistreerd.",
+        "timeChanged": "{changed, select, no {Er is niets gewijzigd.} other {Tijd gewijzigd.}}",
+        "timeRemoved": "Tijd verwijderd."
       }
     },
     "attachments": {

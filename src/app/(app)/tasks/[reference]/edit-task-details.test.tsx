@@ -23,6 +23,7 @@ const DETAILS: TaskDetailsValues = {
   title: 'Draw the banner',
   priority: 'normal',
   due: '2026-12-18',
+  estimate: 90,
 };
 
 /**
@@ -56,6 +57,9 @@ describe('EditTaskDetails', () => {
     expect(within(dialog).getByRole('textbox', { name: 'Title' })).toHaveValue('Draw the banner');
     expect(within(dialog).getByRole('combobox', { name: 'Priority' })).toHaveTextContent('Normal');
     expect(within(dialog).getByLabelText('Due date (optional)')).toHaveValue('2026-12-18');
+    const estimate = within(dialog).getByRole('group', { name: 'Estimate (optional)' });
+    expect(within(estimate).getByRole('spinbutton', { name: 'Hours' })).toHaveValue(1);
+    expect(within(estimate).getByRole('spinbutton', { name: 'Minutes' })).toHaveValue(30);
     expect(dialog).toHaveTextContent('Each change shows in the task’s activity.');
   });
 
@@ -85,6 +89,9 @@ describe('EditTaskDetails', () => {
       was_title: 'Draw the banner',
       was_priority: 'normal',
       was_due: '2026-12-18',
+      estimate_hours: '1',
+      estimate_minutes: '30',
+      was_estimate: '90',
     });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
@@ -100,6 +107,32 @@ describe('EditTaskDetails', () => {
 
     await waitFor(() => expect(updateTaskDetailsAction).toHaveBeenCalledOnce());
     expect(sent()).toMatchObject({ due: '', was_due: '' });
+  });
+
+  it('sends an empty estimate for a task without one, and one that was typed', async () => {
+    vi.mocked(updateTaskDetailsAction).mockResolvedValue({ ok: true, message: 'Details saved.' });
+    const user = userEvent.setup();
+    render(<EditTaskDetails task="WR-12" details={{ ...DETAILS, estimate: null }} />);
+
+    const dialog = await openDialog(user);
+    const estimate = within(dialog).getByRole('group', { name: 'Estimate (optional)' });
+    expect(within(estimate).getByRole('spinbutton', { name: 'Hours' })).toHaveValue(null);
+    await user.click(within(dialog).getByRole('button', { name: 'Save details' }));
+    await waitFor(() => expect(updateTaskDetailsAction).toHaveBeenCalledOnce());
+    expect(sent()).toMatchObject({ estimate_hours: '', estimate_minutes: '', was_estimate: '' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    const again = await openDialog(user);
+    await user.type(
+      within(within(again).getByRole('group', { name: 'Estimate (optional)' })).getByRole(
+        'spinbutton',
+        { name: 'Hours' },
+      ),
+      '5',
+    );
+    await user.click(within(again).getByRole('button', { name: 'Save details' }));
+    await waitFor(() => expect(updateTaskDetailsAction).toHaveBeenCalledTimes(2));
+    expect(sent()).toMatchObject({ estimate_hours: '5', estimate_minutes: '', was_estimate: '' });
   });
 
   it('keeps saying what it started from when the page behind it is refreshed', async () => {
