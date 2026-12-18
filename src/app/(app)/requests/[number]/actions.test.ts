@@ -22,6 +22,7 @@ import {
   changeRequestStatus,
   changeRequestTags,
   changeSubscribers,
+  changeTime,
   editReply,
   editRequestDescription,
   linkRequests,
@@ -41,6 +42,7 @@ import {
   changeLinkAction,
   changeSubscribersAction,
   changeStatusAction,
+  changeTimeAction,
   changeSubscriptionAction,
   changeTagsAction,
   editTextAction,
@@ -61,6 +63,7 @@ vi.mock('@/server/requests', () => ({
   changeRequestStatus: vi.fn(),
   changeRequestTags: vi.fn(),
   changeSubscribers: vi.fn(),
+  changeTime: vi.fn(),
   editReply: vi.fn(),
   editRequestDescription: vi.fn(),
   linkRequests: vi.fn(),
@@ -627,5 +630,20 @@ describe('changeStatusAction', () => {
       message: "You don't have permission to do that.",
     });
     expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe('changeTimeAction', () => {
+  it('refreshes the page and tells the dialog to close when a colleague changed the time first', async () => {
+    vi.mocked(changeTime).mockRejectedValue(new ServiceError('conflict', 'errors.time.changed'));
+
+    expect(
+      await changeTimeAction(null, form({ request: '142', time: 'time-1', version: '2' })),
+    ).toEqual({
+      ok: false,
+      message:
+        'Someone changed or removed this time in the meantime. Close this dialog to see it, then try again.',
+    });
+    expect(refresh).toHaveBeenCalledOnce();
   });
 });

@@ -414,7 +414,8 @@ function sentVersion(formData: FormData): number {
 /**
  * Corrects logged time (decision 0066). When it was changed or removed
  * meanwhile, nothing is saved and the page is refreshed all the same, so it
- * shows the time as it is.
+ * shows the time as it is; the dialog keeps the version it opened with, so
+ * its refusal says to close it (`errors.time.changedInDialog`).
  *
  * @param _previous - The previous result (unused).
  * @param formData - Fields `request` (its number), `time` (its ID), `version`, `day`, `hours`,
@@ -441,6 +442,7 @@ export async function changeTimeAction(
         counts: field(formData, 'counts') === 'yes',
         shown: field(formData, 'shown') === 'yes',
       }),
+      'errors.time.changedInDialog',
     );
     refresh();
     const t = await getTranslations('requests.time');

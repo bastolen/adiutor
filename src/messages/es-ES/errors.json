@@ -143,7 +143,8 @@
       "amount": "Escribe el tiempo trabajado: horas enteras de 0 a 24 y minutos de 0 a 59, en total al menos 1 minuto y como máximo 24 horas.",
       "day": "Elige hoy o un día que ya haya pasado, a partir del 1 de enero de 2000.",
       "notWorker": "Solo se puede registrar tiempo para personal activo que trabaje en solicitudes. Comprueba a quién has elegido y vuelve a intentarlo.",
-      "changed": "Alguien ha cambiado o quitado este tiempo mientras tanto. Revísalo y vuelve a intentarlo."
+      "changed": "Alguien ha cambiado o quitado este tiempo mientras tanto. Revísalo y vuelve a intentarlo.",
+      "changedInDialog": "Alguien ha cambiado o quitado este tiempo mientras tanto. Cierra este diálogo para verlo y vuelve a intentarlo."
     },
     "hours": {
       "lowLimit": "Escribe cuándo quedan pocas horas reservadas: horas enteras de 0 a 999 y minutos de 0 a 59, en total al menos 1 minuto y como máximo 999 horas.",

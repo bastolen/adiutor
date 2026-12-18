@@ -31,6 +31,28 @@ describe('refreshOnConflict', () => {
     expect(refresh).toHaveBeenCalledOnce();
   });
 
+  it('refreshes and refuses with the dialog’s words when it’s given them', async () => {
+    const conflict = new ServiceError('conflict', 'errors.time.changed');
+
+    const refused = await refreshOnConflict(
+      Promise.reject(conflict),
+      'errors.time.changedInDialog',
+    ).catch((error: unknown) => error);
+
+    expect(refused).toBeInstanceOf(ServiceError);
+    expect(refused).toMatchObject({ code: 'conflict', key: 'errors.time.changedInDialog' });
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it('leaves any other error as it is, also with the dialog’s words', async () => {
+    const refused = new ServiceError('forbidden', 'errors.forbidden');
+
+    await expect(
+      refreshOnConflict(Promise.reject(refused), 'errors.time.changedInDialog'),
+    ).rejects.toBe(refused);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
   it('refuses any other error without a refresh', async () => {
     const refused = new ServiceError('forbidden', 'errors.forbidden');
 
