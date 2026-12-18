@@ -212,31 +212,31 @@ The integration and end-to-end tests need `pnpm services:up` running. See [Testi
 
 The [docs](docs/README.md) go into detail, one topic each:
 
-| Page                                                      | What it covers                                                                            |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| [Local development](docs/development.md)                  | First run, test accounts, starting over, every script                                     |
-| [Where the code lives](docs/project-structure.md)         | The folders of the repository                                                             |
-| [Testing](docs/testing.md)                                | Unit, integration and end-to-end tests                                                    |
-| [Code style and tooling](docs/code-style.md)              | Linters, formatting, JSDoc, editor setup, Git hooks                                       |
-| [CI, releases and dependencies](docs/ci-and-releases.md)  | CI, protecting `main` and `production`, security advisories, releases, dependency updates |
-| [Companies, users and roles](docs/companies-and-roles.md) | Roles and permissions, staff screens, invitations                                         |
-| [Requests](docs/requests.md)                              | Statuses, types and priorities, numbers, text, who may do what, the pages                 |
-| [Projects](docs/projects.md)                              | Keys, who may do what, staff members, companies and levels, the lead, tasks, My tasks     |
-| [Sign-in and accounts](docs/authentication.md)            | Sign-in methods, sessions, account pages, security emails                                 |
-| [Multi-factor authentication](docs/mfa.md)                | Second steps, who needs them, confirming sessions                                         |
-| [Security measures](docs/security-measures.md)            | Audit log, rate limits, tokens, names, lock order, headers, CSP                           |
-| [SLAs](docs/slas.md)                                      | Times per request type, business hours, closed days, deadlines, reports                   |
-| [Logged time and reserved hours](docs/hours.md)           | Turning it on, rounding, what counts, logging, bundles, the balance, the report, emails   |
-| [Reports and graphs](docs/reports.md)                     | The Reports page, the graphs above its tables, drawing and adding a graph                 |
-| [Webhooks](docs/webhooks.md)                              | Who sets them up, addresses, secrets, verifying a delivery                                |
-| [API](docs/api.md)                                        | Access tokens, apps (OAuth), the endpoints, paging, errors, OpenAPI, Postman              |
-| [Email](docs/email.md)                                    | Templates, previews, Mailpit, how emails are sent                                         |
-| [Background jobs](docs/jobs.md)                           | The tick, recurring and queued jobs, the Jobs page, commands, adding a job                |
-| [Design, accessibility and dark mode](docs/design.md)     | Components, tables, colours, keyboard support, dark mode, brand                           |
-| [Languages](docs/i18n.md)                                 | Choosing a language, translation catalogues, time zones, formatting, checks               |
-| [Self-hosting][guide-self-hosting] (the guide)            | Docker, a Node.js server or Vercel, first run, upgrades, jobs, mail, files, secrets, logs |
-| [Decision records](docs/decisions/README.md)              | Why Adiutor works the way it does, one decision per page                                  |
-| [The website and the guide](sites/README.md)              | adiutor.dev and the guide: building, previewing, checking and publishing them             |
+| Page                                                      | What it covers                                                                                     |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| [Local development](docs/development.md)                  | First run, test accounts, starting over, every script                                              |
+| [Where the code lives](docs/project-structure.md)         | The folders of the repository                                                                      |
+| [Testing](docs/testing.md)                                | Unit, integration and end-to-end tests                                                             |
+| [Code style and tooling](docs/code-style.md)              | Linters, formatting, JSDoc, editor setup, Git hooks                                                |
+| [CI, releases and dependencies](docs/ci-and-releases.md)  | CI, protecting `main` and `production`, security advisories, releases, dependency updates          |
+| [Companies, users and roles](docs/companies-and-roles.md) | Roles and permissions, staff screens, invitations                                                  |
+| [Requests](docs/requests.md)                              | Statuses, types and priorities, numbers, text, who may do what, the pages                          |
+| [Projects](docs/projects.md)                              | Keys, who may do what, staff members, companies and levels, the lead, tasks, milestones and labels |
+| [Sign-in and accounts](docs/authentication.md)            | Sign-in methods, sessions, account pages, security emails                                          |
+| [Multi-factor authentication](docs/mfa.md)                | Second steps, who needs them, confirming sessions                                                  |
+| [Security measures](docs/security-measures.md)            | Audit log, rate limits, tokens, names, lock order, headers, CSP                                    |
+| [SLAs](docs/slas.md)                                      | Times per request type, business hours, closed days, deadlines, reports                            |
+| [Logged time and reserved hours](docs/hours.md)           | Turning it on, rounding, what counts, logging, bundles, the balance, the report, emails            |
+| [Reports and graphs](docs/reports.md)                     | The Reports page, the graphs above its tables, drawing and adding a graph                          |
+| [Webhooks](docs/webhooks.md)                              | Who sets them up, addresses, secrets, verifying a delivery                                         |
+| [API](docs/api.md)                                        | Access tokens, apps (OAuth), the endpoints, paging, errors, OpenAPI, Postman                       |
+| [Email](docs/email.md)                                    | Templates, previews, Mailpit, how emails are sent                                                  |
+| [Background jobs](docs/jobs.md)                           | The tick, recurring and queued jobs, the Jobs page, commands, adding a job                         |
+| [Design, accessibility and dark mode](docs/design.md)     | Components, tables, colours, keyboard support, dark mode, brand                                    |
+| [Languages](docs/i18n.md)                                 | Choosing a language, translation catalogues, time zones, formatting, checks                        |
+| [Self-hosting][guide-self-hosting] (the guide)            | Docker, a Node.js server or Vercel, first run, upgrades, jobs, mail, files, secrets, logs          |
+| [Decision records](docs/decisions/README.md)              | Why Adiutor works the way it does, one decision per page                                           |
+| [The website and the guide](sites/README.md)              | adiutor.dev and the guide: building, previewing, checking and publishing them                      |
 
 [guide-self-hosting]: https://docs.adiutor.dev/self-hosting/overview/
 

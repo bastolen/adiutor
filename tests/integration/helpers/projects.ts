@@ -1,9 +1,9 @@
 /**
- * @file Storing projects, who's in them, their tasks and the people on those
- * directly (decision 0088), for tests that are about reading or changing
- * them, and building the readers a project can have: the staff on it, and
- * people at companies with each level. Shared by the tests of projects and
- * of tasks.
+ * @file Storing projects, who's in them, their milestones and labels, their
+ * tasks and the people on those directly (decision 0088), for tests that are
+ * about reading or changing them, and building the readers a project can
+ * have: the staff on it, and people at companies with each level. Shared by
+ * the tests of projects and of tasks.
  */
 import { randomUUID } from 'node:crypto';
 
@@ -14,7 +14,9 @@ import {
   company,
   project,
   projectCompany,
+  projectLabel,
   projectMember,
+  projectMilestone,
   task,
   taskEntry,
   taskParticipant,
@@ -134,6 +136,50 @@ export async function companyPersonOf(
   const found = await createCompany(db);
   await storeCompanyAccess(db, projectId, found.id, level);
   return { companyId: found.id, person: await memberActor(db, found.id, role) };
+}
+
+/**
+ * Stores a milestone of a project directly.
+ *
+ * @param db - Test database.
+ * @param projectId - The project.
+ * @param values - What differs from an open "Launch" without a description or due date.
+ * @returns The milestone's row.
+ */
+export async function storeMilestone(
+  db: Database,
+  projectId: string,
+  values: Partial<Omit<typeof projectMilestone.$inferInsert, 'projectId'>> = {},
+): Promise<typeof projectMilestone.$inferSelect> {
+  return firstRow(
+    await db
+      .insert(projectMilestone)
+      .values({ projectId, name: 'Launch', ...values })
+      .returning(),
+    'the new milestone',
+  );
+}
+
+/**
+ * Stores a label of a project directly.
+ *
+ * @param db - Test database.
+ * @param projectId - The project.
+ * @param values - What differs from a grey "Design" label in use, keyed `design`.
+ * @returns The label's row.
+ */
+export async function storeLabel(
+  db: Database,
+  projectId: string,
+  values: Partial<Omit<typeof projectLabel.$inferInsert, 'projectId'>> = {},
+): Promise<typeof projectLabel.$inferSelect> {
+  return firstRow(
+    await db
+      .insert(projectLabel)
+      .values({ projectId, key: 'design', name: 'Design', ...values })
+      .returning(),
+    'the new label',
+  );
 }
 
 /**

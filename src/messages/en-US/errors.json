@@ -310,7 +310,16 @@
       "notStaff": "Only someone on the staff can be one of a project’s staff members.",
       "hasAccess": "That company has access to the project already.",
       "noAccess": "That company doesn’t have access to the project any more.",
-      "leadDoesNotWork": "The lead has to work on the project: one of its staff members who works on tasks, or an Admin or Client at a company with Work access."
+      "leadDoesNotWork": "The lead has to work on the project: one of its staff members who works on tasks, or an Admin or Client at a company with Work access.",
+      "milestones": {
+        "tooMany": "A project has at most {maximum, number} open milestones. Close one first.",
+        "tooManyInAll": "This project already has {maximum, number} milestones, closed ones included, which is as many as a project can have."
+      },
+      "labels": {
+        "nameTaken": "Another label of this project already has that name. Choose another one.",
+        "tooMany": "A project has at most {maximum, number} labels in use. Archive one first.",
+        "tooManyInAll": "This project already has {maximum, number} labels, archived ones included, which is as many as a project can have."
+      }
     },
     "tasks": {
       "changed": "This task changed in the meantime. Check it and try again.",
@@ -335,6 +344,16 @@
         "alreadyLinked": "{task} is linked to this task already. Remove that link first to change it.",
         "full": "A task is linked to at most {maximum, number} tasks. Remove a link first.",
         "otherFull": "{task} is linked to {maximum, number} tasks already, as many as a task may be. Remove one of its links first."
+      },
+      "milestones": {
+        "unknown": "That milestone isn’t one of this project’s. Choose one of its milestones.",
+        "closed": "{milestone} is closed, so no task can be put in it. Choose an open milestone.",
+        "changed": "This task’s milestone changed in the meantime. Close this dialog to see it, then choose its milestone again."
+      },
+      "labels": {
+        "unknown": "That label isn’t one of this project’s. Choose from its labels.",
+        "archived": "{label} is archived, so it can’t be put on a task. Choose another label.",
+        "full": "A task has at most {maximum, number} labels. Take one off first."
       },
       "requests": {
         "unknownTask": "There’s no task with that number that you can link. Enter it with its project’s key, such as ABC-12.",

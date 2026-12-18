@@ -2,17 +2,20 @@
  * @file What narrows a project's tasks down, shared by its two views, the
  * Tasks table and the board, so both read the address alike and show the
  * same controls: the search with Sort beside it, and a row of menus for the
- * priority, the due date and who a task is assigned to. The table adds its
- * status links above them; the board, whose lanes are the statuses, adds
- * "Cards per lane" at the end of the menus' row. Its text comes from
- * `tasks.list`, and the labels' from `tasks`.
+ * priority, the due date, who a task is assigned to and, for a project that
+ * has them, its milestone and its labels (several at once, a task must have
+ * every one). The table adds its status links above them; the board, whose
+ * lanes are the statuses, adds "Cards per lane" at the end of the menus' row.
+ * Its text comes from `tasks.list`, and the labels' from `tasks`.
  */
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
-import FilterMenu, { type FilterOption } from '@/components/ui/filter-menu';
+import FilterMenu, { FilterChecksMenu, type FilterOption } from '@/components/ui/filter-menu';
 import SearchForm from '@/components/ui/search-form';
 import SortMenu from '@/components/ui/sort-menu';
+import { MAX_LABEL_FILTER } from '@/lib/input-rules';
+import { labelFilterParam, parseLabelFilter } from '@/lib/projects';
 import { type SearchParams, searchParam } from '@/lib/search-params';
 import type { TableLinks } from '@/lib/tables/page-url';
 import { parseTableState, type TableState } from '@/lib/tables/table-state';
@@ -23,6 +26,7 @@ import {
   isTaskPriority,
   isTaskStatus,
   isTaskStatusFilter,
+  NO_MILESTONE_FILTER,
   TASK_DUE_FILTERS,
   TASK_PRIORITIES,
   type TaskDueFilter,
@@ -32,6 +36,12 @@ import {
 } from '@/lib/tasks';
 import type { Actor } from '@/server/actor';
 import appContext from '@/server/app-context';
+import {
+  type LabelView,
+  listProjectLabels,
+  listProjectMilestones,
+  type MilestoneView,
+} from '@/server/projects';
 import { listTaskAssigneeChoices, type TaskAssigneeChoices } from '@/server/tasks';
 
 /** What a view of a project's tasks is narrowed down by, as its address says it. */
@@ -46,16 +56,25 @@ export interface TaskFilterState {
   due: TaskDueFilter | undefined;
   /** `me`, `none` or someone's key, as far as the Assignee menu offers it; nothing for anyone. */
   assignee: string | undefined;
+  /** `none` or the ID of one of the project's milestones, as far as the Milestone menu offers it; nothing for all. */
+  milestone: string | undefined;
+  /** The keys of the labels a task must all have, sorted, only of labels the project has; empty for none. */
+  labels: string[];
   /** The sort, the direction, the page and the size the address asks for. */
   requested: TableState<TaskSort>;
   /** What the Assignee menu offers the reader. */
   choices: TaskAssigneeChoices;
+  /** The project's milestones, open ones first, for the Milestone menu. */
+  milestones: readonly MilestoneView[];
+  /** The project's labels, archived ones last, for the Labels menu. */
+  labelChoices: readonly LabelView[];
 }
 
 /**
  * Reads what the address narrows a project's tasks down by, and what the
- * Assignee menu offers: anything that isn't one of a filter's values is
- * the default, and an assignee counts only when the menu offers it.
+ * menus offer: anything that isn't one of a filter's values is the default,
+ * an assignee counts only when the menu offers it, and so does a milestone
+ * (`none` or one of the project's) and a label (at most `MAX_LABEL_FILTER`).
  *
  * @param actor - The reader.
  * @param projectKey - The project's key.
@@ -67,11 +86,16 @@ export async function loadTaskFilters(
   projectKey: string,
   searchParams: SearchParams,
 ): Promise<TaskFilterState> {
-  const choices = await listTaskAssigneeChoices(appContext, actor, projectKey);
+  const [choices, milestones, labelChoices] = await Promise.all([
+    listTaskAssigneeChoices(appContext, actor, projectKey),
+    listProjectMilestones(appContext, actor, projectKey),
+    listProjectLabels(appContext, actor, projectKey),
+  ]);
   const statusParam = searchParam(searchParams.status);
   const priorityParam = searchParam(searchParams.priority);
   const dueParam = searchParam(searchParams.due);
   const assigneeParam = searchParam(searchParams.assignee);
+  const milestoneParam = searchParam(searchParams.milestone);
   return {
     search: searchParam(searchParams.q)?.trim() ?? '',
     status:
@@ -86,8 +110,17 @@ export async function loadTaskFilters(
       choices.people.some(({ key }) => key === assigneeParam)
         ? assigneeParam
         : undefined,
+    milestone:
+      milestoneParam === NO_MILESTONE_FILTER || milestones.some(({ id }) => id === milestoneParam)
+        ? milestoneParam
+        : undefined,
+    labels: parseLabelFilter(searchParam(searchParams.labels), (key) =>
+      labelChoices.some((each) => each.key === key),
+    ),
     requested: parseTableState(PROJECT_TASKS_TABLE, searchParams),
     choices,
+    milestones,
+    labelChoices,
   };
 }
 
@@ -110,6 +143,8 @@ export function taskFilterParams(
     priority: filters.priority,
     due: filters.due,
     assignee: filters.assignee,
+    milestone: filters.milestone,
+    labels: labelFilterParam(filters.labels),
     q: filters.search,
   };
 }
@@ -125,7 +160,9 @@ export function isNarrowed(filters: TaskFilterState): boolean {
     filters.search !== '' ||
     filters.priority !== undefined ||
     filters.due !== undefined ||
-    filters.assignee !== undefined
+    filters.assignee !== undefined ||
+    filters.milestone !== undefined ||
+    filters.labels.length > 0
   );
 }
 
@@ -153,7 +190,9 @@ interface TaskFilterBarProps {
  * is the reader's, in their time zone) and who a task is assigned to
  * (Anyone, Me for whoever works on the project, Not assigned, then the
  * people its tasks are assigned to, each by their key in the project, never
- * a user ID). The search form keeps every other filter and the sort.
+ * a user ID), then the project's milestone (All, No milestone, each of its
+ * milestones, closed ones marked) and its labels (tick up to five), each
+ * only once the project has some. The search form keeps every other filter and the sort.
  *
  * @returns The two rows.
  */
@@ -178,7 +217,7 @@ export function TaskFilterBar({
    * @returns The options.
    */
   const filterOptions = (
-    param: 'priority' | 'due' | 'assignee',
+    param: 'priority' | 'due' | 'assignee' | 'milestone',
     allLabel: string,
     chosen: string | undefined,
     items: { value: string; label: string }[],
@@ -196,6 +235,8 @@ export function TaskFilterBar({
       current: value === chosen,
     })),
   ];
+  // As many labels chosen as a list is filtered by at once.
+  const full = filters.labels.length >= MAX_LABEL_FILTER;
   // The filters the search form keeps; the search is its own field.
   const kept = Object.entries(params).filter(
     (entry): entry is [string, string] => entry[0] !== 'q' && entry[1] !== undefined,
@@ -250,6 +291,46 @@ export function TaskFilterBar({
             ...filters.choices.people.map(({ key, name }) => ({ value: key, label: name })),
           ])}
         />
+        {(filters.milestones.length > 0 || filters.milestone !== undefined) && (
+          <FilterMenu
+            label={t('milestoneFilter')}
+            menuLabel={t('milestoneMenu')}
+            options={filterOptions('milestone', t('anyMilestone'), filters.milestone, [
+              { value: NO_MILESTONE_FILTER, label: t('noMilestone') },
+              ...filters.milestones.map(({ id, name, closedAt }) => ({
+                value: id,
+                label: closedAt ? t('closedMilestone', { name }) : name,
+              })),
+            ])}
+          />
+        )}
+        {filters.labelChoices.length > 0 && (
+          <FilterChecksMenu
+            label={t('labelsFilter')}
+            menuLabel={t('labelsMenu')}
+            clearLabel={t('clearLabels')}
+            clearHref={table.withParams({ labels: undefined })}
+            // With as many chosen as a list takes, the others wait until one is taken away.
+            limitNote={full ? t('labelsLimit', { maximum: MAX_LABEL_FILTER }) : undefined}
+            options={filters.labelChoices.map(({ key, name, archived }) => {
+              const chosen = filters.labels.includes(key);
+              return {
+                value: key,
+                label: archived ? t('archivedLabel', { name }) : name,
+                checked: chosen,
+                disabled: full && !chosen,
+                // Each choice adds its label to those chosen, or takes it away.
+                href: table.withParams({
+                  labels: labelFilterParam(
+                    chosen
+                      ? filters.labels.filter((each) => each !== key)
+                      : [...filters.labels, key],
+                  ),
+                }),
+              };
+            })}
+          />
+        )}
         {children}
       </div>
     </>

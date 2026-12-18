@@ -111,6 +111,28 @@
       "tooLong": "Use at most {maximum, number} characters for the project’s description."
     },
     "projectLevel": "Choose what the company may do in the project.",
+    "milestoneName": {
+      "empty": "Enter a name for the milestone.",
+      "tooLong": "Use at most {maximum, number} characters for the milestone’s name.",
+      "controlCharacters": "Remove line breaks and control characters from the milestone’s name.",
+      "hiddenCharacters": "Remove invisible characters and text direction marks from the milestone’s name.",
+      "noVisibleCharacter": "Use at least one letter, digit or symbol in the milestone’s name.",
+      "webAddress": "Remove web addresses from the milestone’s name."
+    },
+    "milestoneDescription": {
+      "tooLong": "Use at most {maximum, number} characters for the milestone’s description.",
+      "controlCharacters": "Remove line breaks and control characters from the milestone’s description.",
+      "hiddenCharacters": "Remove invisible characters and text direction marks from the milestone’s description."
+    },
+    "labelName": {
+      "empty": "Enter a name for the label.",
+      "tooLong": "Use at most {maximum, number} characters for the label’s name.",
+      "controlCharacters": "Remove line breaks and control characters from the label’s name.",
+      "hiddenCharacters": "Remove invisible characters and text direction marks from the label’s name.",
+      "noVisibleCharacter": "Use at least one letter, digit or symbol in the label’s name.",
+      "webAddress": "Remove web addresses from the label’s name."
+    },
+    "labelTone": "Choose a colour for the label.",
     "taskTitle": {
       "empty": "Enter a title for the task.",
       "tooLong": "Use at most {maximum, number} characters for the title.",

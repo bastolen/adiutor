@@ -26,6 +26,8 @@ const TASK: TaskTableItem = {
   parent: null,
   createdAt: new Date('2026-12-01T09:00:00Z'),
   lastActivityAt: new Date('2026-12-02T09:00:00Z'),
+  milestone: null,
+  labels: [],
   found: null,
 };
 

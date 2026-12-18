@@ -111,6 +111,28 @@
       "tooLong": "Usa como máximo {maximum, number} caracteres para la descripción del proyecto."
     },
     "projectLevel": "Elige qué puede hacer la empresa en el proyecto.",
+    "milestoneName": {
+      "empty": "Escribe un nombre para el hito.",
+      "tooLong": "Usa como máximo {maximum, number} caracteres para el nombre del hito.",
+      "controlCharacters": "Quita los saltos de línea y los caracteres de control del nombre del hito.",
+      "hiddenCharacters": "Quita los caracteres invisibles y las marcas de dirección del texto del nombre del hito.",
+      "noVisibleCharacter": "Usa al menos una letra, un número o un símbolo en el nombre del hito.",
+      "webAddress": "Quita las direcciones web del nombre del hito."
+    },
+    "milestoneDescription": {
+      "tooLong": "Usa como máximo {maximum, number} caracteres para la descripción del hito.",
+      "controlCharacters": "Quita los saltos de línea y los caracteres de control de la descripción del hito.",
+      "hiddenCharacters": "Quita los caracteres invisibles y las marcas de dirección del texto de la descripción del hito."
+    },
+    "labelName": {
+      "empty": "Escribe un nombre para la etiqueta.",
+      "tooLong": "Usa como máximo {maximum, number} caracteres para el nombre de la etiqueta.",
+      "controlCharacters": "Quita los saltos de línea y los caracteres de control del nombre de la etiqueta.",
+      "hiddenCharacters": "Quita los caracteres invisibles y las marcas de dirección del texto del nombre de la etiqueta.",
+      "noVisibleCharacter": "Usa al menos una letra, un número o un símbolo en el nombre de la etiqueta.",
+      "webAddress": "Quita las direcciones web del nombre de la etiqueta."
+    },
+    "labelTone": "Elige un color para la etiqueta.",
     "taskTitle": {
       "empty": "Introduce un título para la tarea.",
       "tooLong": "El título puede tener como máximo {maximum, number} caracteres.",

@@ -8,11 +8,12 @@ the **companies** given access, each with a **level**: Follow or Work. Projects 
 series of changes: this page covers projects, who's in them, their [tasks](#tasks), the
 [people on tasks](#people-on-a-task), [files on a task](#files-on-a-task), [My tasks](#my-tasks),
 [subtasks](#subtasks), [checklists](#checklists), [links between tasks](#links-between-tasks),
-[requests and tasks](#requests-and-tasks), [the board](#the-board) and
-[emails about tasks](#emails-about-tasks) with their reminders, and grows a section with each part
-that follows. Why projects and tasks sit beside requests instead of
-inside them is in
-[decision 0088](decisions/0088-projects-and-tasks-beside-requests.md).
+[requests and tasks](#requests-and-tasks), [the board](#the-board),
+[emails about tasks](#emails-about-tasks) with their reminders and
+[milestones and labels](#milestones-and-labels), and grows a section with each part that follows.
+Why projects and tasks sit beside requests instead of inside them is in
+[decision 0088](decisions/0088-projects-and-tasks-beside-requests.md), and why milestones and labels
+are a project's own content in [decision 0092](decisions/0092-milestones-and-labels.md).
 
 ## Words
 
@@ -38,6 +39,9 @@ inside them is in
   members and everyone at its companies).
 - **Subtask:** a task of the project put under another, its **parent** (`task.parent_id`), one level
   deep: a subtask has no subtasks of its own.
+- **Milestone:** a point a project's tasks work towards, with a name and maybe a due date. It's
+  closed, never deleted (see [Milestones and labels](#milestones-and-labels)).
+- **Label:** a name and a tone that sorts a project's tasks. It's archived, never deleted.
 - **Checklist:** a task's one list of short items to tick (`task_checklist_item`), kept beside its
   subtasks for steps too small to be tasks.
 
@@ -85,7 +89,7 @@ Six permissions in a project (`PROJECT_PERMISSIONS` in `src/lib/authz/projects.t
 | `project:subscribe` | Follow its tasks: subscribe to them and be subscribed to them                   | The people in the project: its staff members; everyone at an active company with access                 |
 | `project:comment`   | Comment on its tasks                                                            | Its staff members; Admins and Clients at a company with access                                          |
 | `project:work`      | Work on its tasks: create them, assign them, be assigned and change them        | Its staff members who are Admins, Managers or Support; Admins and Clients at a company with Work access |
-| `project:edit`      | Edit what the project holds: its description                                    | Staff Admins and Managers; its lead, while they work on it                                              |
+| `project:edit`      | Edit what the project holds: its description, milestones and labels             | Staff Admins and Managers; its lead, while they work on it                                              |
 | `project:manage`    | Manage the project: its name, its lead, who's in it, archiving and restoring it | Staff Admins and Managers (`projects:manage`)                                                           |
 
 - **Staff Admins and Managers** have the one global permission, `projects:manage`
@@ -105,9 +109,10 @@ Six permissions in a project (`PROJECT_PERMISSIONS` in `src/lib/authz/projects.t
   two companies with access gets the higher level.
 - **A deactivated company's** people lose its access, like they lose its requests; it counts again
   once the company is reactivated.
-- **The lead** edits the description (`project:edit`) while they work on the project, and nothing
-  else: the name, the lead and who's in it are for the staff who manage projects. Leading a project
-  changes nothing about its tasks: the lead isn't subscribed to them or put first anywhere.
+- **The lead** edits the description, the milestones and the labels (`project:edit`) while they
+  work on the project, and nothing else: the name, the lead and who's in it are for the staff who
+  manage projects. Leading a project changes nothing about its tasks: the lead isn't subscribed to
+  them or put first anywhere.
 - **An archived project** is only read: `project:view` and `project:manage` are all that's left, so
   the staff who manage projects can restore it. Who's in it doesn't change either (its staff
   members, its companies, its lead), on purpose: people and companies that are deactivated lose
@@ -173,6 +178,53 @@ can choose another. A deactivated lead shows to nobody.
   search in the name and the key, each with its lead while they count and how many active companies
   have access.
 
+## Milestones and labels
+
+A project's **milestones** are the points its tasks work towards, and its **labels** sort its tasks
+(`src/server/projects/milestones.ts` and `labels.ts`). Whoever may edit the project (`project:edit`:
+the staff who manage projects, and its lead while they work on it) keeps them, and everyone who
+reads the project reads them: nothing about them is the staff's alone. Neither is ever deleted, so
+the tasks that have one and the history that names it keep it (the foreign keys restrict). Why they
+are the project's own and never the requests' tags is in
+[decision 0092](decisions/0092-milestones-and-labels.md). They change on the project's
+[Settings tab](#pages).
+
+- **A milestone** has a name (`MILESTONE_NAME_MAX_LENGTH`, 60, characters, one line, without a web
+  address, not unique), a line about it that may be empty (`MILESTONE_DESCRIPTION_MAX_LENGTH`,
+  200, characters, plain text), and a due date that may be empty, by a task's due date's rules
+  (`taskDueSchema`). `addProjectMilestone` adds one, open; `changeProjectMilestone` changes the
+  three, open or closed; `closeProjectMilestone` and `reopenProjectMilestone` close and reopen it,
+  and closing one leaves its tasks in it. A project has at most `MAX_PROJECT_MILESTONES` (50) open:
+  adding or reopening one past that is refused with `errors.projects.milestones.tooMany`. Since none
+  is ever deleted, it also has at most `MAX_PROJECT_MILESTONES_IN_ALL` (200) in all, closed ones
+  included: adding one past that is refused with `errors.projects.milestones.tooManyInAll`, which
+  closing one doesn't change (reopening one adds no row, so only the open ones' limit holds it).
+  `listProjectMilestones` lists the open ones first, then the closed ones, each by due date (those
+  without one last), then by name.
+- **A label** has a name (`LABEL_NAME_MAX_LENGTH`, 40, characters, one line, without a web
+  address) and a tone, one of a tag's (`LABEL_TONES`, grey unless picked). Its key is made from its
+  name when it's added (`labelKeyFromName`, as a tag's: `Needs review` becomes `needs_review`, with
+  `_2` and on when a label of the project has the key already, archived ones too), is unique in the
+  project and never changes. A name is the project's once, in any capitals, archived labels
+  included (`errors.projects.labels.nameTaken`). `addProjectLabel` adds one, `changeProjectLabel`
+  changes its name and tone, `archiveProjectLabel` archives it (it's no longer put on tasks; the
+  tasks that have it keep it) and `restoreProjectLabel` restores it. A project has at most
+  `MAX_PROJECT_LABELS` (50) in use: adding or restoring one past that is refused with
+  `errors.projects.labels.tooMany`. Since none is ever deleted, it also has at most
+  `MAX_PROJECT_LABELS_IN_ALL` (100) in all, archived ones included: adding one past that is refused
+  with `errors.projects.labels.tooManyInAll`, which archiving one doesn't change.
+  `listProjectLabels` lists those in use first, then the archived ones, each by name.
+- **Each change** is refused while signed in as someone and in an archived project, counts against
+  the person's limit (`projectContentChangesPerUser`: 60 changes to milestones and labels an hour,
+  taken once the change passed its checks and before its transaction), locks the project's row
+  (`lockProjectForChange` with `throughCompanies`, for a lead at a company), counts the limits
+  under that lock, and leaves an event in the audit log ([The audit log](#the-audit-log)).
+  A change that changes nothing (the same values, closing a closed milestone, archiving an archived
+  label) returns `changed: false` and leaves none.
+- A task holds at most one milestone of its project and at most `MAX_LABELS_PER_TASK` (10) of its
+  labels (`task.milestone_id`, `task_label`), which whoever works on the project changes
+  ([A task's milestone and labels](#a-tasks-milestone-and-labels)).
+
 ## Tasks
 
 A project's tasks are the work done in it, numbered per project. Tasks are their own model, never
@@ -206,12 +258,13 @@ reaches a request list, a report, logged time, a webhook or the API.
 ### History and comments
 
 - A task's **history** holds its comments, every change of its status, priority, due date and
-  title, everyone assigned to it or removed from it, and every subtask added or removed (on the
-  parent, `subtasks`) or parent taken or left (on the subtask, `parent`), each with who made it and
-  when (`task_entry`; a subtask's entry names the other task in `other_task_id`). Creating a task
-  adds no entry: the task says who created it, and when. Its page loads the history newest first, 50
-  entries at a time (`TASK_HISTORY_CHUNK`; **Show earlier activity** adds a chunk, up to 1,000
-  entries).
+  title, everyone assigned to it or removed from it, every subtask added or removed (on the
+  parent, `subtasks`) or parent taken or left (on the subtask, `parent`), every change of its
+  milestone (`milestone`) and every label put on it or taken off (`labels`), each with who made it
+  and when (`task_entry`; a subtask's entry names the other task in `other_task_id`). Creating a
+  task adds no entry: the task says who created it, and when. Its page loads the history newest
+  first, 50 entries at a time (`TASK_HISTORY_CHUNK`; **Show earlier activity** adds a chunk, up to
+  1,000 entries).
 - A comment and a change move the task's **last activity**; an edit doesn't.
 - A change is made from what the page showed (the status, or the details the Edit details dialog
   started from), and refused when someone changed the task meanwhile (`errors.tasks.changed`).
@@ -283,11 +336,12 @@ A task's description and comments take files, as a request's texts do
 | `project:comment`   | Also comment, mention people, attach files, edit their own comments and remove their files                                                                                       |
 | `project:work`      | Also create tasks, change their status (on the board too), title, priority and due date, edit descriptions, be assigned, assign them and change subscribers, and remove any file |
 
-`project:work` also breaks tasks down into [subtasks](#subtasks) and keeps their
-[checklists](#checklists). The rules are in `src/lib/tasks/rules.ts`, and the services
-(`src/server/tasks/`) check them themselves. An archived project's tasks are only read, and while
-signed in as someone, so is every task. A person's ID goes only to readers with `users:view`, for
-the link to their page.
+`project:work` also breaks tasks down into [subtasks](#subtasks), keeps their
+[checklists](#checklists), and puts them in the project's milestones and its labels on them
+([A task's milestone and labels](#a-tasks-milestone-and-labels)). The rules are in
+`src/lib/tasks/rules.ts`, and the services (`src/server/tasks/`) check them themselves. An archived
+project's tasks are only read, and while signed in as someone, so is every task. A person's ID goes
+only to readers with `users:view`, for the link to their page.
 
 ### The Tasks table
 
@@ -306,9 +360,24 @@ ending with the task's ID. Its filters:
   a user ID. An assignment counts only while its person still works on the project, as the
   Assigned to column shows them. The menu never lists everyone who may be assigned, so a Watcher
   or a company that follows the project learns of nobody its tasks don't show, and a key the menu
-  doesn't offer is no filter.
+  doesn't offer is no filter;
+- the **milestone** (`milestoneCondition` in `milestone.ts`): one of the project's milestones, open
+  or closed, by its ID, or `none` (`NO_MILESTONE_FILTER`) for the tasks in none; anything else, a
+  milestone of another project too, is no filter;
+- the **labels** (`labelsCondition` in `labels.ts`): the project's labels a task must all have, by
+  their keys, archived ones too. At most `MAX_LABEL_FILTER` (5) keys count, the rest are ignored,
+  and a key the project has no label with narrows nothing, as a request's tag filter does.
 
-The filters are one condition (`taskListCondition` in `list.ts`), which the board shares.
+The filters are one condition (`taskListCondition` in `list.ts`), which the board shares. Each row
+comes with the task's milestone (its name, due date and whether it's closed) and its labels by name
+(each with its tone), for every reader, read through the projects module (`milestonesOfTasks`,
+`labelsOnTasks`); My tasks has them too. The page offers the filters as menus beside the Assignee
+menu (`task-filters.tsx`): **Milestone** (All, No milestone, then the project's milestones, closed
+ones marked) once the project has milestones, and **Labels** (tick up to five, archived ones marked)
+once it has labels, read through `listProjectMilestones` and `listProjectLabels`; the address holds
+`?milestone=` and `?labels=design,urgent` (`parseLabelFilter`, `labelFilterParam`), only of what
+the project has, and the board and the List | Board toggle keep them. A row shows the task's
+milestone and its labels under its title (`task-milestone-labels.tsx`), and a board card its labels.
 
 Its **search** finds a task by its number ("12", "#12" or "WEB-12", each matching the numbers that
 start with it), by a title that contains the text, or by every word in one text: the title, the
@@ -335,9 +404,9 @@ per status, built on the shared `CardBoard` as the requests' board is
 [Design](design.md#the-board)): four columns, To do, In progress, In review and Closed, whose halves
 are Done above Cancelled (`TASK_GROUPED_LANES` in `src/lib/tasks/board.ts`).
 
-- It's narrowed as the Tasks table is (the search, the priority, the due date and the assignee),
-  and a **List | Board** toggle on both keeps the search, the filters, the sort and the size while
-  dropping the status and the page.
+- It's narrowed as the Tasks table is (the search, the priority, the due date, the assignee, the
+  milestone and the labels), and a **List | Board** toggle on both keeps the search, the filters,
+  the sort and the size while dropping the status and the page.
 - An open lane shows its first cards in the table's sort, as many as the cards per lane (25, 50
   or 100); Done and Cancelled show their latest five by last activity (`CLOSED_TASK_LANE_LIMIT`).
   Each lane is picked and counted in one windowed query, and the cards load as the table's rows. A
@@ -608,6 +677,64 @@ subtasks, `typed-number.ts`) with `linkTask`, and removes a link with `unlinkTas
 A task's page reads its links with `loadLinkedTasks`: what blocks it first, then what it blocks, then
 what's related, each by its number and its title, with its status, due date and assignees.
 
+### A task's milestone and labels
+
+Whoever works on the project (`project:work`, `mayChangeMilestoneAndLabels`) puts a task in one of
+its project's [milestones](#milestones-and-labels), moves it to another or takes it out
+(`setTaskMilestone` in `src/server/tasks/milestone.ts`), and puts the project's labels on it and
+takes them off (`changeTaskLabels` in `labels.ts`). Both are task work (`changeTask`), refused
+while signed in as someone and in an archived project.
+
+- **The milestone** is sent with the one the dialog opened with, or for Remove the one the page
+  showed (`from`), and refused when the task's milestone changed meanwhile
+  (`errors.tasks.milestones.changed`, worded for the dialog, which stays open; Remove, from a menu,
+  says `errors.tasks.changed` instead). Only an open milestone of the
+  task's own project takes it: another project's, an ID no milestone has or anything else gets one
+  answer (`errors.tasks.milestones.unknown`), and a closed one is refused
+  (`errors.tasks.milestones.closed`), though a task in a milestone that closes stays in it, and
+  choosing the milestone it's in changes nothing. Each change is a `milestone` entry naming the
+  milestone it left (`from_milestone_id`) and the one it went to (`milestone_id`), and moves the
+  task's last activity.
+- **Labels** are sent as the keys to put on and to take off, so only what the dialog's user changed
+  is saved, as with the people on a task: a label on the task already isn't added again, one that's
+  off isn't taken off, and a key in both lists is added. A label to add must be one of the
+  project's (`errors.tasks.labels.unknown`, one answer for another project's, an unknown key or
+  anything else) and not archived (`errors.tasks.labels.archived`); a task keeps an archived label
+  until it's taken off. A task holds at most `MAX_LABELS_PER_TASK` (10), counted under its lock
+  (`errors.tasks.labels.full`). Each label put on or taken off is a `labels` entry, and the task's
+  last activity moves.
+- **Under the locks:** the milestone or labels a change names are read while `changeTask` holds the
+  project's row `FOR SHARE`, and closing a milestone or archiving a label takes that row
+  `FOR NO KEY UPDATE`, so the two take turns: a milestone closed first refuses the task, and one
+  the task went in first keeps it.
+- **Reading:** everyone who reads the task sees its milestone (`getTask`'s `milestone`: its name,
+  due date and whether it's closed) and its labels by name, archived ones too, and the history
+  names the milestones and labels as they are now (`milestone`, `fromMilestone`, `label`). Only
+  ones of the task's own project are ever shown, whatever a row says. A reader who may change them
+  now also gets what to choose from (`choices`): the project's open milestones (and the closed one
+  the task is in), and its labels in use (and the archived ones the task has).
+- The tasks module reads milestones and labels only through the projects module
+  (`findProjectMilestone`, `milestonesByIds`, `milestonesToChoose`, `findProjectLabels`,
+  `labelsByIds`, `labelsToChoose`); it owns `task.milestone_id`, `task_label` and the entries.
+- **On the page** (`src/app/(app)/tasks/[reference]/`): the Details card shows a **Milestone** row
+  (its name, when it's due and "Closed" when it is) and a **Labels** row (badges) only once the
+  task has them, each with a "⋯" menu for whoever got `choices` (`MilestoneMenu`: Change
+  milestone…, Remove from milestone; `LabelsMenu`: Change labels…, in `milestone-labels.tsx`).
+  Adding the first starts in the header's Add menu (**Milestone…**, **Labels…**, offered only while
+  the task has none and there is something to choose), like the checklist and the links. Both open
+  the one milestone dialog that `MilestoneDialogHost` holds around the header and the cards, a
+  select of `choices.milestones` that keeps the milestone it opened with (sent as `from`) and its
+  choices while it's open, like Edit details: when a colleague changed the milestone meanwhile, the
+  save is refused and the page refreshes behind the dialog, which stays open with its refusal even
+  when the refresh takes away the entry or the row that opened it (focus then goes to the card's
+  heading when it closes, or the main content for the Add menu's button), and saving again is
+  refused again until it's opened anew. Remove from milestone (`removeTaskMilestoneAction`) sends
+  the milestone the row shows as `from` and none to go to. Change labels… is a searchable
+  multi-select of `choices.labels` that sends
+  the labels ticked and those the task had when it opened (`was_label`), so what a colleague did
+  meanwhile stays. The activity says each `milestone` entry (put in, moved from A to B, removed
+  from) and each `labels` entry (added or removed, the label as a badge).
+
 ### Requests and tasks
 
 A request and a task are **linked** ([decision 0090](decisions/0090-requests-linked-to-tasks.md)), so
@@ -657,7 +784,12 @@ Every change to a project leaves an event in the audit log, in the change's tran
 Projects group: `project_created`, `project_changed` (its name, or that its description changed,
 without the text), `project_lead_changed`, `project_archived`, `project_restored`,
 `project_member_added`, `project_member_removed`, `project_company_added`,
-`project_company_changed` and `project_company_removed`. Turning projects on or off is
+`project_company_changed` and `project_company_removed`; for its milestones
+`project_milestone_added`, `project_milestone_changed` (its name and due date from and to, and that
+its description changed, without the text), `project_milestone_closed` and
+`project_milestone_reopened`, and for its labels `project_label_added`, `project_label_changed`
+(its name and tone from and to), `project_label_archived` and `project_label_restored`, each with
+the project's key and the milestone's ID or the label's key. Turning projects on or off is
 `projects_settings_changed`.
 
 ## Pages
@@ -742,16 +874,23 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
     for a staff Admin or Manager who isn't a member yet.
   - **Companies:** each with its level, a select that saves when a level is picked, and a button that
     takes the access away, and **Give access**.
+  - **Milestones** and **Labels**, for whoever opens the tab: each a list, with, for whoever may
+    edit the project now (`project:edit`, so its lead too), **Add milestone** and **Add label**, an
+    Edit dialog per row (a milestone's description is one line), **Close** (asking first) and
+    **Reopen** for a milestone, **Archive** and **Restore** for a label.
   - **Archive:** archiving or restoring it, each asking first.
 
-  While the project is archived, the cards only list who's in it, and no row has a button.
+  While the project is archived, nobody edits it, so the cards only list who's in it and its
+  milestones and labels, and no row has a button.
 
 ## In the code
 
-- `src/lib/projects/`: the levels (`values.ts`) and the key's rules and suggestion (`keys.ts`), free
-  of zod and server code.
-- `src/lib/tasks/`: a task's statuses, priorities, kinds of entry, the roles of the people on it
-  and the table's filters (`values.ts`), its number, addresses and a number with its key in a search
+- `src/lib/projects/`: the levels (`values.ts`), the key's rules and suggestion (`keys.ts`) and what
+  a label's tone and key may be (`labels.ts`: a tag's tones, and a key made from its name as a tag's
+  is), free of zod and server code.
+- `src/lib/tasks/`: a task's statuses, priorities, kinds of entry (a `milestone` entry names the
+  milestones it left and went to; a `labels` entry its label, `TASK_LABEL_CHANGES`), the roles of
+  the people on it and the table's filters (`values.ts`), its number, addresses and a number with its key in a search
   (`number.ts`) and who may do what with it, assigning and subscribing too (`rules.ts`), free of zod
   and server code; the board's lanes, its Closed column, its address and why a drop is refused
   (`board.ts`); the anchors of its page (`anchors.ts`).
@@ -766,11 +905,15 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
   `request_attachment` (`src/db/schema/requests.ts`) with `task_id` and `task_entry_id` (migration
   `drizzle/0062_task_files.sql`); and `task_link`, `task_entry.link_kind` and, in
   `src/db/schema/request-tasks.ts` so neither side's schema imports the other, `task_request_link`
-  (migration `drizzle/0063_task_links.sql`).
+  (migration `drizzle/0063_task_links.sql`); a project's `project_milestone` and `project_label`
+  rows, `task.milestone_id`, `task_label` and `task_entry`'s `milestone_id`, `from_milestone_id`
+  and `label_id`, which point only at milestones and labels that are never deleted (migration
+  `drizzle/0066_task_milestones.sql`).
 - `src/server/projects/` (its `index.ts` is the public API): who reads a project, the change's lock
   and the conditions that find who works on it or is in it in a query over people
   (`worksOnProjectSql`, `inProjectSql`; `access.ts`), creating, renaming, describing, the lead
-  and archiving (`projects.ts`), who's in it (`people.ts`), reading it for the pages (`read.ts`),
+  and archiving (`projects.ts`), who's in it (`people.ts`), its milestones (`milestones.ts`) and
+  labels (`labels.ts`), with what its tasks read of them, reading it for the pages (`read.ts`),
   the setting (`setting.ts`), the navigation (`navigation.ts`), and the projects someone works on
   for My tasks (`worked-on.ts`). Tasks number themselves only through its `takeTaskNumber`.
 - `src/server/tasks/` (its `index.ts` is the public API): reading a task (`access.ts`, `detail.ts`),
@@ -781,14 +924,16 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
   (`subscribers.ts`), the people's keys (`person-key.ts`, made as a request's mention keys are with
   `src/server/person-keys.ts`), mentions (`mentions.ts`), taking people off tasks once they lost
   their place (`tidy-people.ts`), My tasks (`my-tasks.ts`), subtasks (`subtasks.ts`), checklists
-  (`checklist.ts`), a task's files (`attachments.ts`: who may upload and read one, removing one,
-  and the files `getTask` gives), links between tasks (`links.ts`) and its side of requests linked
-  to tasks (`request-links.ts`, which takes a request already checked by the requests module).
-  Storing, claiming and serving files is `src/server/attachments/`'s, and
+  (`checklist.ts`), a task's milestone (`milestone.ts`) and labels (`labels.ts`), with their filters
+  of the Tasks table and the board, a task's files (`attachments.ts`: who may upload and read one,
+  removing one, and the files `getTask` gives), links between tasks (`links.ts`) and its side of
+  requests linked to tasks (`request-links.ts`, which takes a request already checked by the
+  requests module). Storing, claiming and serving files is `src/server/attachments/`'s, and
   `src/server/attachment-access.ts` asks the tasks who reads a task's file. It reaches projects only
   through `src/server/projects/`, and never imports requests. Nothing else writes
-  `task_participant`, `task_mention`, `task_link` or `task_request_link`. Emails and reminders:
-  `tell-people.ts`, `read-task-update.ts`, `sign-in-target.ts` and `reminders.ts`.
+  `task_participant`, `task_mention`, `task_link`, `task_label`, `task.milestone_id` or
+  `task_request_link`. Emails and reminders: `tell-people.ts`, `read-task-update.ts`,
+  `sign-in-target.ts` and `reminders.ts`.
 - `src/server/request-tasks/` (its `index.ts` is the public API): requests linked to tasks, the only
   code that imports both `src/server/requests/` and `src/server/tasks/`: linking and unlinking from
   either page (`links.ts`), turning a request into a task (`turn.ts`) and what each page shows of the
@@ -816,7 +961,8 @@ without the text), `project_lead_changed`, `project_archived`, `project_restored
   (`src/components/ui/`) and its attachment pieces (`src/app/(app)/_attachments/`), with a task's
   own files under each text (`task-attachment-list.tsx`) and its Files card (`task-files.tsx`).
 - `src/lib/validation.ts`: `projectNameSchema`, `projectKeySchema`, `projectDescriptionSchema`,
-  `projectLevelSchema` and the `task…Schema`s; `src/lib/tables/tables.ts`: `PROJECTS_TABLE`,
+  `projectLevelSchema`, `milestoneNameSchema`, `milestoneDescriptionSchema`, `labelNameSchema`,
+  `labelToneSchema` and the `task…Schema`s; `src/lib/tables/tables.ts`: `PROJECTS_TABLE`,
   `PROJECT_TASKS_TABLE` and `MY_TASKS_TABLE`.
 - `src/server/people/staff.ts`: the prefix refusing a project's key (`setRequestPrefix`), and taking
   someone off the staff ending their memberships (`setStaffRole`). It, `members.ts`,

@@ -2423,6 +2423,82 @@ export async function storeChecklistItem(
 }
 
 /**
+ * Stores a milestone of a project directly, for a test about what's shown of
+ * milestones rather than about adding them.
+ *
+ * @param key - The project's key.
+ * @param values - Its name, and anything else that differs from an open milestone without a date.
+ * @param values.name - Its name.
+ * @param values.description - A line about it; none when left out.
+ * @param values.dueOn - Its due date as `YYYY-MM-DD`; none when left out.
+ * @param values.closed - Store it as closed already.
+ * @returns The milestone's ID.
+ */
+export async function storeMilestone(
+  key: string,
+  values: { name: string; description?: string; dueOn?: string; closed?: boolean },
+): Promise<string> {
+  return withTestDatabase(async (db) => {
+    const { closed, ...rest } = values;
+    const stored = firstRow(
+      await db
+        .insert(schema.projectMilestone)
+        .values({
+          ...rest,
+          projectId: await projectIdOf(db, key),
+          closedAt: closed ? new Date() : null,
+        })
+        .returning({ id: schema.projectMilestone.id }),
+      'the milestone',
+    );
+    return stored.id;
+  });
+}
+
+/**
+ * Stores a label of a project directly, for a test about what's shown of
+ * labels rather than about adding them.
+ *
+ * @param key - The project's key.
+ * @param name - Its name; its key is the name in lower case, with underscores.
+ * @param tone - Its tone, grey unless given.
+ * @returns The label's ID.
+ */
+export async function storeLabel(
+  key: string,
+  name: string,
+  tone?: (typeof schema.projectLabel.$inferInsert)['tone'],
+): Promise<string> {
+  return withTestDatabase(async (db) => {
+    const stored = firstRow(
+      await db
+        .insert(schema.projectLabel)
+        .values({
+          projectId: await projectIdOf(db, key),
+          key: name.toLowerCase().replaceAll(' ', '_'),
+          name,
+          tone,
+        })
+        .returning({ id: schema.projectLabel.id }),
+      'the label',
+    );
+    return stored.id;
+  });
+}
+
+/**
+ * Puts a label on a task directly, with no history.
+ *
+ * @param reference - The task's number with its key, e.g. `KEY-1`.
+ * @param labelId - The label's ID (`storeLabel`).
+ */
+export async function storeTaskLabel(reference: string, labelId: string): Promise<void> {
+  await withTestDatabase(async (db) => {
+    await db.insert(schema.taskLabel).values({ taskId: await taskIdOf(db, reference), labelId });
+  });
+}
+
+/**
  * Attaches a file to a task's description directly, row and file, as a sent
  * upload (decision 0089), for a test about what's shown of a task's files
  * rather than about attaching them. The file goes to the test server's

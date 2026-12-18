@@ -1,7 +1,7 @@
 /**
  * @file Tests for a task's activity: its comments, a sentence for each kind
  * of change, for everyone assigned or removed and for every subtask or
- * parent added or removed, the "Edited" mark with the
+ * parent added or removed, a milestone changed, a label added or removed, the "Edited" mark with the
  * staff's earlier versions, the Edit button a comment's author gets, a
  * comment's files and anchor, and the link to earlier activity.
  */
@@ -42,6 +42,12 @@ const SAM: TaskPerson = {
   picture: null,
 };
 
+/** A milestone, as the history names it. */
+const ALPHA = { id: 'm-1', name: 'Alpha', dueOn: null, closed: false };
+
+/** Another milestone. */
+const BETA = { id: 'm-2', name: 'Beta', dueOn: null, closed: false };
+
 /** Someone at a company, who reads the page. */
 const CASEY: TaskPerson = {
   userId: null,
@@ -71,6 +77,9 @@ function entryOf(id: string, entry: Partial<TaskEntryView> = {}): TaskEntryView 
     personIsAuthor: false,
     otherTask: null,
     linkKind: null,
+    milestone: null,
+    fromMilestone: null,
+    label: null,
     ...entry,
   };
 }
@@ -89,6 +98,9 @@ function taskOf(entries: TaskEntryView[], total = entries.length): TaskView {
     status: 'in_progress',
     priority: 'normal',
     dueOn: null,
+    milestone: null,
+    labels: [],
+    choices: null,
     description: { text: '', format: 'markdown', editedAt: null },
     createdBy: SAM,
     assignees: [],
@@ -415,6 +427,84 @@ describe('TaskActivity', () => {
     } else {
       expect(link).toHaveAttribute('href', '/tasks/WR-13');
     }
+  });
+
+  it.each([
+    [
+      'puts the task in a milestone',
+      { milestone: BETA, fromMilestone: null },
+      'Sam Support put this task in the milestone “Beta”.',
+    ],
+    [
+      'moves the task between milestones',
+      { milestone: BETA, fromMilestone: ALPHA },
+      'Sam Support moved this task from the milestone “Alpha” to “Beta”.',
+    ],
+    [
+      'takes the task out of its milestone',
+      { milestone: null, fromMilestone: ALPHA },
+      'Sam Support removed this task from the milestone “Alpha”.',
+    ],
+    [
+      'changes the milestone without naming it for a reader who can’t be told which',
+      { milestone: null, fromMilestone: null },
+      'Sam Support changed the milestone of this task.',
+    ],
+  ])('says who %s', (_name, milestones, text) => {
+    render(
+      <TaskActivity
+        task={taskOf([entryOf('e-1', { kind: 'milestone', from: null, to: null, ...milestones })])}
+        address={ADDRESS}
+        earlierHref={null}
+      />,
+    );
+
+    expect(screen.getByRole('listitem')).toHaveTextContent(text);
+  });
+
+  it('says which label was added or removed, in a badge, and leaves one it can’t name unnamed', () => {
+    const design = { key: 'design', name: 'Design', tone: 'blue', archived: false } as const;
+    render(
+      <TaskActivity
+        task={taskOf([
+          entryOf('e-1', { kind: 'labels', from: null, to: 'added', label: design }),
+          entryOf('e-2', { kind: 'labels', from: null, to: 'removed', label: design }),
+          entryOf('e-3', { kind: 'labels', from: null, to: 'added', label: null }),
+        ])}
+        address={ADDRESS}
+        earlierHref={null}
+      />,
+    );
+
+    const items = within(screen.getByRole('list')).getAllByRole('listitem');
+    expect(items[0]).toHaveTextContent('Sam Support added the label Design.');
+    expect(items[1]).toHaveTextContent('Sam Support removed the label Design.');
+    expect(items[2]).toHaveTextContent('Sam Support added a label.');
+    expect(within(items[0] as HTMLElement).getByText('Design')).toBeInTheDocument();
+  });
+
+  it('says “You” for the reader’s own milestone and label changes', () => {
+    const me = { ...SAM, isViewer: true };
+    render(
+      <TaskActivity
+        task={taskOf([
+          entryOf('e-1', { kind: 'milestone', author: me, from: null, to: null, milestone: BETA }),
+          entryOf('e-2', {
+            kind: 'labels',
+            author: me,
+            from: null,
+            to: 'added',
+            label: { key: 'design', name: 'Design', tone: 'blue', archived: false },
+          }),
+        ])}
+        address={ADDRESS}
+        earlierHref={null}
+      />,
+    );
+
+    const items = within(screen.getByRole('list')).getAllByRole('listitem');
+    expect(items[0]).toHaveTextContent('You put this task in the milestone “Beta”.');
+    expect(items[1]).toHaveTextContent('You added the label Design.');
   });
 
   it('leaves out an entry of a kind this version doesn’t know', () => {

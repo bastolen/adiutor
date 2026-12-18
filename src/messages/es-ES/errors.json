@@ -310,7 +310,16 @@
       "notStaff": "Solo alguien del personal puede ser miembro del personal de un proyecto.",
       "hasAccess": "Esa empresa ya tiene acceso al proyecto.",
       "noAccess": "Esa empresa ya no tiene acceso al proyecto.",
-      "leadDoesNotWork": "El responsable tiene que trabajar en el proyecto: un miembro del personal del proyecto que trabaje en las tareas, o un administrador o cliente de una empresa que pueda colaborar."
+      "leadDoesNotWork": "El responsable tiene que trabajar en el proyecto: un miembro del personal del proyecto que trabaje en las tareas, o un administrador o cliente de una empresa que pueda colaborar.",
+      "milestones": {
+        "tooMany": "Un proyecto tiene como máximo {maximum, number} hitos abiertos. Cierra uno primero.",
+        "tooManyInAll": "Este proyecto ya tiene {maximum, number} hitos, contando los cerrados, que es el máximo que puede tener un proyecto."
+      },
+      "labels": {
+        "nameTaken": "Otra etiqueta de este proyecto ya tiene ese nombre. Elige otro.",
+        "tooMany": "Un proyecto tiene como máximo {maximum, number} etiquetas en uso. Archiva una primero.",
+        "tooManyInAll": "Este proyecto ya tiene {maximum, number} etiquetas, contando las archivadas, que es el máximo que puede tener un proyecto."
+      }
     },
     "tasks": {
       "changed": "Esta tarea ha cambiado entretanto. Compruébala y vuelve a intentarlo.",
@@ -335,6 +344,16 @@
         "alreadyLinked": "{task} ya está vinculada a esta tarea. Quita ese vínculo primero para cambiarlo.",
         "full": "Una tarea está vinculada como máximo a {maximum, number} tareas. Quita un vínculo primero.",
         "otherFull": "{task} ya está vinculada a {maximum, number} tareas, el máximo para una tarea. Quita primero uno de sus vínculos."
+      },
+      "milestones": {
+        "unknown": "Ese hito no es de este proyecto. Elige uno de sus hitos.",
+        "closed": "{milestone} está cerrado, así que no se puede poner ninguna tarea en él. Elige un hito abierto.",
+        "changed": "El hito de esta tarea ha cambiado entretanto. Cierra esta ventana para verlo y vuelve a elegir su hito."
+      },
+      "labels": {
+        "unknown": "Esa etiqueta no es de este proyecto. Elige entre sus etiquetas.",
+        "archived": "{label} está archivada, así que no se puede poner en una tarea. Elige otra etiqueta.",
+        "full": "Una tarea tiene como máximo {maximum, number} etiquetas. Quita una primero."
       },
       "requests": {
         "unknownTask": "No hay ninguna tarea con ese número que puedas vincular. Introdúcelo con la clave de su proyecto, como ABC-12.",

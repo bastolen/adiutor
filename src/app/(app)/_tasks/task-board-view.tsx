@@ -35,6 +35,7 @@ import { listTaskBoard, type TaskBoardCard } from '@/server/tasks';
 import { TaskDueBadge, TaskPriorityBadge } from './task-badges';
 import TaskBoard, { type TaskBoardCardView } from './task-board';
 import { loadTaskFilters, TaskFilterBar, taskFilterParams } from './task-filters';
+import { TaskLabelBadges } from './task-milestone-labels';
 import { TaskPeopleAvatars, useTaskPersonName } from './task-person';
 import TaskSearchFound from './task-search-found';
 import { TaskParentNote } from './task-table';
@@ -44,7 +45,7 @@ import TaskViewToggle from './task-view-toggle';
  * What a card says above its footer: its number, its title (a link
  * stretched over the card, so the whole card opens the task), where a
  * search found it when that's outside its title and number, and its
- * priority and due date, which says so when it's overdue.
+ * priority and due date, which says so when it's overdue, and its labels.
  *
  * @param props - Component props.
  * @param props.card - The card's task.
@@ -76,6 +77,7 @@ function CardBody({ card, today }: { card: TaskBoardCard; today: string }) {
         <TaskPriorityBadge priority={card.priority} />
         {card.dueOn && <TaskDueBadge due={card.dueOn} status={card.status} today={today} wrap />}
       </span>
+      <TaskLabelBadges labels={card.labels} />
     </div>
   );
 }
@@ -157,12 +159,14 @@ export default async function TaskBoardView({
     getTranslations('tables'),
     getTimeZone(),
   ]);
-  const { search, priority, due, assignee, requested } = filters;
+  const { search, priority, due, assignee, milestone, labels, requested } = filters;
   const board = await listTaskBoard(appContext, actor, projectKey, {
     search,
     priority,
     due,
     assignee,
+    milestone,
+    labels,
     timeZone,
     sort: requested.sort,
     dir: requested.dir,

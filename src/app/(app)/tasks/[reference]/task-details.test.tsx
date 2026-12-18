@@ -34,6 +34,9 @@ function taskOf(task: Partial<TaskView> = {}): TaskView {
     status: 'in_progress',
     priority: 'high',
     dueOn: null,
+    milestone: null,
+    labels: [],
+    choices: null,
     description: { text: '', format: 'markdown', editedAt: null },
     createdBy: { userId: null, name: 'Sam Support', staff: true, isViewer: false, picture: null },
     assignees: [],
@@ -240,6 +243,59 @@ describe('TaskDetails', () => {
         .getAllByRole('button')
         .map((button) => button.textContent),
     ).toEqual(['Change subscribers', 'Subscribe']);
+  });
+
+  it('shows the milestone and the labels only once the task has them', async () => {
+    await renderDetails({ task: taskOf() });
+
+    expect(screen.queryByText('Milestone')).not.toBeInTheDocument();
+    expect(screen.queryByText('Labels')).not.toBeInTheDocument();
+  });
+
+  it('shows the milestone with when it’s due and that it’s closed', async () => {
+    await renderDetails({
+      task: taskOf({
+        milestone: { id: 'm-1', name: 'Beta release', dueOn: '2027-03-15', closed: true },
+      }),
+      milestoneMenu: <button type="button">Actions for the milestone</button>,
+    });
+
+    expect(valueOf('Milestone')).toHaveTextContent('Beta release');
+    expect(valueOf('Milestone')).toHaveTextContent('Due Mon, Mar 15, 2027');
+    expect(valueOf('Milestone')).toHaveTextContent('Closed');
+    expect(within(valueOf('Milestone')).getByRole('button')).toHaveAccessibleName(
+      'Actions for the milestone',
+    );
+  });
+
+  it('shows an open milestone without a due date as its name alone', async () => {
+    await renderDetails({
+      task: taskOf({ milestone: { id: 'm-1', name: 'Beta release', dueOn: null, closed: false } }),
+    });
+
+    expect(valueOf('Milestone')).toHaveTextContent(/^Beta release$/);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('shows the labels as badges, with the menu it’s given', async () => {
+    await renderDetails({
+      task: taskOf({
+        labels: [
+          { key: 'design', name: 'Design', tone: 'blue', archived: false },
+          { key: 'old', name: 'Old', tone: 'grey', archived: true },
+        ],
+      }),
+      labelsMenu: <button type="button">Actions for the labels</button>,
+    });
+
+    expect(
+      within(valueOf('Labels'))
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Design', 'Old']);
+    expect(within(valueOf('Labels')).getByRole('button')).toHaveAccessibleName(
+      'Actions for the labels',
+    );
   });
 
   it.each([

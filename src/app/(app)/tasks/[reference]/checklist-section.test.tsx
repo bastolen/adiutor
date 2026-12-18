@@ -18,6 +18,13 @@ import renderInLocale from '../../../../../tests/i18n/render';
 import ChecklistSection from './checklist-section';
 import { TaskSections } from './task-sections';
 
+// The Add menu's milestone and label dialogs send their changes through these.
+vi.mock('./actions', () => ({
+  changeTaskLabelsAction: vi.fn(),
+  removeTaskMilestoneAction: vi.fn(),
+  setTaskMilestoneAction: vi.fn(),
+}));
+
 vi.mock('./checklist-actions', () => ({
   addChecklistItemAction: vi.fn(),
   editChecklistItemAction: vi.fn(),

@@ -1,12 +1,13 @@
 /**
  * @file A project's tasks, as its Tasks table lists them (decision 0088):
- * narrowed by status (the open ones by default), priority, due date and
- * assignee (`./assignee-filter.ts`), sorted by the table's sort ending with
- * the task's ID, a page at a time, and searched by number, title and what's
- * written (see `./search.ts`).
+ * narrowed by status (the open ones by default), priority, due date,
+ * assignee (`./assignee-filter.ts`), milestone (`./milestone.ts`) and labels
+ * (`./labels.ts`), sorted by the table's sort ending with the task's ID, a
+ * page at a time, and searched by number, title and what's written (see
+ * `./search.ts`).
  * Where a search found a task outside its number and title is told with an
- * excerpt, built as text, and each task comes with who it's assigned to.
- * Everyone who reads the project reads its tasks.
+ * excerpt, built as text, and each task comes with who it's assigned to, its
+ * milestone and its labels. Everyone who reads the project reads its tasks.
  * My tasks (`./my-tasks.ts`) lists tasks across projects with the same
  * order, filters and search, from the pieces exported here.
  */
@@ -61,6 +62,8 @@ import { getProjectAccess } from '../projects';
 import containsPattern, { searchQuery } from '../search';
 import { assigneeCondition } from './assignee-filter';
 import { type TaskPerson, taskPerson } from './detail';
+import { labelsCondition, labelsOnTasks, type TaskLabelView } from './labels';
+import { milestoneCondition, milestonesOfTasks, type TaskMilestoneView } from './milestone';
 import { loadAssigneesOfTasks } from './participants';
 import {
   taskCommentMatches,
@@ -94,6 +97,10 @@ export interface TaskListItem {
    * `users:view`).
    */
   assignees: TaskPerson[];
+  /** The milestone of its project it's in, or `null` for none; every reader sees it. */
+  milestone: TaskMilestoneView | null;
+  /** Its project's labels on it, by name; every reader sees them. */
+  labels: TaskLabelView[];
   /**
    * Where a search found it, when that's outside its number and title: its
    * description or a comment, with an excerpt. `null` without a search, and
@@ -126,6 +133,18 @@ export interface TaskFilters {
    * everyone (`./assignee-filter.ts`).
    */
   assignee?: string | null;
+  /**
+   * The ID of one of the project's milestones, open or closed, for its
+   * tasks, or `none` (`NO_MILESTONE_FILTER`) for the tasks in none; anything
+   * else is every task (`./milestone.ts`).
+   */
+  milestone?: string | null;
+  /**
+   * The keys of the project's labels a task must all have: at most
+   * `MAX_LABEL_FILTER` count, and a key the project has no label with
+   * narrows nothing, as a request's tag filter does (`./labels.ts`).
+   */
+  labels?: readonly string[] | null;
   /** The reader's time zone, for what "today" is to the due-date filters. */
   timeZone: string;
 }
@@ -265,9 +284,9 @@ function matchesSearch(term: string, key: string): SQL | undefined {
 
 /**
  * The condition of a project's tasks narrowed down as its Tasks table and
- * its board narrow them: the search, the priority, the due date and the
- * assignee. The status is each one's own: the table's status links, the
- * board's lanes.
+ * its board narrow them: the search, the priority, the due date, the
+ * assignee, the milestone and the labels. The status is each one's own: the
+ * table's status links, the board's lanes.
  *
  * @param ctx - Service context.
  * @param actor - The reader, whom the Assignee filter's `me` stands for.
@@ -289,6 +308,8 @@ export async function taskListCondition(
     isTaskPriority(filters.priority) ? eq(task.priority, filters.priority) : undefined,
     dueCondition(filters.due, filters.timeZone),
     await assigneeCondition(ctx.db, actor, project.id, filters.assignee),
+    await milestoneCondition(ctx.db, project.id, filters.milestone),
+    await labelsCondition(ctx.db, project.id, filters.labels),
     term ? matchesSearch(term, project.key) : undefined,
   );
 }
@@ -296,7 +317,7 @@ export async function taskListCondition(
 /** A task as a list selects it: the Tasks table, the board. */
 export interface TaskListRow extends Omit<
   TaskListItem,
-  'reference' | 'found' | 'assignees' | 'parent'
+  'reference' | 'found' | 'assignees' | 'parent' | 'milestone' | 'labels'
 > {
   /** Its ID. */
   id: string;
@@ -304,6 +325,8 @@ export interface TaskListRow extends Omit<
   number: number;
   /** Its parent's number in the project, when it's a subtask. */
   parentNumber: number | null;
+  /** The milestone its row names, or `null`. */
+  milestoneId: string | null;
 }
 
 /**
@@ -325,6 +348,7 @@ export function selectTaskListRows(ctx: ServiceContext) {
       priority: task.priority,
       dueOn: task.dueOn,
       parentNumber: parent.number,
+      milestoneId: task.milestoneId,
       createdAt: task.createdAt,
       lastActivityAt: task.lastActivityAt,
     })
@@ -435,8 +459,8 @@ export async function whereFound(
 /**
  * Turns the tasks a list selected into what it shows: each with its
  * reference, its parent's when it's a subtask, who it's assigned to (by name, as `taskPerson` shows them to
- * the reader) and, with a search, where the search found it. A few queries
- * for the whole list, whatever its size.
+ * the reader), its milestone and labels and, with a search, where the search
+ * found it. A few queries for the whole list, whatever its size.
  *
  * @param ctx - Service context.
  * @param actor - The reader.
@@ -468,23 +492,34 @@ export async function loadTaskListItems(
         textSearchWords(term, project.key),
       )
     : new Map<string, TaskSearchFound>();
-  const assignees = await loadAssigneesOfTasks(
-    ctx.db,
-    project.id,
-    rows.map(({ id }) => id),
-  );
+  const inProject = rows.map(({ id, milestoneId }) => ({
+    id,
+    projectId: project.id,
+    milestoneId,
+  }));
+  const [assignees, milestones, labels] = await Promise.all([
+    loadAssigneesOfTasks(
+      ctx.db,
+      project.id,
+      rows.map(({ id }) => id),
+    ),
+    milestonesOfTasks(ctx.db, inProject),
+    labelsOnTasks(ctx.db, inProject),
+  ]);
   const pictures = await loadPictures(
     ctx.db,
     [...assignees.values()].flatMap((people) => people.map(({ id }) => id)),
   );
   return new Map(
-    rows.map(({ id, number, parentNumber, ...row }) => [
+    rows.map(({ id, number, parentNumber, milestoneId, ...row }) => [
       id,
       {
         ...row,
         reference: formatTaskNumber(project.key, number),
         parent: parentNumber === null ? null : formatTaskNumber(project.key, parentNumber),
         assignees: (assignees.get(id) ?? []).map((person) => taskPerson(person, actor, pictures)),
+        milestone: milestones.get(id) ?? null,
+        labels: labels.get(id) ?? [],
         found: found.get(id) ?? null,
       },
     ]),
@@ -493,7 +528,8 @@ export async function loadTaskListItems(
 
 /**
  * Lists a project's tasks for its Tasks table, each with the people it's
- * assigned to, narrowed down by {@link taskListCondition} and the status.
+ * assigned to, its milestone and its labels, narrowed down by
+ * {@link taskListCondition} and the status.
  *
  * @param ctx - Service context.
  * @param actor - The acting user.
@@ -510,7 +546,17 @@ export async function listTasks(
   options: ListTasksOptions,
 ): Promise<Paged<TaskListItem>> {
   const { project } = await getProjectAccess(ctx.db, actor, projectKey);
-  const { search = '', status, priority, due, assignee, timeZone, ...table } = options;
+  const {
+    search = '',
+    status,
+    priority,
+    due,
+    assignee,
+    milestone,
+    labels,
+    timeZone,
+    ...table
+  } = options;
   const state = resolveTableState(PROJECT_TASKS_TABLE, table);
   const term = search.trim();
   const statuses = statusesOf(status);
@@ -520,6 +566,8 @@ export async function listTasks(
       priority,
       due,
       assignee,
+      milestone,
+      labels,
       timeZone,
     }),
     statuses === null ? undefined : inArray(task.status, [...statuses]),

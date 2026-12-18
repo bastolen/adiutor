@@ -8,6 +8,9 @@ import cpuTimeOf from '../../tests/cpu-time';
 import {
   FIELD_NAME_MAX_LENGTH,
   IMPERSONATION_REASON_MAX_LENGTH,
+  LABEL_NAME_MAX_LENGTH,
+  MILESTONE_DESCRIPTION_MAX_LENGTH,
+  MILESTONE_NAME_MAX_LENGTH,
   NAME_MAX_LENGTH,
   PASSKEY_NAME_MAX_LENGTH,
   REQUEST_PREFIX_MAX_LENGTH,
@@ -45,6 +48,10 @@ import {
   emailSchema,
   idSchema,
   impersonationReasonSchema,
+  labelNameSchema,
+  labelToneSchema,
+  milestoneDescriptionSchema,
+  milestoneNameSchema,
   nameSchema,
   passkeyNameSchema,
   passwordSchema,
@@ -375,6 +382,13 @@ describe('a name far too long', () => {
     ['passkeyNameSchema', passkeyNameSchema, 'validation.passkeyName.tooLong'],
     ['requestTitleSchema', requestTitleSchema, 'validation.requestTitle.tooLong'],
     ['timeDescriptionSchema', timeDescriptionSchema, 'validation.timeDescription.tooLong'],
+    ['milestoneNameSchema', milestoneNameSchema, 'validation.milestoneName.tooLong'],
+    [
+      'milestoneDescriptionSchema',
+      milestoneDescriptionSchema,
+      'validation.milestoneDescription.tooLong',
+    ],
+    ['labelNameSchema', labelNameSchema, 'validation.labelName.tooLong'],
     [
       'requestTypeDescriptionSchema',
       requestTypeDescriptionSchema,
@@ -599,6 +613,45 @@ describe('projectKeySchema and projectLevelSchema', () => {
     expect(projectLevelSchema.parse('follow')).toBe('follow');
     expect(projectLevelSchema.parse('work')).toBe('work');
     expect(projectLevelSchema.safeParse('manage').success).toBe(false);
+  });
+});
+
+describe('milestone and label schemas', () => {
+  it('takes a milestone’s name of one line, without a web address', () => {
+    expect(milestoneNameSchema.parse('  Launch ')).toBe('Launch');
+    expect(milestoneNameSchema.safeParse('  ').success).toBe(false);
+    expect(milestoneNameSchema.parse('a'.repeat(MILESTONE_NAME_MAX_LENGTH))).toHaveLength(
+      MILESTONE_NAME_MAX_LENGTH,
+    );
+    ['a'.repeat(MILESTONE_NAME_MAX_LENGTH + 1), 'Two\nlines', 'Launch adiutor.dev'].forEach(
+      (name) => {
+        expect(milestoneNameSchema.safeParse(name).success, name).toBe(false);
+      },
+    );
+  });
+
+  it('takes a milestone’s description of one line, or none, web addresses too', () => {
+    expect(milestoneDescriptionSchema.parse('')).toBe('');
+    expect(milestoneDescriptionSchema.parse('  ')).toBe('');
+    expect(milestoneDescriptionSchema.parse(' See adiutor.dev for the plan. ')).toBe(
+      'See adiutor.dev for the plan.',
+    );
+    ['a'.repeat(MILESTONE_DESCRIPTION_MAX_LENGTH + 1), 'Two\nlines', 'Hidden\u202emark'].forEach(
+      (description) => {
+        expect(milestoneDescriptionSchema.safeParse(description).success, description).toBe(false);
+      },
+    );
+  });
+
+  it('takes a label’s name of one line, without a web address, and the tones only', () => {
+    expect(labelNameSchema.parse(' Needs review ')).toBe('Needs review');
+    ['', 'a'.repeat(LABEL_NAME_MAX_LENGTH + 1), 'Two\nlines', 'adiutor.dev'].forEach((name) => {
+      expect(labelNameSchema.safeParse(name).success, name).toBe(false);
+    });
+    expect(labelToneSchema.parse('purple')).toBe('purple');
+    expect(labelToneSchema.safeParse('danger').error?.issues.map(({ message }) => message)).toEqual(
+      ['validation.labelTone'],
+    );
   });
 });
 

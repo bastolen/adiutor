@@ -112,6 +112,13 @@ export const RATE_LIMITS = {
    */
   taskChangesPerUser: { limit: 300, windowSeconds: 60 * 60 },
   /**
+   * Changes one person makes to projects' milestones and labels (decision
+   * 0088): adding, changing, closing, reopening, archiving and restoring.
+   * Each leaves an audit event, and none is ever deleted, so a project's
+   * rows only grow.
+   */
+  projectContentChangesPerUser: { limit: 60, windowSeconds: 60 * 60 },
+  /**
    * Storages a staff Admin saves on the Requests tab of Settings: each one
    * is tried first, which connects to whatever server the settings name.
    */
