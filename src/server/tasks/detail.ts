@@ -1,8 +1,9 @@
 /**
  * @file Reading one task as its page shows it (decision 0088): what it is,
  * its description, who it's assigned to and who's subscribed, its parent or
- * its subtasks, its history a chunk at a time (newest first), and what the
- * reader may do with it.
+ * its subtasks, its milestone and labels, its history a chunk at a time
+ * (newest first), and what the reader may do with it, with the milestones
+ * and labels they may choose from.
  * Everything on a task is for every reader of its project, but two things:
  * the earlier versions of an edited text, which only the staff who read the
  * project see (`maySeeTaskVersions`; at most the 20 newest of each,
@@ -25,6 +26,7 @@ import { visibleName } from '@/lib/display-name';
 import type { RequestTextFormat } from '@/lib/requests';
 import {
   formatTaskNumber,
+  mayChangeMilestoneAndLabels,
   mayChangeTaskTime,
   mayCommentOnTask,
   mayEditTaskComment,
@@ -42,6 +44,8 @@ import { getGlobalPermissions } from '../access';
 import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 import { loadPictures } from '../people/pictures';
+import { byNameThenKey } from '../person-keys';
+import { labelsByIds, labelsToChoose, milestonesByIds, milestonesToChoose } from '../projects';
 import { getTaskAccess } from './access';
 import {
   loadTaskFiles,
@@ -50,8 +54,10 @@ import {
   type TaskFileView,
 } from './attachments';
 import { loadChecklist } from './checklist';
+import { labelIdsOnTasks, labelOfProject, type TaskLabelView, labelView } from './labels';
 import { loadLinkedTasks } from './links';
 import { editableTaskText, loadTaskMentions, type TaskTextMention } from './mentions';
+import { milestoneOfProject, milestoneView, type TaskMilestoneView } from './milestone';
 import { loadAssignees, loadSubscribers } from './participants';
 import personKey from './person-key';
 import { loadParent, loadSubtasks, type RelatedTaskView } from './subtasks';
@@ -205,6 +211,23 @@ export interface TaskEntryView {
    */
   linkKind: TaskLinkKind | null;
   /**
+   * The milestone a `milestone` entry put the task in, as it is now; `null`
+   * when it took the task out of one, and for every other kind. Only a
+   * milestone of the task's project, which every reader reads.
+   */
+  milestone: TaskMilestoneView | null;
+  /**
+   * The milestone a `milestone` entry took the task out of, as it is now;
+   * `null` when the task was in none, and for every other kind.
+   */
+  fromMilestone: TaskMilestoneView | null;
+  /**
+   * The label a `labels` entry put on the task or took off (`to` says which:
+   * `TASK_LABEL_CHANGES`), with its name and tone as they are now; `null` for
+   * every other kind. Only a label of the task's project.
+   */
+  label: TaskLabelView | null;
+  /**
    * The time a `time` entry logged, corrected or removed (`to` says which:
    * `TASK_TIME_CHANGES`), as the change left it; `null` for every other kind.
    */
@@ -245,6 +268,23 @@ export interface TaskTimeView {
   mayLog: boolean;
   /** Whether the reader may log time for someone else who works on the project now. */
   mayLogForOthers: boolean;
+}
+
+/**
+ * What a reader who may change a task's milestone and labels chooses from
+ * (`mayChangeMilestoneAndLabels`).
+ */
+export interface TaskChoices {
+  /**
+   * The milestones the task may be put in: its project's open ones, and the
+   * one it's in when that's closed, in the order the project lists them.
+   */
+  milestones: TaskMilestoneView[];
+  /**
+   * The labels that may be put on it or taken off: its project's labels in
+   * use, and the archived ones it has, by name.
+   */
+  labels: TaskLabelView[];
 }
 
 /** A subtask, as its parent's page lists it. */
@@ -296,6 +336,16 @@ export interface TaskView {
   estimateMinutes: number | null;
   /** The time logged on it, which every reader of the project reads. */
   time: TaskTimeView;
+  /** The milestone of its project it's in, or `null` for none. */
+  milestone: TaskMilestoneView | null;
+  /** Its project's labels on it, by name: archived ones too, which it keeps. */
+  labels: TaskLabelView[];
+  /**
+   * What the reader may choose from to change its milestone and labels, for
+   * a reader who may change them now (`project:work`, not signed in as
+   * someone, in a project that isn't archived); `null` for everyone else.
+   */
+  choices: TaskChoices | null;
   /** Its description; an empty text for none. */
   description: TaskTextView;
   /** Who created it. */
@@ -398,6 +448,8 @@ export async function getTask(
   const seesVersions = maySeeTaskVersions(actor.platformRole, permissions);
   // Read-only while signed in as someone: nothing to start an edit from.
   const edits = actor.signedInAs === null;
+  // An archived project's permissions are only to read, so nothing is offered there either.
+  const chooses = edits && mayChangeMilestoneAndLabels(permissions);
 
   /**
    * How many times a text was edited, read in the same statement as the text, so an edit
@@ -420,6 +472,7 @@ export async function getTask(
     checklist,
     links,
     fileRows,
+    labelIds,
   ] = await Promise.all([
     found.createdBy === null
       ? []
@@ -446,6 +499,9 @@ export async function getTask(
         otherNumber: entryTask.number,
         otherTitle: entryTask.title,
         linkKind: taskEntry.linkKind,
+        milestoneId: taskEntry.milestoneId,
+        fromMilestoneId: taskEntry.fromMilestoneId,
+        labelId: taskEntry.labelId,
         createdAt: taskEntry.createdAt,
         edits: editCount(sql`${taskEntry.id}`),
       })
@@ -476,7 +532,9 @@ export async function getTask(
     loadChecklist(ctx.db, found.id),
     loadLinkedTasks(ctx.db, found, project.key),
     loadTaskFiles(ctx.db, found.id),
+    labelIdsOnTasks(ctx.db, [found.id]),
   ]);
+  const ownLabelIds = labelIds.get(found.id) ?? [];
   const description = firstRow(descriptionRows, 'the task');
 
   const commentIds = entries.flatMap(({ id, kind }) => (kind === 'comment' ? [id] : []));
@@ -504,27 +562,41 @@ export async function getTask(
       ),
     )
     .as('ranked');
-  const [versions, mentionRows] = await Promise.all([
-    seesVersions
-      ? ctx.db
-          .select({
-            entryId: taskTextVersion.entryId,
-            body: taskTextVersion.body,
-            format: taskTextVersion.bodyFormat,
-            editorId: user.id,
-            editorName: user.name,
-            editorRole: user.platformRole,
-            at: taskTextVersion.createdAt,
-            total: ranked.total,
-          })
-          .from(ranked)
-          .innerJoin(taskTextVersion, eq(taskTextVersion.id, ranked.id))
-          .leftJoin(user, eq(user.id, taskTextVersion.editedBy))
-          .where(lte(ranked.place, SHOWN_TASK_TEXT_VERSIONS))
-          .orderBy(desc(taskTextVersion.createdAt), desc(taskTextVersion.id))
-      : [],
-    loadTaskMentions(ctx.db, found.id, commentIds),
-  ]);
+  const [versions, mentionRows, milestones, labels, milestoneChoices, labelChoices] =
+    await Promise.all([
+      seesVersions
+        ? ctx.db
+            .select({
+              entryId: taskTextVersion.entryId,
+              body: taskTextVersion.body,
+              format: taskTextVersion.bodyFormat,
+              editorId: user.id,
+              editorName: user.name,
+              editorRole: user.platformRole,
+              at: taskTextVersion.createdAt,
+              total: ranked.total,
+            })
+            .from(ranked)
+            .innerJoin(taskTextVersion, eq(taskTextVersion.id, ranked.id))
+            .leftJoin(user, eq(user.id, taskTextVersion.editedBy))
+            .where(lte(ranked.place, SHOWN_TASK_TEXT_VERSIONS))
+            .orderBy(desc(taskTextVersion.createdAt), desc(taskTextVersion.id))
+        : [],
+      loadTaskMentions(ctx.db, found.id, commentIds),
+      // The milestones and labels the task and its history name, each only its project's below.
+      milestonesByIds(ctx.db, [
+        ...(found.milestoneId === null ? [] : [found.milestoneId]),
+        ...entries.flatMap(({ milestoneId, fromMilestoneId }) =>
+          [milestoneId, fromMilestoneId].filter((id) => id !== null),
+        ),
+      ]),
+      labelsByIds(ctx.db, [
+        ...ownLabelIds,
+        ...entries.flatMap(({ labelId }) => (labelId === null ? [] : [labelId])),
+      ]),
+      chooses ? milestonesToChoose(ctx.db, project.id, found.milestoneId) : [],
+      chooses ? labelsToChoose(ctx.db, project.id, ownLabelIds) : [],
+    ]);
 
   // The time on the task, and what each of the history's time entries set.
   const [timeRows, entryTimeRows] = await Promise.all([
@@ -688,6 +760,13 @@ export async function getTask(
       mayLog: edits && mayLogTaskTime(permissions),
       mayLogForOthers: edits && mayLogTaskTimeForOthers(permissions),
     },
+    milestone: milestoneOfProject(milestones, project.id, found.milestoneId),
+    labels: ownLabelIds
+      .flatMap((id) => labelOfProject(labels, project.id, id) ?? [])
+      .sort(byNameThenKey),
+    choices: chooses
+      ? { milestones: milestoneChoices.map(milestoneView), labels: labelChoices.map(labelView) }
+      : null,
     description: {
       text: description.text,
       format: description.format,
@@ -755,6 +834,15 @@ export async function getTask(
             : null,
         linkKind: row.kind === 'link' ? row.linkKind : null,
         time: row.kind === 'time' ? (entryTimes.get(row.id) ?? null) : null,
+        milestone:
+          row.kind === 'milestone'
+            ? milestoneOfProject(milestones, project.id, row.milestoneId)
+            : null,
+        fromMilestone:
+          row.kind === 'milestone'
+            ? milestoneOfProject(milestones, project.id, row.fromMilestoneId)
+            : null,
+        label: row.kind === 'labels' ? labelOfProject(labels, project.id, row.labelId) : null,
       })),
       total: firstRow(counted, 'the entry count').total,
       earlierChunks: earlier,

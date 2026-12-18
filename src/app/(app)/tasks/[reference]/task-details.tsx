@@ -3,21 +3,24 @@
  * description and activity: the task it's a subtask of, its status, who
  * it's assigned to and who's subscribed, its priority, due date and
  * project, its time (how much is logged against its estimate), and who
- * created it and when, each with the button that changes it. Its text comes
+ * created it and when, each with the button that changes it, and, once it
+ * has them, its milestone and labels, each with a "⋯" menu. Its text comes
  * from `tasks.detail` and `tasks.due`.
  */
 import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
+import Badge from '@/components/ui/badge';
 import Card from '@/components/ui/card';
 import DetailRow, { detailList } from '@/components/ui/detail-row';
 import Popover from '@/components/ui/popover';
 import TextLink from '@/components/ui/text-link';
 import { hoursAndMinutes, todayIn } from '@/lib/calendar';
-import { formatDateTime } from '@/lib/format';
+import { formatCalendarDay, formatDateTime } from '@/lib/format';
 import { taskPath } from '@/lib/tasks';
 import type { TaskView } from '@/server/tasks';
 
+import LabelBadge from '../../_projects/label-badge';
 import { TaskDueBadge, TaskPriorityBadge, TaskStatusBadge } from '../../_tasks/task-badges';
 import TaskPersonLine, { TaskAvatar, TaskPeopleAvatars } from '../../_tasks/task-person';
 import timeSummary from './task-time-summary';
@@ -41,6 +44,9 @@ const MAX_SUBSCRIBER_AVATARS = 4;
  * - The due date says when it's overdue (`TaskDueBadge`: due before the
  *   reader's today and still worked on), in words as well as in colour; a
  *   task without one says so.
+ * - Its milestone (its name, when it's due and "Closed" when it is), and its
+ *   labels as badges, each only once the task has them, with a "⋯" menu for
+ *   whoever may change them.
  * - The time says how much is logged against the estimate, or that there is no estimate.
  * - The project links to its page.
  * - Who created it (linked for the staff) and when.
@@ -54,6 +60,8 @@ const MAX_SUBSCRIBER_AVATARS = 4;
  * @param props.changeAssignees - The button that changes who it's assigned to.
  * @param props.subscription - "Subscribe" or "Unsubscribe".
  * @param props.changeSubscribers - The button that changes other people's subscriptions.
+ * @param props.milestoneMenu - The "⋯" menu of the Milestone row.
+ * @param props.labelsMenu - The "⋯" menu of the Labels row.
  */
 export default async function TaskDetails({
   task,
@@ -61,12 +69,16 @@ export default async function TaskDetails({
   changeAssignees = null,
   subscription = null,
   changeSubscribers = null,
+  milestoneMenu = null,
+  labelsMenu = null,
 }: {
   task: TaskView;
   statusControl?: ReactNode;
   changeAssignees?: ReactNode;
   subscription?: ReactNode;
   changeSubscribers?: ReactNode;
+  milestoneMenu?: ReactNode;
+  labelsMenu?: ReactNode;
 }) {
   const [t, tDue, tDuration, locale, timeZone] = await Promise.all([
     getTranslations('tasks.detail'),
@@ -157,6 +169,36 @@ export default async function TaskDetails({
             <span className="text-muted-foreground">{tDue('none')}</span>
           )}
         </DetailRow>
+        {task.milestone && (
+          <DetailRow term={t('milestone.term')} layout="below" menu={milestoneMenu}>
+            <div className="flex flex-col gap-1">
+              <span className="wrap-anywhere">{task.milestone.name}</span>
+              {(task.milestone.dueOn || task.milestone.closed) && (
+                <span className="flex flex-wrap items-center gap-2 text-muted-foreground">
+                  {task.milestone.dueOn && (
+                    <time dateTime={task.milestone.dueOn}>
+                      {t('milestone.due', {
+                        date: formatCalendarDay(task.milestone.dueOn, locale),
+                      })}
+                    </time>
+                  )}
+                  {task.milestone.closed && <Badge tone="neutral">{t('milestone.closed')}</Badge>}
+                </span>
+              )}
+            </div>
+          </DetailRow>
+        )}
+        {task.labels.length > 0 && (
+          <DetailRow term={t('labels.term')} layout="below" menu={labelsMenu}>
+            <ul className="flex flex-wrap gap-1.5">
+              {task.labels.map(({ key, name, tone }) => (
+                <li key={key} className="flex min-w-0">
+                  <LabelBadge name={name} tone={tone} wrap />
+                </li>
+              ))}
+            </ul>
+          </DetailRow>
+        )}
         <DetailRow term={t('time.title')}>
           <span className={timeSaid.kind === 'none' ? 'text-muted-foreground' : undefined}>
             {t('time.summary', { ...timeSaid })}

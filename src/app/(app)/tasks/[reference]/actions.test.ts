@@ -4,8 +4,9 @@
  * texts the files uploaded for them), removing a file names it,
  * refreshes the page and confirms in words; a change made
  * from what the page showed refreshes the page also when someone changed
- * the task meanwhile, and nothing else that's refused refreshes it. The
- * services' own rules are in `src/server/tasks`.
+ * the task meanwhile (a refusal worded for a dialog is worded again for the
+ * Milestone row's menu, which has none), and nothing else that's refused
+ * refreshes it. The services' own rules are in `src/server/tasks`.
  */
 import { refresh } from 'next/cache';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,12 +15,14 @@ import { getActor } from '@/server/authz';
 import { ServiceError } from '@/server/errors';
 import {
   changeTaskAssignees,
+  changeTaskLabels,
   changeTaskStatus,
   changeTaskSubscribers,
   commentOnTask,
   editTaskComment,
   editTaskDescription,
   removeTaskAttachment,
+  setTaskMilestone,
   subscribeToTask,
   unsubscribeFromTask,
   updateTaskDetails,
@@ -28,6 +31,7 @@ import {
 import form from '../../../../../tests/ui/form';
 import {
   changeTaskAssigneesAction,
+  changeTaskLabelsAction,
   changeTaskStatusAction,
   changeTaskSubscribersAction,
   changeTaskSubscriptionAction,
@@ -35,6 +39,8 @@ import {
   editTaskCommentAction,
   editTaskDescriptionAction,
   removeTaskAttachmentAction,
+  removeTaskMilestoneAction,
+  setTaskMilestoneAction,
   updateTaskDetailsAction,
 } from './actions';
 
@@ -43,6 +49,8 @@ vi.mock('@/server/app-context', () => ({ default: { name: 'app context' } }));
 vi.mock('@/server/authz', () => ({ getActor: vi.fn() }));
 vi.mock('@/server/tasks', () => ({
   changeTaskAssignees: vi.fn(),
+  changeTaskLabels: vi.fn(),
+  setTaskMilestone: vi.fn(),
   changeTaskStatus: vi.fn(),
   changeTaskSubscribers: vi.fn(),
   commentOnTask: vi.fn(),
@@ -70,6 +78,8 @@ beforeEach(() => {
   vi.mocked(removeTaskAttachment).mockReset();
   vi.mocked(updateTaskDetails).mockReset();
   vi.mocked(changeTaskAssignees).mockReset();
+  vi.mocked(changeTaskLabels).mockReset();
+  vi.mocked(setTaskMilestone).mockReset();
   vi.mocked(changeTaskSubscribers).mockReset();
   vi.mocked(subscribeToTask).mockReset();
   vi.mocked(unsubscribeFromTask).mockReset();
@@ -507,5 +517,159 @@ describe('changeTaskSubscribersAction', () => {
       add: [],
       remove: ['key-ann', 'key-sam'],
     });
+  });
+});
+
+describe('setTaskMilestoneAction', () => {
+  /** Putting a task in a milestone, from the milestone the page showed. */
+  const FIELDS = { task: 'WR-12', milestone: 'milestone-2', from: 'milestone-1' };
+
+  it('sends the milestone and the one the page showed, refreshes the page and confirms', async () => {
+    vi.mocked(setTaskMilestone).mockResolvedValue({ changed: true });
+
+    expect(await setTaskMilestoneAction(null, form(FIELDS))).toEqual({
+      ok: true,
+      message: 'Milestone saved.',
+    });
+    expect(setTaskMilestone).toHaveBeenCalledWith(CONTEXT, worker, {
+      task: 'WR-12',
+      milestone: 'milestone-2',
+      from: 'milestone-1',
+    });
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it('leaves the task in none with an empty one, and says so', async () => {
+    vi.mocked(setTaskMilestone).mockResolvedValue({ changed: false });
+
+    expect(
+      await setTaskMilestoneAction(null, form({ ...FIELDS, milestone: '', from: '' })),
+    ).toEqual({ ok: true, message: 'Nothing changed.' });
+    expect(setTaskMilestone).toHaveBeenCalledWith(CONTEXT, worker, {
+      task: 'WR-12',
+      milestone: '',
+      from: '',
+    });
+  });
+
+  it('says so when nothing changed', async () => {
+    vi.mocked(setTaskMilestone).mockResolvedValue({ changed: false });
+
+    expect(await setTaskMilestoneAction(null, form(FIELDS))).toEqual({
+      ok: true,
+      message: 'Nothing changed.',
+    });
+  });
+
+  it('refreshes the page when someone changed the milestone meanwhile, and says to close the dialog', async () => {
+    vi.mocked(setTaskMilestone).mockRejectedValue(
+      new ServiceError('conflict', 'errors.tasks.milestones.changed'),
+    );
+
+    expect(await setTaskMilestoneAction(null, form(FIELDS))).toEqual({
+      ok: false,
+      message:
+        'This task’s milestone changed in the meantime. Close this dialog to see it, then choose its milestone again.',
+    });
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it('says why a milestone was refused, without refreshing', async () => {
+    vi.mocked(setTaskMilestone).mockRejectedValue(
+      new ServiceError('invalid', 'errors.tasks.milestones.closed', { milestone: 'Beta' }),
+    );
+
+    const result = await setTaskMilestoneAction(null, form(FIELDS));
+
+    expect(result.ok).toBe(false);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe('removeTaskMilestoneAction', () => {
+  /** Taking a task out of the milestone the page showed. */
+  const FIELDS = { task: 'WR-12', from: 'milestone-1' };
+
+  it('takes the task out of the milestone the page showed, refreshes the page and says so', async () => {
+    vi.mocked(setTaskMilestone).mockResolvedValue({ changed: true });
+
+    expect(await removeTaskMilestoneAction(null, form(FIELDS))).toEqual({
+      ok: true,
+      message: 'Removed from the milestone.',
+    });
+    expect(setTaskMilestone).toHaveBeenCalledWith(CONTEXT, worker, {
+      task: 'WR-12',
+      milestone: '',
+      from: 'milestone-1',
+    });
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it('refreshes the page when someone changed the milestone meanwhile, and says to check the task, with no dialog to close', async () => {
+    vi.mocked(setTaskMilestone).mockRejectedValue(
+      new ServiceError('conflict', 'errors.tasks.milestones.changed'),
+    );
+
+    expect(await removeTaskMilestoneAction(null, form(FIELDS))).toEqual({
+      ok: false,
+      message: 'This task changed in the meantime. Check it and try again.',
+    });
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it('says why anything else was refused, without refreshing', async () => {
+    vi.mocked(setTaskMilestone).mockRejectedValue(
+      new ServiceError('forbidden', 'errors.forbidden'),
+    );
+
+    expect((await removeTaskMilestoneAction(null, form(FIELDS))).ok).toBe(false);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe('changeTaskLabelsAction', () => {
+  it('adds the labels ticked and removes those unticked, leaving the rest alone', async () => {
+    vi.mocked(changeTaskLabels).mockResolvedValue({ added: 1, removed: 1 });
+
+    expect(
+      await changeTaskLabelsAction(
+        null,
+        peopleForm(
+          { task: 'WR-12' },
+          { label: ['design', 'urgent'], was_label: ['urgent', 'old'] },
+        ),
+      ),
+    ).toEqual({ ok: true, message: 'Labels saved.' });
+    expect(changeTaskLabels).toHaveBeenCalledWith(CONTEXT, worker, {
+      task: 'WR-12',
+      add: ['design'],
+      remove: ['old'],
+    });
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it('says so when nothing changed', async () => {
+    vi.mocked(changeTaskLabels).mockResolvedValue({ added: 0, removed: 0 });
+
+    expect(
+      await changeTaskLabelsAction(
+        null,
+        peopleForm({ task: 'WR-12' }, { label: ['urgent'], was_label: ['urgent'] }),
+      ),
+    ).toEqual({ ok: true, message: 'Nothing changed.' });
+  });
+
+  it('says why a change was refused, without refreshing', async () => {
+    vi.mocked(changeTaskLabels).mockRejectedValue(
+      new ServiceError('invalid', 'errors.tasks.labels.archived', { label: 'Old' }),
+    );
+
+    const result = await changeTaskLabelsAction(
+      null,
+      peopleForm({ task: 'WR-12' }, { label: ['old'], was_label: [] }),
+    );
+
+    expect(result.ok).toBe(false);
+    expect(refresh).not.toHaveBeenCalled();
   });
 });

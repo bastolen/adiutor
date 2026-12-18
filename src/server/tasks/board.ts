@@ -1,7 +1,8 @@
 /**
  * @file A project's board (decision 0088, after decision 0037): its tasks in
  * a lane per status, narrowed as its Tasks table narrows them (the search,
- * the priority, the due date and the assignee), each open lane showing its
+ * the priority, the due date, the assignee, the milestone and the labels),
+ * each open lane showing its
  * first cards in the table's sort and each closed lane its latest by last
  * activity. Each card says which lanes the reader may move it to (`moves`);
  * every move still goes through `changeTaskStatus`, which checks it again.
@@ -124,7 +125,7 @@ export async function listTaskBoard(
   options: TaskBoardOptions,
 ): Promise<TaskBoard> {
   const { project, permissions } = await getProjectAccess(ctx.db, actor, projectKey);
-  const { search = '', priority, due, assignee, timeZone, ...table } = options;
+  const { search = '', priority, due, assignee, milestone, labels, timeZone, ...table } = options;
   const state = resolveTableState(PROJECT_TASKS_TABLE, table);
   const term = search.trim();
   const narrowed = await taskListCondition(ctx, actor, project, {
@@ -132,6 +133,8 @@ export async function listTaskBoard(
     priority,
     due,
     assignee,
+    milestone,
+    labels,
     timeZone,
   });
   const [open, closed] = await Promise.all([

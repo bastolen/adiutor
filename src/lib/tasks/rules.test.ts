@@ -16,6 +16,7 @@ import {
   isOverdue,
   mayAssign,
   mayChangeChecklist,
+  mayChangeMilestoneAndLabels,
   mayChangeSubtasks,
   mayChangeTask,
   mayChangeTaskTime,
@@ -99,7 +100,7 @@ describe('the people on a task', () => {
   });
 });
 
-describe('subtasks, checklists and links', () => {
+describe('subtasks, checklists, links, milestones and labels', () => {
   it.each([
     ['viewer', false],
     ['follower', false],
@@ -111,6 +112,7 @@ describe('subtasks, checklists and links', () => {
     expect(mayChangeSubtasks(permissions)).toBe(works);
     expect(mayChangeChecklist(permissions)).toBe(works);
     expect(mayLinkTasks(permissions)).toBe(works);
+    expect(mayChangeMilestoneAndLabels(permissions)).toBe(works);
   });
 
   /** A task of a project, with a few links. */

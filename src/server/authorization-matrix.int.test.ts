@@ -53,7 +53,9 @@ import {
   oauthGrant,
   project,
   projectCompany,
+  projectLabel,
   projectMember,
+  projectMilestone,
   requestEntry,
   requestTime,
   savedReply,
@@ -223,9 +225,15 @@ import {
 import { registerUser } from './people/user-registration';
 import { listUsers } from './people/users';
 import {
+  addProjectLabel,
   addProjectMember,
+  addProjectMilestone,
   archiveProject,
+  archiveProjectLabel,
   changeCompanyLevel,
+  changeProjectLabel,
+  changeProjectMilestone,
+  closeProjectMilestone,
   createProject,
   describeProject,
   getProject,
@@ -233,11 +241,15 @@ import {
   giveCompanyAccess,
   listLeadChoices,
   listProjectChoices,
+  listProjectLabels,
+  listProjectMilestones,
   listProjects,
   removeCompanyAccess,
   removeProjectMember,
   renameProject,
+  reopenProjectMilestone,
   restoreProject,
+  restoreProjectLabel,
   setProjectLead,
   setProjectsEnabled,
 } from './projects';
@@ -341,6 +353,7 @@ import {
   addChecklistItem,
   addSubtask,
   changeTaskAssignees,
+  changeTaskLabels,
   changeTaskTime,
   changeTaskStatus,
   changeTaskSubscribers,
@@ -366,6 +379,7 @@ import {
   removeSubtask,
   removeTaskAttachment,
   removeTaskTime,
+  setTaskMilestone,
   subscribeToTask,
   taskForNewSubtask,
   tickChecklistItem,
@@ -537,7 +551,8 @@ interface World {
    * on each first task's description, one more on project A's to remove, and one on the acting
    * user's comment. Each first task has time logged (decision 0093): an entry of the acting
    * user's and one of the outsider's (`times`); `workerKey` names company A's Admin in project A,
-   * someone who works on it, to log time for.
+   * someone who works on it, to log time for. Each project has an open milestone (`milestones`)
+   * and a label keyed `design`.
    */
   projects: {
     own: string;
@@ -547,6 +562,7 @@ interface World {
     files: { own: string; other: string; removable: string; onOwnComment: string };
     times: Record<'own' | 'other', { mine: string; others: string }>;
     workerKey: string;
+    milestones: { own: string; other: string };
   };
 }
 
@@ -560,6 +576,9 @@ const NEW_DETAILS = {
   priority: 'high',
   was: { title: 'The printer is broken', type: 'bug', priority: 'normal' },
 };
+
+/** A project's milestone as whoever edits the project fills it in. */
+const NEW_MILESTONE = { name: 'Beta', description: 'The first look.', due: '2027-03-01' };
 
 /** How the time to correct is changed: to half an hour, keeping who worked it. */
 const CHANGED_TIME = {
@@ -1905,6 +1924,85 @@ function listOperations(): Operation[] {
       'describe project (own)',
       (w) => describeProject(ctx, w.actor, { project: w.projects.own, description: 'About' }),
     ],
+    ['list project milestones (own)', (w) => listProjectMilestones(ctx, w.actor, w.projects.own)],
+    [
+      'list project milestones (other)',
+      (w) => listProjectMilestones(ctx, w.actor, w.projects.other),
+    ],
+    [
+      'add project milestone (own)',
+      (w) => addProjectMilestone(ctx, w.actor, { project: w.projects.own, ...NEW_MILESTONE }),
+    ],
+    [
+      'add project milestone (other)',
+      (w) => addProjectMilestone(ctx, w.actor, { project: w.projects.other, ...NEW_MILESTONE }),
+    ],
+    [
+      'change project milestone (own)',
+      (w) =>
+        changeProjectMilestone(ctx, w.actor, {
+          project: w.projects.own,
+          milestone: w.projects.milestones.own,
+          ...NEW_MILESTONE,
+        }),
+    ],
+    [
+      'close project milestone (own)',
+      (w) =>
+        closeProjectMilestone(ctx, w.actor, {
+          project: w.projects.own,
+          milestone: w.projects.milestones.own,
+        }),
+    ],
+    [
+      'reopen project milestone (own)',
+      (w) =>
+        reopenProjectMilestone(ctx, w.actor, {
+          project: w.projects.own,
+          milestone: w.projects.milestones.own,
+        }),
+    ],
+    [
+      'close project milestone (other)',
+      (w) =>
+        closeProjectMilestone(ctx, w.actor, {
+          project: w.projects.other,
+          milestone: w.projects.milestones.other,
+        }),
+    ],
+    ['list project labels (own)', (w) => listProjectLabels(ctx, w.actor, w.projects.own)],
+    ['list project labels (other)', (w) => listProjectLabels(ctx, w.actor, w.projects.other)],
+    [
+      'add project label (own)',
+      (w) => addProjectLabel(ctx, w.actor, { project: w.projects.own, name: 'Copy', tone: 'blue' }),
+    ],
+    [
+      'add project label (other)',
+      (w) =>
+        addProjectLabel(ctx, w.actor, { project: w.projects.other, name: 'Copy', tone: 'blue' }),
+    ],
+    [
+      'change project label (own)',
+      (w) =>
+        changeProjectLabel(ctx, w.actor, {
+          project: w.projects.own,
+          label: 'design',
+          name: 'Visuals',
+          tone: 'purple',
+        }),
+    ],
+    [
+      'archive project label (own)',
+      (w) => archiveProjectLabel(ctx, w.actor, { project: w.projects.own, label: 'design' }),
+    ],
+    [
+      'restore project label (own)',
+      (w) => restoreProjectLabel(ctx, w.actor, { project: w.projects.own, label: 'design' }),
+    ],
+    [
+      'archive project label (other)',
+      (w) => archiveProjectLabel(ctx, w.actor, { project: w.projects.other, label: 'design' }),
+    ],
     [
       'choose project lead (own)',
       (w) => setProjectLead(ctx, w.actor, { project: w.projects.own, lead: '' }),
@@ -2088,6 +2186,27 @@ function listOperations(): Operation[] {
           task: `${w.projects[which]}-1`,
           other: `${w.projects[which]}-2`,
         }),
+    ]) satisfies [string, (w: World) => Promise<unknown>][]),
+    // Milestones and labels: task 1 put in its project's milestone, and labelled `design`.
+    ...((['own', 'other'] as const).flatMap((which) => [
+      [
+        `put task in a milestone (${which})`,
+        (w: World) =>
+          setTaskMilestone(ctx, w.actor, {
+            task: `${w.projects[which]}-1`,
+            milestone: w.projects.milestones[which],
+            from: '',
+          }),
+      ],
+      [
+        `change task labels (${which})`,
+        (w: World) =>
+          changeTaskLabels(ctx, w.actor, {
+            task: `${w.projects[which]}-1`,
+            add: ['design'],
+            remove: [],
+          }),
+      ],
     ]) satisfies [string, (w: World) => Promise<unknown>][]),
     // Requests and tasks (decision 0090): the company's request and task 1, linked and unlinked
     // from either page, read from either page, and a new task made from the request.
@@ -2378,6 +2497,10 @@ const READS: ReadonlySet<string> = new Set([
   'list projects',
   'read project (own)',
   'read project (other)',
+  'list project milestones (own)',
+  'list project milestones (other)',
+  'list project labels (own)',
+  'list project labels (other)',
   'list tasks (own)',
   'list tasks (other)',
   'list task board (own)',
@@ -2943,6 +3066,23 @@ const EXPECTED: Record<string, string> = {
   'rename project (other)': 'NNNNNAA',
   // Only the lead (nobody here) and the staff who manage projects describe one.
   'describe project (own)': 'FFFFFAA',
+  // And keep its milestones and labels, which everyone who reads it reads.
+  'list project milestones (own)': 'AAAAAAA',
+  'list project milestones (other)': 'NNNNNAA',
+  'add project milestone (own)': 'FFFFFAA',
+  'add project milestone (other)': 'NNNNNAA',
+  'change project milestone (own)': 'FFFFFAA',
+  'close project milestone (own)': 'FFFFFAA',
+  'reopen project milestone (own)': 'FFFFFAA',
+  'close project milestone (other)': 'NNNNNAA',
+  'list project labels (own)': 'AAAAAAA',
+  'list project labels (other)': 'NNNNNAA',
+  'add project label (own)': 'FFFFFAA',
+  'add project label (other)': 'NNNNNAA',
+  'change project label (own)': 'FFFFFAA',
+  'archive project label (own)': 'FFFFFAA',
+  'restore project label (own)': 'FFFFFAA',
+  'archive project label (other)': 'NNNNNAA',
   'choose project lead (own)': 'FFFFFAA',
   'list project choices (own)': 'FFFFFAA',
   'list project lead choices (own)': 'FFFFFAA',
@@ -3005,6 +3145,11 @@ const EXPECTED: Record<string, string> = {
   'link tasks (other)': 'NNNNNFF',
   'unlink tasks (own)': 'FAAAFAA',
   'unlink tasks (other)': 'NNNNNFF',
+  // And puts them in its milestones and labels them, which everyone in it reads.
+  'put task in a milestone (own)': 'FAAAFAA',
+  'put task in a milestone (other)': 'NNNNNFF',
+  'change task labels (own)': 'FAAAFAA',
+  'change task labels (other)': 'NNNNNFF',
   // And links its tasks to requests, as the staff who work on both (decision 0090): the task's
   // side first, from a task's page, and the request's from a request's page.
   'link a request to a task (own)': 'FFFAFAA',
@@ -3182,14 +3327,15 @@ async function storeApiToken(userId: string): Promise<string> {
 /**
  * Stores the matrix's two projects (decision 0088): `MATRIXA`, which company A
  * has Work access to and the acting user is a staff member of when they're on
- * the staff, and `MATRIXB`, which only company B has access to.
+ * the staff, and `MATRIXB`, which only company B has access to. Each gets an
+ * open milestone and a label keyed `design`.
  *
  * @param actor - The acting user.
  * @param outsider - The other person, whose time is logged on both projects' first tasks.
  * @param ownAdmin - Company A's Admin, who works on project A, for time logged for them.
  * @param ownId - Company A.
  * @param otherId - Company B.
- * @returns The projects' keys.
+ * @returns The projects' keys, and the IDs of what the operations change in them.
  */
 async function storeMatrixProjects(
   actor: Actor,
@@ -3214,6 +3360,17 @@ async function storeMatrixProjects(
   if (actor.platformRole !== null) {
     await db.insert(projectMember).values({ projectId: ownProject.id, userId: actor.id });
   }
+  const milestones = await db
+    .insert(projectMilestone)
+    .values([ownProject, otherProject].map(({ id }) => ({ projectId: id, name: 'Launch' })))
+    .returning({ id: projectMilestone.id });
+  await db.insert(projectLabel).values(
+    [ownProject, otherProject].map(({ id }) => ({
+      projectId: id,
+      key: 'design',
+      name: 'Design',
+    })),
+  );
   const tasks = await db
     .insert(task)
     .values(
@@ -3301,6 +3458,10 @@ async function storeMatrixProjects(
       other: defined(items[1], 'project B’s item').id,
     },
     files,
+    milestones: {
+      own: defined(milestones[0], 'project A’s milestone').id,
+      other: defined(milestones[1], 'project B’s milestone').id,
+    },
   };
 }
 

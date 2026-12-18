@@ -69,6 +69,7 @@ code is the source if they ever differ.
 | Replies and internal notes (`requestRepliesPerUser`)            | 200   | 1 hour      | user                  |
 | Notices of replies by email not added (`replyNoticesPerUser`)   | 10    | 1 hour      | user                  |
 | Other changes to requests (`requestChangesPerUser`)             | 300   | 1 hour      | user                  |
+| Milestone and label changes (`projectContentChangesPerUser`)    | 60    | 1 hour      | user                  |
 | Storages tried in Settings (`storageChecksPerUser`)             | 20    | 1 hour      | user                  |
 | Files uploaded to attach (`attachmentUploadsPerUser`)           | 100   | 1 hour      | user                  |
 | Changes to webhooks (`webhookChangesPerUser`)                   | 30    | 1 hour      | user                  |
@@ -968,8 +969,15 @@ deadlocking:
    change to a project starts with `lockProjectForChange` (`src/server/projects/access.ts`): the
    actor's `user` row with the person it adds or removes as a staff member or chooses as the lead
    (step 2; a reference in its audit event would otherwise lock that row after the project's), with
-   `throughCompanies` (the lead's description edit) the actor's memberships (step 3), then the
-   project's row. It then reads the
+   `throughCompanies` (the lead's edits: the description, milestones and labels) the actor's
+   memberships (step 3), then the project's row. A project's `project_milestone` and
+   `project_label` rows are written only under that lock, which their limits and a new label's key
+   are counted under too. Deleting an account that created one of them and leads the project clears
+   its person from both rows (`created_by` and `lead_id`, `ON DELETE SET NULL`) in Postgres's own
+   order, so should it meet a change to that milestone or label (closing or archiving it), which
+   holds the project's row and then writes the milestone's or label's, Postgres ends one of them,
+   and the action asks the user to try again (`isDeadlock` in `runAction`): nothing was changed. It
+   then reads the
    project's `project_member` and `project_company` rows, the companies and the `projects.enabled`
    setting without locking them (a company's row would come first, step 1), so every change to
    who's in a project takes turns on the project's row. Taking someone off the staff deletes their
@@ -998,8 +1006,13 @@ deadlocking:
    people an edited text mentioned already. Writing such a row takes the person's `user` row
    `FOR KEY SHARE`, which waits for a role change's `FOR UPDATE`: taken only then, after the
    task's rows, it would deadlock with that change tidying the same person's places (below). Its
-   `task_participant`, `task_mention`, `task_checklist_item` and `task_link` rows are written
-   under the task's lock, and so are its files' `request_attachment` rows: sending a text's files
+   `task_participant`, `task_mention`, `task_checklist_item`, `task_link` and `task_label` rows
+   and its `milestone_id` are written under the task's lock. The milestone or labels a change puts
+   it in or on are read (not locked) while the project's row is held `FOR SHARE`, so closing a
+   milestone or archiving a label, which take that row `FOR NO KEY UPDATE`, takes turns with it;
+   the rows that point at them take only `FOR KEY SHARE` on them, which a close or an archive
+   (`FOR NO KEY UPDATE` on its own row) doesn't wait for. Its files' `request_attachment` rows are
+   written under the task's lock too: sending a text's files
    (`claimAttachments`) and removing one (`removeTaskAttachment`) update them after the task's row,
    as a request's text does after the request's. Linking a request to a task, also when a task is
    created from a request ([decision 0090](decisions/0090-requests-linked-to-tasks.md)), takes the

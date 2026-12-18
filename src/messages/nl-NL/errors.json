@@ -308,7 +308,16 @@
       "notStaff": "Alleen medewerkers kunnen medewerker van een project zijn.",
       "hasAccess": "Dat bedrijf heeft al toegang tot het project.",
       "noAccess": "Dat bedrijf heeft geen toegang meer tot het project.",
-      "leadDoesNotWork": "De projectleider moet aan het project werken: een van de medewerkers van het project die aan taken werkt, of een beheerder of klant bij een bedrijf dat mag meewerken."
+      "leadDoesNotWork": "De projectleider moet aan het project werken: een van de medewerkers van het project die aan taken werkt, of een beheerder of klant bij een bedrijf dat mag meewerken.",
+      "milestones": {
+        "tooMany": "Een project heeft maximaal {maximum, number} open mijlpalen. Sluit er eerst een af.",
+        "tooManyInAll": "Dit project heeft al {maximum, number} mijlpalen, de gesloten meegeteld, en meer kan een project er niet hebben."
+      },
+      "labels": {
+        "nameTaken": "Een ander label van dit project heeft die naam al. Kies een andere.",
+        "tooMany": "Een project heeft maximaal {maximum, number} labels in gebruik. Archiveer er eerst een.",
+        "tooManyInAll": "Dit project heeft al {maximum, number} labels, de gearchiveerde meegeteld, en meer kan een project er niet hebben."
+      }
     },
     "tasks": {
       "changed": "Deze taak is intussen gewijzigd. Bekijk hem en probeer het opnieuw.",
@@ -333,6 +342,16 @@
         "alreadyLinked": "{task} is al aan deze taak gekoppeld. Verwijder die koppeling eerst om hem te wijzigen.",
         "full": "Een taak is aan maximaal {maximum, number} taken gekoppeld. Verwijder eerst een koppeling.",
         "otherFull": "{task} is al aan {maximum, number} taken gekoppeld, zoveel als een taak mag. Verwijder eerst een van zijn koppelingen."
+      },
+      "milestones": {
+        "unknown": "Die mijlpaal hoort niet bij dit project. Kies een van zijn mijlpalen.",
+        "closed": "{milestone} is afgesloten, dus er kan geen taak meer in. Kies een open mijlpaal.",
+        "changed": "De mijlpaal van deze taak is intussen gewijzigd. Sluit dit venster om hem te zien en kies de mijlpaal daarna opnieuw."
+      },
+      "labels": {
+        "unknown": "Dat label hoort niet bij dit project. Kies uit zijn labels.",
+        "archived": "{label} is gearchiveerd, dus het kan niet op een taak. Kies een ander label.",
+        "full": "Een taak heeft maximaal {maximum, number} labels. Haal er eerst een af."
       },
       "requests": {
         "unknownTask": "Er is geen taak met dat nummer die je kunt koppelen. Vul het in met de sleutel van het project, zoals ABC-12.",

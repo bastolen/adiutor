@@ -11,6 +11,10 @@ import TaskViewToggle from './task-view-toggle';
 
 vi.mock('@/server/app-context', () => ({ default: { name: 'app context' } }));
 vi.mock('@/server/tasks', () => ({ listTaskAssigneeChoices: vi.fn() }));
+vi.mock('@/server/projects', () => ({
+  listProjectMilestones: vi.fn(),
+  listProjectLabels: vi.fn(),
+}));
 
 /** A Tasks table as it starts: the open tasks, by last activity. */
 const START: TaskFilterState = {
@@ -19,8 +23,12 @@ const START: TaskFilterState = {
   priority: undefined,
   due: undefined,
   assignee: undefined,
+  milestone: undefined,
+  labels: [],
   requested: { sort: 'activity', dir: 'desc', page: 1, size: 25 },
   choices: { mayBeAssigned: true, people: [] },
+  milestones: [],
+  labelChoices: [],
 };
 
 describe('TaskViewToggle', () => {
@@ -47,6 +55,21 @@ describe('TaskViewToggle', () => {
       '/projects/WEB/board?priority=high&assignee=me&q=banner&sort=due&size=50',
     );
     expect(within(nav).getByRole('link', { name: 'Board' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('keeps the milestone and the labels on both views', () => {
+    const filters: TaskFilterState = { ...START, milestone: 'none', labels: ['design', 'urgent'] };
+
+    render(<TaskViewToggle view="list" projectKey="WEB" filters={filters} />);
+
+    expect(screen.getByRole('link', { name: 'Board' })).toHaveAttribute(
+      'href',
+      '/projects/WEB/board?milestone=none&labels=design%2Curgent',
+    );
+    expect(screen.getByRole('link', { name: 'List' })).toHaveAttribute(
+      'href',
+      '/projects/WEB/tasks?milestone=none&labels=design%2Curgent',
+    );
   });
 
   it('links to the views as they start when nothing narrows the tasks down', () => {

@@ -3,7 +3,8 @@
  * their projects, for the My tasks page (`/tasks`), its filter of projects,
  * the dashboard's tile and the navigation's item. The list is narrowed,
  * sorted, paged and searched like a project's Tasks table (`./list.ts`),
- * also by a task's number with its project's key ("WEB-12").
+ * also by a task's number with its project's key ("WEB-12"), and each task
+ * comes with its milestone and labels, as the table has them.
  *
  * An assignment counts only while the reader works on its project now, as
  * the task's page counts its assignees, so one in a project they lost
@@ -39,6 +40,7 @@ import {
   seesProjectWithKey,
   worksOnAnyProject,
 } from '../projects';
+import { labelsOnTasks } from './labels';
 import {
   dueCondition,
   statusesOf,
@@ -48,6 +50,7 @@ import {
   textConditions,
   whereFound,
 } from './list';
+import { milestonesOfTasks } from './milestone';
 import { TASK_ASSIGNED } from './participants';
 import { parentJoin } from './subtasks';
 
@@ -170,13 +173,20 @@ function namesTask(named: TaskNumberInSearch | null, key: string, number: number
 }
 
 /** A task as My tasks selects it. */
-interface MyTaskRow extends Omit<TaskListItem, 'reference' | 'found' | 'assignees' | 'parent'> {
+interface MyTaskRow extends Omit<
+  TaskListItem,
+  'reference' | 'found' | 'assignees' | 'parent' | 'milestone' | 'labels'
+> {
   /** Its ID. */
   id: string;
   /** Its number in the project. */
   number: number;
   /** Its parent's number in the project, when it's a subtask. */
   parentNumber: number | null;
+  /** Its project's ID. */
+  projectId: string;
+  /** The milestone its row names, or `null`. */
+  milestoneId: string | null;
   /** Its project's key. */
   projectKey: string;
   /** Its project's name. */
@@ -188,7 +198,8 @@ interface MyTaskRow extends Omit<TaskListItem, 'reference' | 'found' | 'assignee
  * they work on now: narrowed by status (the open ones by default), due date
  * and project, sorted by the table's sort ending with the task's ID, a page
  * at a time, and searched by number (with a project's key or without),
- * title and what's written. It refuses no one: everyone gets their own.
+ * title and what's written, each with its milestone and labels. It refuses
+ * no one: everyone gets their own.
  *
  * @param ctx - Service context.
  * @param actor - The reader.
@@ -244,6 +255,8 @@ export async function listMyTasks(
           priority: task.priority,
           dueOn: task.dueOn,
           parentNumber: parent.number,
+          projectId: task.projectId,
+          milestoneId: task.milestoneId,
           createdAt: task.createdAt,
           lastActivityAt: task.lastActivityAt,
           projectKey: workedOn.key,
@@ -270,13 +283,30 @@ export async function listMyTasks(
             words,
           )
         : new Map<string, TaskSearchFound>();
-      return rows.map(({ id, number, parentNumber, projectKey: key, projectName, ...row }) => ({
-        ...row,
-        reference: formatTaskNumber(key, number),
-        parent: parentNumber === null ? null : formatTaskNumber(key, parentNumber),
-        project: { key, name: projectName },
-        found: found.get(id) ?? null,
-      }));
+      const [milestones, labels] = await Promise.all([
+        milestonesOfTasks(ctx.db, rows),
+        labelsOnTasks(ctx.db, rows),
+      ]);
+      return rows.map(
+        ({
+          id,
+          number,
+          parentNumber,
+          projectId,
+          milestoneId,
+          projectKey: key,
+          projectName,
+          ...row
+        }) => ({
+          ...row,
+          reference: formatTaskNumber(key, number),
+          parent: parentNumber === null ? null : formatTaskNumber(key, parentNumber),
+          project: { key, name: projectName },
+          milestone: milestones.get(id) ?? null,
+          labels: labels.get(id) ?? [],
+          found: found.get(id) ?? null,
+        }),
+      );
     },
   );
 }

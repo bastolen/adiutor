@@ -140,12 +140,15 @@ export function isTaskEstimate(minutes: number): boolean {
  * status, priority, due date or title, someone assigned to it or removed
  * from it (`assignees`, one entry per person), a subtask added to it or
  * removed from it (`subtasks`, on the parent, one entry per subtask), the
- * task put under a parent or taken off one (`parent`, on the subtask), and
+ * task put under a parent or taken off one (`parent`, on the subtask),
  * another task of the project linked to it or unlinked (`link`, on both),
- * time logged on it, corrected or removed (`time`, with the entry as the
- * change left it in `task_time_version`), and its estimate set, changed or
- * taken off (`estimate`, in minutes).
- * Linking a request leaves no entry: the link shows only to readers of both.
+ * the task put in one of the project's milestones, moved to another or taken
+ * out (`milestone`, naming the milestones rather than holding a value), one
+ * of the project's labels put on it or taken off (`labels`, one entry per
+ * label), time logged on it, corrected or removed (`time`, with the entry as
+ * the change left it in `task_time_version`), and its estimate set, changed
+ * or taken off (`estimate`, in minutes). Linking a request leaves no entry:
+ * the link shows only to readers of both.
  * Creating a task leaves no entry (its page says who created it and when,
  * and a new subtask names its parent), and neither does editing a text (the
  * text shows it was edited, and the staff can read what it said before),
@@ -162,6 +165,8 @@ export const TASK_ENTRY_KINDS = [
   'subtasks',
   'parent',
   'link',
+  'milestone',
+  'labels',
   'time',
   'estimate',
 ] as const;
@@ -172,8 +177,9 @@ export type TaskEntryKind = (typeof TASK_ENTRY_KINDS)[number];
 /**
  * The kinds of entry that record a change of one of the task's own values,
  * from one value to another: every kind but a comment, an assignment, a
- * change of subtasks, parent or links, and logged time. An estimate is
- * stored in minutes.
+ * change of subtasks, parent or links, a change of its milestone or labels
+ * (which name a milestone or a label of the project instead), and logged
+ * time. An estimate is stored in minutes.
  */
 export const TASK_CHANGE_KINDS = [
   'status',
@@ -251,6 +257,25 @@ export const TASK_RELATION_CHANGES = ['added', 'removed'] as const;
 
 /** One change a `subtasks`, `parent` or `link` entry records. */
 export type TaskRelationChange = (typeof TASK_RELATION_CHANGES)[number];
+
+/**
+ * What a `labels` entry says happened to the label it names: it was put on
+ * the task, or taken off.
+ */
+export const TASK_LABEL_CHANGES = ['added', 'removed'] as const;
+
+/** One change a `labels` entry records. */
+export type TaskLabelChange = (typeof TASK_LABEL_CHANGES)[number];
+
+/**
+ * Whether a value is a change a `labels` entry records.
+ *
+ * @param value - The value to check.
+ * @returns Whether it's one of {@link TASK_LABEL_CHANGES}.
+ */
+export function isTaskLabelChange(value: unknown): value is TaskLabelChange {
+  return isOneOf(TASK_LABEL_CHANGES, value);
+}
 
 /**
  * What a `time` entry says happened to the time it's about: it was logged,
@@ -388,3 +413,9 @@ export type TaskDueFilter = (typeof TASK_DUE_FILTERS)[number];
 export function isTaskDueFilter(value: unknown): value is TaskDueFilter {
   return isOneOf(TASK_DUE_FILTERS, value);
 }
+
+/**
+ * What the Milestone filter of a project's Tasks table and board holds for
+ * the tasks in no milestone; any other value is a milestone's ID.
+ */
+export const NO_MILESTONE_FILTER = 'none';

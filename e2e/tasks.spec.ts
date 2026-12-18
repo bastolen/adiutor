@@ -75,7 +75,7 @@ import {
   toasts,
   useOwnClientIp,
 } from './support/helpers';
-import { repeatInOrder } from './support/sequence';
+import { inOrder, repeatInOrder } from './support/sequence';
 import { expect, test } from './support/test';
 
 /** The password of the people this spec stores. */
@@ -1238,4 +1238,99 @@ test('files go with a task’s texts, every reader opens them, and workers and a
   ).toBeVisible();
   await expect(worker.page.getByRole('region', { name: /^Files/ })).toHaveCount(0);
   expect((await worker.page.request.get(logoHref)).status()).toBe(404);
+});
+
+test('a staff Admin keeps a project’s milestones and labels, a task gets them from its page, the list filters by them, and a closed milestone stays on its task', async ({
+  page,
+  putBack,
+}) => {
+  const suffix = randomUUID().slice(0, 8);
+  const key = `M${suffix.slice(0, 6).toUpperCase()}`;
+  putBack(() => setProjects(false));
+  putBack(() => removeProject(key));
+  await setProjects(true);
+  await storeProject({ key, name: `Adiutor Tests Milestones ${suffix}` });
+  await storeProjectMember(key, PLATFORM_ADMIN.email);
+  const tagged = await storeTask(key, { title: 'Replace the hero image' });
+  await storeTask(key, { title: 'Check the contact form' });
+  await signIn(page, PLATFORM_ADMIN);
+
+  // The Settings tab starts without either: each card adds its own.
+  await page.goto(`/projects/${key}/settings`);
+  const milestones = page.getByRole('region', { name: 'Milestones' });
+  const labels = page.getByRole('region', { name: 'Labels' });
+  await expect(milestones).toContainText('No milestones yet');
+  await expect(labels).toContainText('No labels yet');
+  await milestones.getByRole('button', { name: 'Add milestone' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('textbox', { name: 'Name' }).fill('Launch');
+  await dialog.getByRole('textbox', { name: 'Description' }).fill('The website goes live.');
+  await dialog.getByLabel('Due date').fill('2030-03-01');
+  await dialog.getByRole('button', { name: 'Add milestone' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(toasts(page)).toContainText('Milestone added.');
+  const milestoneRow = milestones.getByRole('listitem').filter({ hasText: 'Launch' });
+  await expect(milestoneRow).toContainText('Open');
+  await expect(milestoneRow).toContainText('The website goes live.');
+  await inOrder(['Design', 'Copy'], async (name) => {
+    await labels.getByRole('button', { name: 'Add label' }).click();
+    await dialog.getByRole('textbox', { name: 'Name' }).fill(name);
+    await dialog.getByRole('button', { name: 'Add label' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(labels.getByRole('listitem').filter({ hasText: name })).toBeVisible();
+  });
+
+  // A task gets the milestone and a label through the Add menu; the Details card and the
+  // activity show both.
+  await page.goto(`/tasks/${tagged}`);
+  const details = page.getByRole('region', { name: 'Details' });
+  const activity = page.getByRole('region', { name: 'Activity' });
+  const addMenu = page.getByRole('button', { name: 'Add', exact: true });
+  await addMenu.click();
+  await page.getByRole('menuitem', { name: 'Milestone…' }).click();
+  await page.getByRole('combobox', { name: 'Milestone' }).click();
+  await page.getByRole('option', { name: 'Launch' }).click();
+  await page.getByRole('button', { name: 'Save milestone' }).click();
+  await expect(toasts(page)).toContainText('Milestone saved.');
+  await expect(details).toContainText('Launch');
+  await expect(activity).toContainText('You put this task in the milestone “Launch”.');
+  await addMenu.click();
+  await page.getByRole('menuitem', { name: 'Labels…' }).click();
+  const labelsDialog = page.getByRole('dialog', { name: 'Labels' });
+  await labelsDialog.getByRole('combobox', { name: 'Labels' }).click();
+  await page.getByRole('option', { name: 'Design' }).click();
+  await page.keyboard.press('Escape');
+  await labelsDialog.getByRole('button', { name: 'Save labels' }).click();
+  await expect(toasts(page)).toContainText('Labels saved.');
+  await expect(details).toContainText('Design');
+  await expect(activity).toContainText('You added the label Design.');
+
+  // The Tasks list finds it by the milestone and by the label, and "No milestone" leaves it out.
+  await page.goto(`/projects/${key}/tasks`);
+  const list = page.getByRole('table');
+  await page.getByRole('button', { name: /^Milestone/ }).click();
+  await page.getByRole('menuitemradio', { name: 'Launch' }).click();
+  await expect(page).toHaveURL(/milestone=/);
+  await expect(list).toContainText('Replace the hero image');
+  await expect(list).not.toContainText('Check the contact form');
+  await page.getByRole('button', { name: /^Milestone/ }).click();
+  await page.getByRole('menuitemradio', { name: 'No milestone' }).click();
+  await expect(list).toContainText('Check the contact form');
+  await expect(list).not.toContainText('Replace the hero image');
+  await page.goto(`/projects/${key}/tasks`);
+  await page.getByRole('button', { name: /^Labels/ }).click();
+  await page.getByRole('menuitemcheckbox', { name: 'Design' }).click();
+  await expect(page).toHaveURL(/labels=design/);
+  await expect(list).toContainText('Replace the hero image');
+  await expect(list).not.toContainText('Check the contact form');
+
+  // Closing the milestone asks first, and the task keeps it, marked closed.
+  await page.goto(`/projects/${key}/settings`);
+  await milestoneRow.getByRole('button', { name: 'Close Launch' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Close milestone' }).click();
+  await expect(toasts(page)).toContainText('“Launch” closed.');
+  await expect(milestoneRow).toContainText('Closed');
+  await page.goto(`/tasks/${tagged}`);
+  await expect(details).toContainText('Launch');
+  await expect(details).toContainText('Closed');
 });

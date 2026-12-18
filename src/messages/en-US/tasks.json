@@ -37,6 +37,16 @@
       "assigneeMenu": "Filter by assignee",
       "anyAssignee": "Anyone",
       "assignedToMe": "Me",
+      "milestoneFilter": "Milestone",
+      "milestoneMenu": "Filter by milestone",
+      "anyMilestone": "All",
+      "noMilestone": "No milestone",
+      "closedMilestone": "{name} (closed)",
+      "labelsFilter": "Labels",
+      "labelsMenu": "Filter by labels",
+      "clearLabels": "Clear labels",
+      "archivedLabel": "{name} (archived)",
+      "labelsLimit": "Up to {maximum, number} labels at a time.",
       "caption": "{status, select, open {{matching, select, yes {Open tasks matching “{search}”} other {Open tasks}}} todo {{matching, select, yes {Tasks to do matching “{search}”} other {Tasks to do}}} in_progress {{matching, select, yes {Tasks in progress matching “{search}”} other {Tasks in progress}}} in_review {{matching, select, yes {Tasks in review matching “{search}”} other {Tasks in review}}} done {{matching, select, yes {Done tasks matching “{search}”} other {Done tasks}}} cancelled {{matching, select, yes {Cancelled tasks matching “{search}”} other {Cancelled tasks}}} other {{matching, select, yes {All tasks matching “{search}”} other {All tasks}}}}",
       "columns": {
         "task": "Task",
@@ -128,6 +138,8 @@
         "subtask": "Subtask",
         "existing": "Existing task as a subtask…",
         "linkedTask": "Linked task…",
+        "milestone": "Milestone…",
+        "labels": "Labels…",
         "time": "Time…"
       },
       "checklist": {
@@ -308,6 +320,8 @@
         "subtasks": "{change, select, added {{known, select, yes {{self, select, yes {You added the subtask <task>{reference}</task> “{title}”.} other {<person>{name}</person> added the subtask <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You added a subtask.} other {<person>{name}</person> added a subtask.}}}}} other {{known, select, yes {{self, select, yes {You removed the subtask <task>{reference}</task> “{title}”.} other {<person>{name}</person> removed the subtask <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You removed a subtask.} other {<person>{name}</person> removed a subtask.}}}}}}",
         "parent": "{change, select, added {{known, select, yes {{self, select, yes {You made this task a subtask of <task>{reference}</task> “{title}”.} other {<person>{name}</person> made this task a subtask of <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You made this task a subtask.} other {<person>{name}</person> made this task a subtask.}}}}} other {{known, select, yes {{self, select, yes {You removed this task from the subtasks of <task>{reference}</task> “{title}”.} other {<person>{name}</person> removed this task from the subtasks of <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You removed this task from its parent task.} other {<person>{name}</person> removed this task from its parent task.}}}}}}",
         "link": "{link, select, blocks {{change, select, added {{known, select, yes {{self, select, yes {You marked this task as blocking <task>{reference}</task> “{title}”.} other {<person>{name}</person> marked this task as blocking <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You linked this task to another task.} other {<person>{name}</person> linked this task to another task.}}}}} other {{known, select, yes {{self, select, yes {You marked this task as no longer blocking <task>{reference}</task> “{title}”.} other {<person>{name}</person> marked this task as no longer blocking <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You unlinked this task from another task.} other {<person>{name}</person> unlinked this task from another task.}}}}}}} blocked_by {{change, select, added {{known, select, yes {{self, select, yes {You marked this task as blocked by <task>{reference}</task> “{title}”.} other {<person>{name}</person> marked this task as blocked by <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You linked this task to another task.} other {<person>{name}</person> linked this task to another task.}}}}} other {{known, select, yes {{self, select, yes {You marked this task as no longer blocked by <task>{reference}</task> “{title}”.} other {<person>{name}</person> marked this task as no longer blocked by <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You unlinked this task from another task.} other {<person>{name}</person> unlinked this task from another task.}}}}}}} other {{change, select, added {{known, select, yes {{self, select, yes {You linked this task to <task>{reference}</task> “{title}”.} other {<person>{name}</person> linked this task to <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You linked this task to another task.} other {<person>{name}</person> linked this task to another task.}}}}} other {{known, select, yes {{self, select, yes {You unlinked this task from <task>{reference}</task> “{title}”.} other {<person>{name}</person> unlinked this task from <task>{reference}</task> “{title}”.}}} other {{self, select, yes {You unlinked this task from another task.} other {<person>{name}</person> unlinked this task from another task.}}}}}}}}",
+        "milestone": "{change, select, put {{self, select, yes {You put this task in the milestone “{to}”.} other {<person>{name}</person> put this task in the milestone “{to}”.}}} moved {{self, select, yes {You moved this task from the milestone “{from}” to “{to}”.} other {<person>{name}</person> moved this task from the milestone “{from}” to “{to}”.}}} removed {{self, select, yes {You removed this task from the milestone “{from}”.} other {<person>{name}</person> removed this task from the milestone “{from}”.}}} other {{self, select, yes {You changed the milestone of this task.} other {<person>{name}</person> changed the milestone of this task.}}}}",
+        "labels": "{change, select, added {{known, select, yes {{self, select, yes {You added the label <label>{labelName}</label>.} other {<person>{name}</person> added the label <label>{labelName}</label>.}}} other {{self, select, yes {You added a label.} other {<person>{name}</person> added a label.}}}}} other {{known, select, yes {{self, select, yes {You removed the label <label>{labelName}</label>.} other {<person>{name}</person> removed the label <label>{labelName}</label>.}}} other {{self, select, yes {You removed a label.} other {<person>{name}</person> removed a label.}}}}}}",
         "time": "{change, select, logged {{self, select, yes {{whom, select, own {You logged {time} worked on {day}: “{what}”.} you {You logged {time} worked on {day}: “{what}”.} named {You logged {time} that <worker>{workerName}</worker> worked on {day}: “{what}”.} other {You logged {time} that someone worked on {day}: “{what}”.}}} other {{whom, select, own {<person>{name}</person> logged {time} worked on {day}: “{what}”.} you {<person>{name}</person> logged {time} that you worked on {day}: “{what}”.} named {<person>{name}</person> logged {time} that <worker>{workerName}</worker> worked on {day}: “{what}”.} other {<person>{name}</person> logged {time} that someone worked on {day}: “{what}”.}}}}} changed {{self, select, yes {{whom, select, own {You corrected your time to {time} worked on {day}: “{what}”.} you {You corrected your time to {time} worked on {day}: “{what}”.} named {You corrected <worker>{workerName}</worker>’s time to {time} worked on {day}: “{what}”.} other {You corrected someone’s time to {time} worked on {day}: “{what}”.}}} other {{whom, select, own {<person>{name}</person> corrected their time to {time} worked on {day}: “{what}”.} you {<person>{name}</person> corrected your time to {time} worked on {day}: “{what}”.} named {<person>{name}</person> corrected <worker>{workerName}</worker>’s time to {time} worked on {day}: “{what}”.} other {<person>{name}</person> corrected someone’s time to {time} worked on {day}: “{what}”.}}}}} other {{self, select, yes {{whom, select, own {You removed the {time} you worked on {day}: “{what}”.} you {You removed the {time} you worked on {day}: “{what}”.} named {You removed the {time} <worker>{workerName}</worker> worked on {day}: “{what}”.} other {You removed the {time} someone worked on {day}: “{what}”.}}} other {{whom, select, own {<person>{name}</person> removed the {time} they worked on {day}: “{what}”.} you {<person>{name}</person> removed the {time} you worked on {day}: “{what}”.} named {<person>{name}</person> removed the {time} <worker>{workerName}</worker> worked on {day}: “{what}”.} other {<person>{name}</person> removed the {time} someone worked on {day}: “{what}”.}}}}}}"
       },
       "saved": {
@@ -328,14 +342,48 @@
         "checklistRemoved": "Item removed.",
         "linked": "{changed, select, no {{reference} is linked to this task already.} other {{reference} linked.}}",
         "unlinked": "{changed, select, no {Nothing changed.} other {Link to {reference} removed.}}",
+        "milestone": "{changed, select, no {Nothing changed.} other {Milestone saved.}}",
+        "milestoneRemoved": "{changed, select, no {Nothing changed.} other {Removed from the milestone.}}",
+        "labels": "{changed, plural, =0 {Nothing changed.} other {Labels saved.}}",
         "timeLogged": "Time logged.",
         "timeChanged": "{changed, select, no {Nothing changed.} other {Time changed.}}",
         "timeRemoved": "Time removed."
+      },
+      "milestone": {
+        "term": "Milestone",
+        "menuLabel": "Actions for the milestone",
+        "change": "Change milestone…",
+        "remove": "Remove from milestone",
+        "title": "Milestone",
+        "description": "A task is in one milestone of its project at a time. A closed milestone takes no new tasks.",
+        "selectLabel": "Milestone",
+        "placeholder": "Choose a milestone",
+        "option": "{closed, select, yes {{name} (closed)} other {{name}}}",
+        "save": "Save milestone",
+        "due": "Due {date}",
+        "closed": "Closed"
+      },
+      "labels": {
+        "term": "Labels",
+        "menuLabel": "Actions for the labels",
+        "change": "Change labels…",
+        "title": "Labels",
+        "description": "Labels sort the project’s tasks. A task has up to {maximum, number}.",
+        "selectLabel": "Labels",
+        "placeholder": "Add labels",
+        "empty": "No labels chosen",
+        "save": "Save labels"
       }
     },
     "attachments": {
       "listLabel": "Files on this task",
       "fromComment": "{own, select, yes {Your comment, {date}} other {Comment by {name}, {date}}}"
+    },
+    "milestone": {
+      "label": "Milestone:"
+    },
+    "labels": {
+      "label": "Labels:"
     }
   }
 }

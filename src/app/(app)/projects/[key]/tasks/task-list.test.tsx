@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ProjectPermission } from '@/lib/authz/projects';
 import type { Actor } from '@/server/actor';
+import { listProjectLabels, listProjectMilestones } from '@/server/projects';
 import { listTaskAssigneeChoices, listTasks, type TaskListItem } from '@/server/tasks';
 
 import { testTimeZone } from '../../../../../../tests/i18n/next-intl-mocks';
@@ -19,6 +20,10 @@ import TaskList from './task-list';
 
 vi.mock('@/server/app-context', () => ({ default: { name: 'app context' } }));
 vi.mock('@/server/tasks', () => ({ listTasks: vi.fn(), listTaskAssigneeChoices: vi.fn() }));
+vi.mock('@/server/projects', () => ({
+  listProjectMilestones: vi.fn(),
+  listProjectLabels: vi.fn(),
+}));
 
 /** Someone at a company with Work access. */
 const worker = { id: 'user-1', signedInAs: null } as Actor;
@@ -40,6 +45,8 @@ const TASK: TaskListItem = {
   createdAt: new Date('2026-12-01T09:00:00Z'),
   lastActivityAt: new Date('2026-12-02T09:00:00Z'),
   assignees: [],
+  milestone: null,
+  labels: [],
   found: null,
 };
 
@@ -96,6 +103,16 @@ beforeEach(() => {
     mayBeAssigned: true,
     people: [{ key: 'key-ann', name: 'Ann Support' }],
   });
+  vi.mocked(listProjectMilestones).mockReset();
+  vi.mocked(listProjectMilestones).mockResolvedValue([
+    { id: 'm-1', name: 'Beta', description: '', dueOn: null, closedAt: null },
+    { id: 'm-2', name: 'Alpha', description: '', dueOn: null, closedAt: new Date('2026-12-01') },
+  ]);
+  vi.mocked(listProjectLabels).mockReset();
+  vi.mocked(listProjectLabels).mockResolvedValue([
+    { key: 'design', name: 'Design', tone: 'blue', archived: false },
+    { key: 'old', name: 'Old', tone: 'grey', archived: true },
+  ]);
 });
 
 describe('the Tasks table without tasks', () => {
@@ -173,6 +190,8 @@ describe('the Tasks table’s filters', () => {
       priority: 'low',
       due: 'week',
       assignee: 'key-ann',
+      milestone: undefined,
+      labels: [],
       timeZone: 'Europe/Amsterdam',
       sort: 'due',
       dir: 'asc',
@@ -211,6 +230,69 @@ describe('the Tasks table’s filters', () => {
 
     expect(asked()).toMatchObject({ assignee: undefined });
     expect(screen.getByRole('button', { name: 'Assignee' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['one of the project’s milestones', 'm-1', 'Milestone: Beta'],
+    ['a closed milestone, marked', 'm-2', 'Milestone: Alpha (closed)'],
+    ['no milestone', 'none', 'Milestone: No milestone'],
+  ])('filters by %s', async (_name, milestone, button) => {
+    await renderList({ searchParams: { milestone } });
+
+    expect(asked()).toMatchObject({ milestone });
+    expect(screen.getByRole('button', { name: button })).toBeInTheDocument();
+  });
+
+  it('ignores a milestone the project doesn’t have', async () => {
+    await renderList({ searchParams: { milestone: 'm-9' } });
+
+    expect(asked()).toMatchObject({ milestone: undefined });
+    expect(screen.getByRole('button', { name: 'Milestone' })).toBeInTheDocument();
+  });
+
+  it('offers no Milestone menu to a project without milestones', async () => {
+    vi.mocked(listProjectMilestones).mockResolvedValue([]);
+    await renderList();
+
+    expect(screen.queryByRole('button', { name: /^Milestone/ })).toBeNull();
+  });
+
+  it('filters by the labels it has, sorted, and drops the others', async () => {
+    await renderList({ searchParams: { labels: 'old,design,gone', status: 'all' } });
+
+    expect(asked()).toMatchObject({ labels: ['design', 'old'] });
+    expect(screen.getByRole('button', { name: /^Labels: / })).toBeInTheDocument();
+    const statuses = screen.getByRole('navigation', { name: 'Filter tasks by status' });
+    expect(within(statuses).getByRole('link', { name: 'Open' })).toHaveAttribute(
+      'href',
+      '/projects/WR/tasks?labels=design%2Cold',
+    );
+  });
+
+  it('says nothing matches a milestone or a label, without inviting a task', async () => {
+    await renderList({ searchParams: { labels: 'design' } });
+
+    expect(screen.getByText('No tasks match')).toBeInTheDocument();
+    expect(newTaskLinks()).toHaveLength(1);
+  });
+
+  it('shows a task’s milestone and labels under its title', async () => {
+    vi.mocked(listTasks).mockResolvedValue({
+      items: [
+        {
+          ...TASK,
+          milestone: { id: 'm-1', name: 'Beta', dueOn: null, closed: false },
+          labels: [{ key: 'design', name: 'Design', tone: 'blue', archived: false }],
+        },
+      ],
+      total: 1,
+      page: 1,
+      size: 25,
+    });
+    await renderList();
+
+    expect(screen.getByText('Beta')).toBeInTheDocument();
+    expect(screen.getByText('Design')).toBeInTheDocument();
   });
 
   it('shows one status, which no status link is, with a caption for it', async () => {

@@ -1,11 +1,14 @@
 /**
  * @file Drizzle schema for a project's tasks (decision 0088): the tasks,
- * numbered per project from 1 ("ABC-12"), each a subtask of another or not,
+ * numbered per project from 1 ("ABC-12"), each a subtask of another or not
+ * and in one of the project's milestones or none,
  * their history (comments, the changes of status, priority, due date and
  * title, the people assigned and removed, the subtasks and parent added and
- * removed, and the tasks linked and unlinked), the earlier versions of their
+ * removed, the tasks linked and unlinked, the milestone changed and the
+ * labels put on and taken off), the earlier versions of their
  * edited texts, the people on them (assigned or subscribed), the people their
- * texts mention, their checklists, and the links between tasks of a project.
+ * texts mention, their checklists, the links between tasks of a project, and
+ * the project's labels on them.
  * The requests linked to tasks are in `request-tasks.ts`. Tasks are their own
  * model, apart from requests, so no request list, report, hours sum, webhook
  * or API answer ever holds one; a request linked to a task shows only to
@@ -36,6 +39,7 @@ import {
   TASK_ASSIGNMENT_CHANGES,
   TASK_ENTRY_KINDS,
   TASK_ESTIMATE_MAX_MINUTES,
+  TASK_LABEL_CHANGES,
   TASK_LINK_KINDS,
   TASK_PARTICIPANT_ROLES,
   TASK_PRIORITIES,
@@ -48,7 +52,7 @@ import {
 import { searchVector } from '../search';
 import { user } from './auth';
 import { createdAt, id, oneOf, timestampTz } from './columns';
-import { project } from './projects';
+import { project, projectLabel, projectMilestone } from './projects';
 
 /**
  * A task in a project. Its number is the project's own (`project.last_number`
@@ -59,7 +63,9 @@ import { project } from './projects';
  * A task may be a subtask of another task of its project (`parent_id`), one
  * level deep: a subtask has no subtasks of its own. The services keep both
  * rules while the tasks are locked (`subtaskRefusal`), and every read of a
- * parent or a subtask also requires it to be in the same project.
+ * parent or a subtask also requires it to be in the same project. Likewise
+ * its milestone (`milestone_id`) and labels (`task_label`) are always its
+ * own project's, which the services check while the project is locked.
  */
 export const task = pgTable(
   'task',
@@ -76,6 +82,13 @@ export const task = pgTable(
      * off its parent (or the project goes with everything in it).
      */
     parentId: uuid('parent_id').references((): AnyPgColumn => task.id, { onDelete: 'set null' }),
+    /**
+     * The milestone of its project it works towards, or `null` for none.
+     * Milestones are never deleted, only closed, so a task keeps a closed one.
+     */
+    milestoneId: uuid('milestone_id').references(() => projectMilestone.id, {
+      onDelete: 'restrict',
+    }),
     /** Its title, one line. */
     title: text('title').notNull(),
     /**
@@ -120,6 +133,8 @@ export const task = pgTable(
     index('task_created_by_idx').on(table.createdBy),
     /** A task's subtasks in the order they were numbered; also serves the parent foreign key. */
     index('task_parent_idx').on(table.parentId, table.number),
+    /** A milestone's tasks; also serves the milestone foreign key. */
+    index('task_milestone_idx').on(table.milestoneId),
     /** The words of a task's title and of its description, for the search (`searchVector`). */
     index('task_title_search_idx').using('gin', searchVector(table.title)),
     index('task_description_search_idx').using('gin', searchVector(table.description)),
@@ -152,6 +167,8 @@ const RELATION_KIND_LITERALS = literals(TASK_RELATION_KINDS);
 /** The changes a `subtasks`, `parent` or `link` entry records, as SQL literals for its check. */
 const RELATION_CHANGE_LITERALS = literals(TASK_RELATION_CHANGES);
 
+/** The changes a `labels` entry records, as SQL literals for its check. */
+const LABEL_CHANGE_LITERALS = literals(TASK_LABEL_CHANGES);
 /** The changes a `time` entry records, as SQL literals for its check. */
 const TIME_CHANGE_LITERALS = literals(TASK_TIME_CHANGES);
 
@@ -159,8 +176,9 @@ const TIME_CHANGE_LITERALS = literals(TASK_TIME_CHANGES);
  * One entry in a task's history: a comment, a change of its status,
  * priority, due date or title, someone assigned to it or removed from it, a
  * subtask added or removed, a parent added or removed, another task
- * linked or unlinked, time logged, corrected or removed, or its estimate
- * changed (`TASK_ENTRY_KINDS`). A task's entries in ID order are its history: IDs are
+ * linked or unlinked, its milestone changed, a label put on it or taken
+ * off, time logged, corrected or removed, or its estimate changed
+ * (`TASK_ENTRY_KINDS`). A task's entries in ID order are its history: IDs are
  * time-ordered. Every reader of the task reads every entry; nothing in a task
  * is only the staff's.
  */
@@ -189,18 +207,20 @@ export const taskEntry = pgTable(
     /**
      * What a change replaced: a status, a priority, a due day, the earlier
      * title or an estimate in minutes; `null` for none, and for an
-     * `assignees`, `subtasks`, `parent`, `link` or `time` entry.
+     * `assignees`, `subtasks`, `parent`, `link`, `milestone`, `labels` or
+     * `time` entry.
      */
     fromValue: text('from_value'),
     /**
-     * What a change set; `null` for a comment, and for a due date or an
-     * estimate taken off.
+     * What a change set; `null` for a comment, for a due date or an estimate
+     * taken off and for a `milestone` entry (whose milestones are its values).
      * For an `assignees` entry, whether its person was assigned or removed
      * (`TASK_ASSIGNMENT_CHANGES`); for a `subtasks`, `parent` or `link`
      * entry, whether the other task was added or removed
-     * (`TASK_RELATION_CHANGES`); for a `time` entry, whether the time was
-     * logged, corrected or removed (`TASK_TIME_CHANGES`), which its
-     * `task_time_version` row holds as the change left it.
+     * (`TASK_RELATION_CHANGES`); for a `labels` entry, whether its label was
+     * put on or taken off (`TASK_LABEL_CHANGES`); for a `time` entry, whether
+     * the time was logged, corrected or removed (`TASK_TIME_CHANGES`), which
+     * its `task_time_version` row holds as the change left it.
      */
     toValue: text('to_value'),
     /**
@@ -224,6 +244,27 @@ export const taskEntry = pgTable(
      */
     linkKind: text('link_kind', { enum: TASK_LINK_KINDS }),
     /**
+     * The milestone a `milestone` entry put the task in, or `null` when it
+     * took the task out of one; `null` for every other kind. Milestones are
+     * never deleted, so the history always names it.
+     */
+    milestoneId: uuid('milestone_id').references(() => projectMilestone.id, {
+      onDelete: 'restrict',
+    }),
+    /**
+     * The milestone a `milestone` entry took the task out of, or `null` when
+     * it had none; `null` for every other kind.
+     */
+    fromMilestoneId: uuid('from_milestone_id').references(() => projectMilestone.id, {
+      onDelete: 'restrict',
+    }),
+    /**
+     * The label a `labels` entry put on the task or took off; `null` for
+     * every other kind. Labels are never deleted, so the history always
+     * names it.
+     */
+    labelId: uuid('label_id').references(() => projectLabel.id, { onDelete: 'restrict' }),
+    /**
      * When it was written. The services set the moment of the change (the
      * clock once the task is locked), not this default, which is when the
      * transaction started: an entry that waited for another would seem older.
@@ -236,6 +277,9 @@ export const taskEntry = pgTable(
     index('task_entry_author_idx').on(table.authorId),
     index('task_entry_person_idx').on(table.personId),
     index('task_entry_other_task_idx').on(table.otherTaskId),
+    index('task_entry_milestone_idx').on(table.milestoneId),
+    index('task_entry_from_milestone_idx').on(table.fromMilestoneId),
+    index('task_entry_label_idx').on(table.labelId),
     /**
      * The words of comments, for the search (`searchVector`); a query names
      * the kind as a literal, so Postgres sees that it covers it.
@@ -245,11 +289,12 @@ export const taskEntry = pgTable(
       .where(sql`${table.kind} = 'comment'`),
     /**
      * A comment has a text and no values; a change has no text, and a new
-     * value unless it takes a due date or an estimate off.
+     * value unless it takes a due date or an estimate off, or changes the
+     * milestone (whose milestone columns are its values).
      */
     check(
       'task_entry_kind_fits_values',
-      sql`(${table.kind} = 'comment') = (${table.body} is not null) and (${table.kind} <> 'comment' or (${table.fromValue} is null and ${table.toValue} is null)) and (${table.kind} in ('comment', 'due', 'estimate') or ${table.toValue} is not null)`,
+      sql`(${table.kind} = 'comment') = (${table.body} is not null) and (${table.kind} <> 'comment' or (${table.fromValue} is null and ${table.toValue} is null)) and (${table.kind} in ('comment', 'due', 'estimate', 'milestone') or ${table.toValue} is not null)`,
     ),
     /**
      * An assignment entry says whether its person was assigned or removed,
@@ -271,6 +316,23 @@ export const taskEntry = pgTable(
     check(
       'task_entry_link_kind_fits',
       sql`(${table.kind} = 'link') = (${table.linkKind} is not null)`,
+    ),
+    /**
+     * A milestone entry names the milestone the task left, the one it went
+     * to, or both, never one milestone twice (so at least one), and holds no
+     * other value; no other kind names a milestone.
+     */
+    check(
+      'task_entry_milestone_fits_values',
+      sql`case when ${table.kind} = 'milestone' then ${table.milestoneId} is distinct from ${table.fromMilestoneId} and ${table.fromValue} is null and ${table.toValue} is null else ${table.milestoneId} is null and ${table.fromMilestoneId} is null end`,
+    ),
+    /**
+     * A labels entry names its label, says whether it was put on or taken
+     * off, and replaces no value; no other kind names a label.
+     */
+    check(
+      'task_entry_label_fits_values',
+      sql`case when ${table.kind} = 'labels' then ${table.labelId} is not null and ${table.toValue} in (${sql.raw(LABEL_CHANGE_LITERALS)}) and ${table.fromValue} is null else ${table.labelId} is null end`,
     ),
     /**
      * A time entry says whether its time was logged, corrected or removed,
@@ -503,5 +565,33 @@ export const taskLink = pgTable(
     /** A pair is stored lower ID first, so it has one row whichever way it was linked. */
     check('task_link_in_order', sql`${table.taskId} < ${table.otherTaskId}`),
     oneOf('task_link_kind_valid', table.kind, TASK_LINK_KINDS),
+  ],
+);
+
+/**
+ * One of its project's labels on a task. A label is on a task once; it's put
+ * on and taken off only by whoever works on the project, each change a
+ * `labels` entry in the task's history, which says who did it. An archived
+ * label stays on the tasks that have it. The row goes with the task.
+ */
+export const taskLabel = pgTable(
+  'task_label',
+  {
+    id: id(),
+    taskId: uuid('task_id')
+      .notNull()
+      .references(() => task.id, { onDelete: 'cascade' }),
+    /** The label, of the task's project; a label is never deleted, only archived. */
+    labelId: uuid('label_id')
+      .notNull()
+      .references(() => projectLabel.id, { onDelete: 'restrict' }),
+    /** When it was put on the task. */
+    addedAt: timestampTz('added_at').defaultNow().notNull(),
+  },
+  (table) => [
+    /** A label is on a task once; also serves the task foreign key. */
+    uniqueIndex('task_label_task_label_idx').on(table.taskId, table.labelId),
+    /** The tasks a label is on, for the Tasks table's filter; also serves the label foreign key. */
+    index('task_label_label_idx').on(table.labelId, table.taskId),
   ],
 );
