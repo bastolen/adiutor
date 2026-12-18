@@ -54,7 +54,10 @@ export interface BundleFieldValues {
 export interface ChangedBundle {
   /** Its ID. */
   id: string;
-  /** Its version, which the change sends back so a change made meanwhile isn't lost. */
+  /**
+   * Its version, which the change sends back so a change made meanwhile isn't lost: the one the
+   * dialog opened with, however the page behind it changes.
+   */
   version: number;
   /** What it holds. */
   values: BundleFieldValues;
@@ -340,7 +343,8 @@ function BundleFields({
  * today and how many more entries of time it sees, which follow the fields
  * as they're typed. A success is a toast; a
  * refusal stays in the dialog with what was typed, and a bundle changed or
- * removed meanwhile refreshes the page.
+ * removed meanwhile refreshes the page; the dialog sends the version it
+ * opened with, so a second Save is refused too until it's closed.
  *
  * @param props - Component props.
  * @param props.company - The company's ID.
@@ -364,9 +368,8 @@ export default function BundleDialog({
   return (
     <ActionDialog
       action={bundle ? changeBundleAction : addBundleAction}
-      fields={
-        bundle ? { company, bundle: bundle.id, version: String(bundle.version) } : { company }
-      }
+      fields={bundle ? { company, bundle: bundle.id } : { company }}
+      keptFields={bundle ? { version: String(bundle.version) } : undefined}
       triggerLabel={bundle ? t('change') : t('add')}
       triggerAriaLabel={bundle?.label}
       triggerVariant={bundle ? 'secondary' : 'primary'}

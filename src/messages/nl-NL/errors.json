@@ -151,7 +151,8 @@
       "bundleTime": "Vul de gereserveerde uren in: hele uren van 0 tot 9.999 en minuten van 0 tot 59, samen minstens 1 minuut en hoogstens 9.999 uur.",
       "bundleEnds": "Kies een laatste dag op of na de eerste dag, of laat hem leeg voor een bundel die niet afloopt.",
       "tooMany": "Een bedrijf kan hoogstens {maximum, number} bundels hebben die niet zijn verwijderd. Verwijder eerst een bundel die per ongeluk is toegevoegd.",
-      "bundleChanged": "Iemand heeft deze bundel in de tussentijd gewijzigd of verwijderd. Controleer het en probeer het opnieuw."
+      "bundleChanged": "Iemand heeft deze bundel in de tussentijd gewijzigd of verwijderd. Controleer het en probeer het opnieuw.",
+      "bundleChangedInDialog": "Iemand heeft deze bundel intussen gewijzigd of verwijderd. Sluit dit venster om hem te zien en probeer het dan opnieuw."
     },
     "webhooks": {
       "confirmationRequired": "Bevestig met je tweede stap dat jij het bent, voordat je wijzigt waar webhooks naartoe sturen.",

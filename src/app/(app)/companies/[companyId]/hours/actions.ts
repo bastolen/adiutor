@@ -71,7 +71,9 @@ export async function addBundleAction(
 }
 
 /**
- * Changes a bundle of reserved hours.
+ * Changes a bundle of reserved hours. The dialog keeps the version it opened
+ * with, so when the bundle changed meanwhile the page is refreshed and the
+ * refusal says to close the dialog (`errors.hours.bundleChangedInDialog`).
  *
  * @param _previous - The previous result (unused).
  * @param formData - The fields of {@link addBundleAction}, with `bundle` (its ID) and `version`.
@@ -89,6 +91,7 @@ export async function changeBundleAction(
         bundle: field(formData, 'bundle'),
         version: sentVersion(formData),
       }),
+      'errors.hours.bundleChangedInDialog',
     );
     refresh();
     const t = await getTranslations('companies.hours');
