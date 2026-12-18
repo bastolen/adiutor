@@ -127,6 +127,13 @@ export const REQUEST_REFERENCE_MAX_LENGTH = 30;
 /** The most tags a list of requests is filtered by at once (`parseTagFilter`, decision 0073). */
 export const MAX_TAG_FILTER = 5;
 
+/**
+ * The most labels a project's Tasks table and board are filtered by at once
+ * (`listTasks`, `listTaskBoard`, decision 0088), as many tags as a list of
+ * requests is.
+ */
+export const MAX_LABEL_FILTER = MAX_TAG_FILTER;
+
 /** The longest name of a custom field (`fieldNameSchema`, and its field's `maxLength`). */
 export const FIELD_NAME_MAX_LENGTH = 40;
 

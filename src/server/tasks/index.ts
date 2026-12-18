@@ -4,7 +4,8 @@
  * and editing their texts (with the people they mention and their files),
  * who may upload a file for one, read it and remove it, assigning them
  * and subscribing to them, breaking them down into subtasks, keeping
- * their checklists and linking them to each other and to requests (whose
+ * their checklists, putting them in their project's milestones and
+ * labelling them, and linking them to each other and to requests (whose
  * side the module that links them checks), reading one and listing a project's, listing the
  * reader's own across projects (My tasks), and taking people off tasks
  * once they lost their place there. The code lives in the files next to
@@ -53,6 +54,7 @@ export {
   MAX_EARLIER_TASK_CHUNKS,
   TASK_HISTORY_CHUNK,
   type TaskChecklistItemView,
+  type TaskChoices,
   type TaskEntryView,
   type TaskLinkedView,
   type TaskMentionedPerson,
@@ -63,9 +65,11 @@ export {
   type TaskView,
 } from './detail';
 export { editTaskComment, editTaskDescription, type TaskEditResult } from './edits';
+export { changeTaskLabels, type TaskLabelsChangeResult, type TaskLabelView } from './labels';
 export { linkTask, type TaskLinkChangeResult, unlinkTask } from './links';
 export { listTasks, type ListTasksOptions, type TaskListItem, type TaskSearchFound } from './list';
 export { listTaskMentionable, type MentionableTaskPerson } from './mentions';
+export { setTaskMilestone, type TaskMilestoneView } from './milestone';
 export {
   linkTaskWithRequest,
   listProjectsForNewTask,

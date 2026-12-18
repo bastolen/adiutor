@@ -19,6 +19,7 @@ export {
   DEFAULT_LABEL_TONE,
   isLabelKey,
   isLabelTone,
+  LABEL_KEY_MAX_LENGTH,
   LABEL_KEY_PATTERN,
   LABEL_TONES,
   type LabelTone,

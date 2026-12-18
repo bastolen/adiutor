@@ -12,6 +12,7 @@ import {
   DEFAULT_TAG_TONE,
   isTagKey,
   isTagTone,
+  TAG_KEY_MAX_LENGTH,
   TAG_KEY_PATTERN,
   TAG_TONES,
   type TagTone,
@@ -40,6 +41,9 @@ export const DEFAULT_LABEL_TONE: LabelTone = DEFAULT_TAG_TONE;
 export function isLabelTone(value: unknown): value is LabelTone {
   return isTagTone(value);
 }
+
+/** The most characters a label's key has: a tag key's. */
+export const LABEL_KEY_MAX_LENGTH = TAG_KEY_MAX_LENGTH;
 
 /**
  * The form of a label's key: a tag's, lower-case letters, digits and

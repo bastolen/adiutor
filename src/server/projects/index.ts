@@ -3,8 +3,8 @@
  * projects are on, who reads a project and what they may do there (and the
  * checks and locks a change to one of its tasks starts with, and the
  * conditions that find who reads it or works on it now), creating and
- * changing projects, who's in them, their milestones and labels, reading
- * them for the pages, the
+ * changing projects, who's in them, their milestones and labels (and
+ * reading those for a project's tasks), reading them for the pages, the
  * projects someone works on for a list that spans them (My tasks), and
  * whether someone gets the Projects section of the navigation. The code
  * lives in the files next to it, and nothing outside this folder imports
@@ -40,6 +40,10 @@ export {
   addProjectLabel,
   archiveProjectLabel,
   changeProjectLabel,
+  findProjectLabels,
+  type LabelSummary,
+  labelsByIds,
+  labelsToChoose,
   type LabelView,
   listProjectLabels,
   restoreProjectLabel,
@@ -48,7 +52,11 @@ export {
   addProjectMilestone,
   changeProjectMilestone,
   closeProjectMilestone,
+  findProjectMilestone,
   listProjectMilestones,
+  type MilestoneSummary,
+  milestonesByIds,
+  milestonesToChoose,
   type MilestoneView,
   reopenProjectMilestone,
 } from './milestones';

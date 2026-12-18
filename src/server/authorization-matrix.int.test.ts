@@ -351,6 +351,7 @@ import {
   addChecklistItem,
   addSubtask,
   changeTaskAssignees,
+  changeTaskLabels,
   changeTaskStatus,
   changeTaskSubscribers,
   commentOnTask,
@@ -373,6 +374,7 @@ import {
   removeChecklistItem,
   removeSubtask,
   removeTaskAttachment,
+  setTaskMilestone,
   subscribeToTask,
   taskForNewSubtask,
   tickChecklistItem,
@@ -2174,6 +2176,27 @@ function listOperations(): Operation[] {
           other: `${w.projects[which]}-2`,
         }),
     ]) satisfies [string, (w: World) => Promise<unknown>][]),
+    // Milestones and labels: task 1 put in its project's milestone, and labelled `design`.
+    ...((['own', 'other'] as const).flatMap((which) => [
+      [
+        `put task in a milestone (${which})`,
+        (w: World) =>
+          setTaskMilestone(ctx, w.actor, {
+            task: `${w.projects[which]}-1`,
+            milestone: w.projects.milestones[which],
+            from: '',
+          }),
+      ],
+      [
+        `change task labels (${which})`,
+        (w: World) =>
+          changeTaskLabels(ctx, w.actor, {
+            task: `${w.projects[which]}-1`,
+            add: ['design'],
+            remove: [],
+          }),
+      ],
+    ]) satisfies [string, (w: World) => Promise<unknown>][]),
     // Requests and tasks (decision 0090): the company's request and task 1, linked and unlinked
     // from either page, read from either page, and a new task made from the request.
     ...((['own', 'other'] as const).flatMap((which) => [
@@ -3055,6 +3078,11 @@ const EXPECTED: Record<string, string> = {
   'link tasks (other)': 'NNNNNFF',
   'unlink tasks (own)': 'FAAAFAA',
   'unlink tasks (other)': 'NNNNNFF',
+  // And puts them in its milestones and labels them, which everyone in it reads.
+  'put task in a milestone (own)': 'FAAAFAA',
+  'put task in a milestone (other)': 'NNNNNFF',
+  'change task labels (own)': 'FAAAFAA',
+  'change task labels (other)': 'NNNNNFF',
   // And links its tasks to requests, as the staff who work on both (decision 0090): the task's
   // side first, from a task's page, and the request's from a request's page.
   'link a request to a task (own)': 'FFFAFAA',

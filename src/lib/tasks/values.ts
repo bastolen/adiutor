@@ -359,3 +359,9 @@ export type TaskDueFilter = (typeof TASK_DUE_FILTERS)[number];
 export function isTaskDueFilter(value: unknown): value is TaskDueFilter {
   return isOneOf(TASK_DUE_FILTERS, value);
 }
+
+/**
+ * What the Milestone filter of a project's Tasks table and board holds for
+ * the tasks in no milestone; any other value is a milestone's ID.
+ */
+export const NO_MILESTONE_FILTER = 'none';

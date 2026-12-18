@@ -341,6 +341,16 @@
         "full": "Una tarea está vinculada como máximo a {maximum, number} tareas. Quita un vínculo primero.",
         "otherFull": "{task} ya está vinculada a {maximum, number} tareas, el máximo para una tarea. Quita primero uno de sus vínculos."
       },
+      "milestones": {
+        "unknown": "Ese hito no es de este proyecto. Elige uno de sus hitos.",
+        "closed": "{milestone} está cerrado, así que no se puede poner ninguna tarea en él. Elige un hito abierto.",
+        "changed": "El hito de esta tarea ha cambiado entretanto. Compruébalo y vuelve a elegir."
+      },
+      "labels": {
+        "unknown": "Esa etiqueta no es de este proyecto. Elige entre sus etiquetas.",
+        "archived": "{label} está archivada, así que no se puede poner en una tarea. Elige otra etiqueta.",
+        "full": "Una tarea tiene como máximo {maximum, number} etiquetas. Quita una primero."
+      },
       "requests": {
         "unknownTask": "No hay ninguna tarea con ese número que puedas vincular. Introdúcelo con la clave de su proyecto, como ABC-12.",
         "full": "Una tarea está vinculada como máximo a {maximum, number} solicitudes. Quita un vínculo primero.",

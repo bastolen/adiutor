@@ -341,6 +341,16 @@
         "full": "A task is linked to at most {maximum, number} tasks. Remove a link first.",
         "otherFull": "{task} is linked to {maximum, number} tasks already, as many as a task may be. Remove one of its links first."
       },
+      "milestones": {
+        "unknown": "That milestone isn’t one of this project’s. Choose one of its milestones.",
+        "closed": "{milestone} is closed, so no task can be put in it. Choose an open milestone.",
+        "changed": "This task’s milestone changed in the meantime. Check it and choose again."
+      },
+      "labels": {
+        "unknown": "That label isn’t one of this project’s. Choose from its labels.",
+        "archived": "{label} is archived, so it can’t be put on a task. Choose another label.",
+        "full": "A task has at most {maximum, number} labels. Take one off first."
+      },
       "requests": {
         "unknownTask": "There’s no task with that number that you can link. Enter it with its project’s key, such as ABC-12.",
         "full": "A task is linked to at most {maximum, number} requests. Remove a link first.",

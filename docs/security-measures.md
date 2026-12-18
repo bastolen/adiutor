@@ -995,8 +995,13 @@ deadlocking:
    people an edited text mentioned already. Writing such a row takes the person's `user` row
    `FOR KEY SHARE`, which waits for a role change's `FOR UPDATE`: taken only then, after the
    task's rows, it would deadlock with that change tidying the same person's places (below). Its
-   `task_participant`, `task_mention`, `task_checklist_item` and `task_link` rows are written
-   under the task's lock, and so are its files' `request_attachment` rows: sending a text's files
+   `task_participant`, `task_mention`, `task_checklist_item`, `task_link` and `task_label` rows
+   and its `milestone_id` are written under the task's lock. The milestone or labels a change puts
+   it in or on are read (not locked) while the project's row is held `FOR SHARE`, so closing a
+   milestone or archiving a label, which take that row `FOR NO KEY UPDATE`, takes turns with it;
+   the rows that point at them take only `FOR KEY SHARE` on them, which a close or an archive
+   (`FOR NO KEY UPDATE` on its own row) doesn't wait for. Its files' `request_attachment` rows are
+   written under the task's lock too: sending a text's files
    (`claimAttachments`) and removing one (`removeTaskAttachment`) update them after the task's row,
    as a request's text does after the request's. Linking a request to a task, also when a task is
    created from a request ([decision 0090](decisions/0090-requests-linked-to-tasks.md)), takes the

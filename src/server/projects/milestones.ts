@@ -11,11 +11,15 @@
  * project's milestone changes take turns and the open ones are counted
  * under that lock ({@link MAX_PROJECT_MILESTONES}), and is in the audit log,
  * in its transaction. Which milestone a task is in is task work, never
- * changed here.
+ * changed here: the tasks module only reads a project's milestones through
+ * {@link findProjectMilestone}, {@link milestonesByIds} and
+ * {@link milestonesToChoose}, under its change's hold on the project's row
+ * (`FOR SHARE`), so a milestone closed at the same moment takes turns with
+ * putting a task in it.
  */
-import { and, asc, count, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 
-import type { DatabaseTransaction } from '@/db';
+import type { DatabaseOrTransaction, DatabaseTransaction } from '@/db';
 import { projectMilestone } from '@/db/schema';
 import { firstRow } from '@/lib/defined';
 import { MAX_PROJECT_MILESTONES } from '@/lib/input-rules';
@@ -83,6 +87,58 @@ const MILESTONE_COLUMNS = {
 };
 
 /**
+ * The order milestones are listed in: the open ones first, then the closed
+ * ones, each by the day it's due (those without one last), then by name.
+ */
+const MILESTONE_ORDER = [
+  sql`${projectMilestone.closedAt} is not null`,
+  sql`${projectMilestone.dueOn} asc nulls last`,
+  sql`lower(${projectMilestone.name})`,
+  asc(projectMilestone.id),
+];
+
+/**
+ * A milestone as a project's tasks name it (`src/server/tasks/`): what a
+ * task's page, its history and the lists show of it, and the project it's
+ * of, which the tasks module checks against the task's own.
+ */
+export interface MilestoneSummary {
+  /** Its ID, which a task's row names it by. */
+  id: string;
+  /** Its project. */
+  projectId: string;
+  /** Its name. */
+  name: string;
+  /** The day it's due (`YYYY-MM-DD`), or `null` for none. */
+  dueOn: string | null;
+  /** Whether it's closed: no task is put in it any more, and those in it stay. */
+  closed: boolean;
+}
+
+/** The columns a {@link MilestoneSummary} is read with. */
+const SUMMARY_COLUMNS = {
+  id: projectMilestone.id,
+  projectId: projectMilestone.projectId,
+  name: projectMilestone.name,
+  dueOn: projectMilestone.dueOn,
+  closedAt: projectMilestone.closedAt,
+};
+
+/**
+ * Turns a milestone's row into what a task names of it.
+ *
+ * @param row - The row, as {@link SUMMARY_COLUMNS} read it.
+ * @param row.closedAt - When it was closed, if it was.
+ * @returns The milestone.
+ */
+function summaryOf({
+  closedAt,
+  ...row
+}: Omit<MilestoneSummary, 'closed'> & { closedAt: Date | null }): MilestoneSummary {
+  return { ...row, closed: closedAt !== null };
+}
+
+/**
  * Lists a project's milestones for everyone who reads it: the open ones
  * first, then the closed ones, each by the day it's due (those without one
  * last), then by name.
@@ -104,12 +160,89 @@ export async function listProjectMilestones(
     .select(MILESTONE_COLUMNS)
     .from(projectMilestone)
     .where(eq(projectMilestone.projectId, access.project.id))
-    .orderBy(
-      sql`${projectMilestone.closedAt} is not null`,
-      sql`${projectMilestone.dueOn} asc nulls last`,
-      sql`lower(${projectMilestone.name})`,
-      asc(projectMilestone.id),
-    );
+    .orderBy(...MILESTONE_ORDER);
+}
+
+/**
+ * Finds one of a project's milestones for a task: the one a change puts a
+ * task in, read under the task change's hold on the project's row, or the
+ * one a list is filtered by. A milestone of another project is none, as an
+ * unknown ID or one that isn't an ID is.
+ *
+ * @param db - Database client, or the change's transaction.
+ * @param projectId - The task's project.
+ * @param milestoneRef - The milestone's ID, as the page sent it (unvalidated input is fine).
+ * @returns The milestone, or `null` when the project has none with that ID.
+ */
+export async function findProjectMilestone(
+  db: DatabaseOrTransaction,
+  projectId: string,
+  milestoneRef: string,
+): Promise<MilestoneSummary | null> {
+  const parsed = idSchema.safeParse(milestoneRef);
+  if (!parsed.success) {
+    return null;
+  }
+  const [found] = await db
+    .select(SUMMARY_COLUMNS)
+    .from(projectMilestone)
+    .where(and(eq(projectMilestone.id, parsed.data), eq(projectMilestone.projectId, projectId)));
+  return found ? summaryOf(found) : null;
+}
+
+/**
+ * Reads milestones by their IDs, for the tasks that name them: a task's own,
+ * the ones its history names, a list's. Each comes with its project, which
+ * the tasks module checks against the task's, so a row that names another
+ * project's milestone never shows it.
+ *
+ * @param db - Database client, or a transaction.
+ * @param ids - The milestones' IDs.
+ * @returns Them, by ID; an ID no milestone has is left out.
+ */
+export async function milestonesByIds(
+  db: DatabaseOrTransaction,
+  ids: readonly string[],
+): Promise<Map<string, MilestoneSummary>> {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) {
+    return new Map();
+  }
+  const rows = await db
+    .select(SUMMARY_COLUMNS)
+    .from(projectMilestone)
+    .where(inArray(projectMilestone.id, unique));
+  return new Map(rows.map((row) => [row.id, summaryOf(row)]));
+}
+
+/**
+ * Lists the milestones a task's page offers to put the task in: the
+ * project's open ones, and the one the task is in when it's closed (which
+ * it may stay in), in the order the project lists them.
+ *
+ * @param db - Database client, or a transaction.
+ * @param projectId - The task's project.
+ * @param current - The milestone the task is in, or `null`.
+ * @returns The milestones.
+ */
+export async function milestonesToChoose(
+  db: DatabaseOrTransaction,
+  projectId: string,
+  current: string | null,
+): Promise<MilestoneSummary[]> {
+  const rows = await db
+    .select(SUMMARY_COLUMNS)
+    .from(projectMilestone)
+    .where(
+      and(
+        eq(projectMilestone.projectId, projectId),
+        current === null
+          ? isNull(projectMilestone.closedAt)
+          : or(isNull(projectMilestone.closedAt), eq(projectMilestone.id, current)),
+      ),
+    )
+    .orderBy(...MILESTONE_ORDER);
+  return rows.map(summaryOf);
 }
 
 /**

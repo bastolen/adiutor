@@ -11,11 +11,14 @@
  * project's label changes take turns: a new key is chosen, and the labels in
  * use are counted ({@link MAX_PROJECT_LABELS}), under that lock. Each is in
  * the audit log, in its transaction. Which labels a task has is task work,
- * never changed here.
+ * never changed here: the tasks module only reads a project's labels through
+ * {@link findProjectLabels}, {@link labelsByIds} and {@link labelsToChoose},
+ * under its change's hold on the project's row (`FOR SHARE`), so a label
+ * archived at the same moment takes turns with putting it on a task.
  */
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 
-import type { DatabaseTransaction } from '@/db';
+import type { DatabaseOrTransaction, DatabaseTransaction } from '@/db';
 import { projectLabel } from '@/db/schema';
 import { MAX_PROJECT_LABELS } from '@/lib/input-rules';
 import { isLabelKey, labelKeyFromName, type LabelTone } from '@/lib/projects';
@@ -54,6 +57,42 @@ const LABEL_COLUMNS = {
   tone: projectLabel.tone,
   archivedAt: projectLabel.archivedAt,
 };
+
+/**
+ * A label as a project's tasks name it (`src/server/tasks/`): what a task's
+ * page, its history and the lists show of it, and the project it's of,
+ * which the tasks module checks against the task's own.
+ */
+export interface LabelSummary extends LabelView {
+  /** Its ID, which a task's rows name it by. */
+  id: string;
+  /** Its project. */
+  projectId: string;
+}
+
+/** The columns a {@link LabelSummary} is read with. */
+const SUMMARY_COLUMNS = {
+  id: projectLabel.id,
+  projectId: projectLabel.projectId,
+  key: projectLabel.key,
+  name: projectLabel.name,
+  tone: projectLabel.tone,
+  archivedAt: projectLabel.archivedAt,
+};
+
+/**
+ * Turns a label's row into what a task names of it.
+ *
+ * @param row - The row, as {@link SUMMARY_COLUMNS} read it.
+ * @param row.archivedAt - When it was archived, if it was.
+ * @returns The label.
+ */
+function summaryOf({
+  archivedAt,
+  ...row
+}: Omit<LabelSummary, 'archived'> & { archivedAt: Date | null }): LabelSummary {
+  return { ...row, archived: archivedAt !== null };
+}
 
 /** What whoever edits a project fills in for a label. */
 interface LabelInput {
@@ -96,6 +135,90 @@ export async function listProjectLabels(
       asc(projectLabel.id),
     );
   return rows.map(({ archivedAt, ...found }) => ({ ...found, archived: archivedAt !== null }));
+}
+
+/**
+ * Finds a project's labels by their keys, for a task: the ones a change puts
+ * on a task or takes off, read under the task change's hold on the project's
+ * row, or the ones a list is filtered by. Archived ones are found too (a task
+ * keeps them); a key the project has no label with, or that isn't a key, is
+ * left out, as is every other project's label.
+ *
+ * @param db - Database client, or the change's transaction.
+ * @param projectId - The task's project.
+ * @param keys - The labels' keys, as the page sent them (unvalidated input is fine).
+ * @returns The labels found, in ID order.
+ */
+export async function findProjectLabels(
+  db: DatabaseOrTransaction,
+  projectId: string,
+  keys: readonly string[],
+): Promise<LabelSummary[]> {
+  const wellFormed = [...new Set(keys.filter(isLabelKey))];
+  if (wellFormed.length === 0) {
+    return [];
+  }
+  const rows = await db
+    .select(SUMMARY_COLUMNS)
+    .from(projectLabel)
+    .where(and(eq(projectLabel.projectId, projectId), inArray(projectLabel.key, wellFormed)))
+    .orderBy(asc(projectLabel.id));
+  return rows.map(summaryOf);
+}
+
+/**
+ * Reads labels by their IDs, for the tasks that name them: the ones on a
+ * task, the ones its history names, a list's. Each comes with its project,
+ * which the tasks module checks against the task's, so a row that names
+ * another project's label never shows it.
+ *
+ * @param db - Database client, or a transaction.
+ * @param ids - The labels' IDs.
+ * @returns Them, by ID; an ID no label has is left out.
+ */
+export async function labelsByIds(
+  db: DatabaseOrTransaction,
+  ids: readonly string[],
+): Promise<Map<string, LabelSummary>> {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) {
+    return new Map();
+  }
+  const rows = await db
+    .select(SUMMARY_COLUMNS)
+    .from(projectLabel)
+    .where(inArray(projectLabel.id, unique));
+  return new Map(rows.map((row) => [row.id, summaryOf(row)]));
+}
+
+/**
+ * Lists the labels a task's page offers to put on the task or take off: the
+ * project's labels in use, and the archived ones the task has (which it
+ * keeps until they're taken off), by name.
+ *
+ * @param db - Database client, or a transaction.
+ * @param projectId - The task's project.
+ * @param current - The IDs of the labels the task has.
+ * @returns The labels.
+ */
+export async function labelsToChoose(
+  db: DatabaseOrTransaction,
+  projectId: string,
+  current: readonly string[],
+): Promise<LabelSummary[]> {
+  const rows = await db
+    .select(SUMMARY_COLUMNS)
+    .from(projectLabel)
+    .where(
+      and(
+        eq(projectLabel.projectId, projectId),
+        current.length === 0
+          ? isNull(projectLabel.archivedAt)
+          : or(isNull(projectLabel.archivedAt), inArray(projectLabel.id, [...current])),
+      ),
+    )
+    .orderBy(sql`lower(${projectLabel.name})`, asc(projectLabel.id));
+  return rows.map(summaryOf);
 }
 
 /**

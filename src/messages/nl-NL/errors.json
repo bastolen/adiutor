@@ -341,6 +341,16 @@
         "full": "Een taak is aan maximaal {maximum, number} taken gekoppeld. Verwijder eerst een koppeling.",
         "otherFull": "{task} is al aan {maximum, number} taken gekoppeld, zoveel als een taak mag. Verwijder eerst een van zijn koppelingen."
       },
+      "milestones": {
+        "unknown": "Die mijlpaal hoort niet bij dit project. Kies een van zijn mijlpalen.",
+        "closed": "{milestone} is afgesloten, dus er kan geen taak meer in. Kies een open mijlpaal.",
+        "changed": "De mijlpaal van deze taak is intussen gewijzigd. Bekijk hem en kies opnieuw."
+      },
+      "labels": {
+        "unknown": "Dat label hoort niet bij dit project. Kies uit zijn labels.",
+        "archived": "{label} is gearchiveerd, dus het kan niet op een taak. Kies een ander label.",
+        "full": "Een taak heeft maximaal {maximum, number} labels. Haal er eerst een af."
+      },
       "requests": {
         "unknownTask": "Er is geen taak met dat nummer die je kunt koppelen. Vul het in met de sleutel van het project, zoals ABC-12.",
         "full": "Een taak is aan maximaal {maximum, number} verzoeken gekoppeld. Verwijder eerst een koppeling.",
