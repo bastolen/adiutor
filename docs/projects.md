@@ -575,8 +575,10 @@ task. Each change waits for the task's lock (`changeTask`):
 
 - Ticking sends the state wanted, so pressing twice changes nothing the second time; a ticked item
   keeps who ticked it and when (`checked_by`, `checked_at`).
-- Editing sends the text it started from, and is refused when someone changed the item meanwhile
-  (`errors.tasks.checklist.changed`).
+- Editing sends the text its dialog opened with (`keptFields`: the page behind it may refresh after
+  a refusal, and the dialog keeps its text), and is refused when someone changed the item meanwhile
+  (`errors.tasks.checklist.changed`, which says to close the dialog); another Save is refused too
+  until the dialog is closed and opened again.
 - Moving swaps the item's place with its neighbour's, through 0, which no item keeps, so the unique
   place per task always holds; removing deletes the row, after asking.
 
