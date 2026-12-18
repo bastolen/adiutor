@@ -129,7 +129,8 @@ What a limit does beyond refusing, and why:
   way to continue and the jobs' endpoint answers 429 (the right secret still works). A request
   link's sign-ins are capped so a forwarded or leaked link can't pile up devices; past it the link
   goes to the sign-in page (see
-  [Links in emails about requests](authentication.md#links-in-emails-about-requests)).
+  [Links in emails about requests](authentication.md#links-in-emails-about-requests)). A task's
+  link counts the same ([Links in emails about tasks](authentication.md#links-in-emails-about-tasks)).
 - **Work on requests** is far more than anyone does by hand and few enough to stop a flood; work a
   staff member does while signed in as a user counts against the staff member (`actingUserId`).
 - **Recorded errors** past the limit are only logged (see [Recorded errors](#recorded-errors)).
@@ -209,7 +210,10 @@ The link in an email about a request (`/request-link/sign-in`, an endpoint of th
 plugin) takes no return address: it always opens its own request. It signs in straight away only
 on a person's click, and a `POST` never counts as one, so another site's form signs nobody in. How
 it tells a click from anything else, and what it does then, is in
-[Links in emails about requests](authentication.md#links-in-emails-about-requests).
+[Links in emails about requests](authentication.md#links-in-emails-about-requests). The link in an
+email about a task is the same endpoint and page, and signs in only while its person reads the
+task's project now; it tells nothing of a task they can't read
+([Links in emails about tasks](authentication.md#links-in-emails-about-tasks)).
 
 A sign-in email's link (`/magic-link/verify`) signs in only with its confirmation page's Continue,
 a form `POST` taken by the same rule (`isOwnPagePost`), with Better Auth's own handler behind it;
@@ -247,8 +251,9 @@ pages only send relative paths that pass: the redirect targets they read from th
 ## Tokens
 
 Invitation and invite-link tokens, the answer links of an email about a solution, the links in
-emails about requests (`request_sign_in_link`, see
-[Links in emails about requests](authentication.md#links-in-emails-about-requests)), their reply
+emails about requests and tasks (`request_sign_in_link`, see
+[Links in emails about requests](authentication.md#links-in-emails-about-requests) and
+[Links in emails about tasks](authentication.md#links-in-emails-about-tasks)), their reply
 addresses (`request_reply_address`, 128 random bits, kept 30 days after they expire to tell a late
 reply why, see [Email](email.md#incoming-mail)), and Better
 Auth's reset, welcome and magic links and emailed codes, are stored as SHA-256 hashes (sign-in
