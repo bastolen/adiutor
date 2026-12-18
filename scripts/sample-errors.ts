@@ -120,6 +120,12 @@ export function sampleErrors(users: SampleErrorUsers, names: SeedNames): SampleE
         message: 'column "token_hash" does not exist',
         code: '42703',
         query: 'select "id", "email" from "invitation" where "token_hash" = $1',
+        // Where it happened, through the build's source maps (`storedStack`).
+        stack: [
+          'at o.queryWithCache (node_modules/drizzle-orm/pg-core/session.js:41:15)',
+          'at async u (src/server/people/invitations.ts:212:18)',
+          'at async InvitePage (src/app/invite/[token]/page.tsx:37:20)',
+        ].join('\n'),
         userId: null,
         createdAt: hoursAgo(50),
       }),

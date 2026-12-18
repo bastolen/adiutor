@@ -53,6 +53,8 @@ export interface RecordedError {
   code: string | null;
   /** App errors: a failed query's SQL, without its values. */
   query: string | null;
+  /** App errors on the server and in jobs: the frames of the stack, one per line. */
+  stack: string | null;
   /** Sign-in errors: Better Auth's description. */
   description: string | null;
   /** Who was signed in, if anyone (and the account still exists). */
@@ -92,6 +94,7 @@ function bothKinds(db: DatabaseOrTransaction, reference?: string) {
       digest: appError.digest,
       code: appError.code,
       query: appError.query,
+      stack: appError.stack,
       description: empty.as('description'),
       userId: appError.userId,
     })
@@ -112,6 +115,7 @@ function bothKinds(db: DatabaseOrTransaction, reference?: string) {
       digest: empty.as('digest'),
       code: sql<string | null>`${signInError.code}`.as('code'),
       query: empty.as('query'),
+      stack: empty.as('stack'),
       description: signInError.description,
       userId: signInError.userId,
     })
@@ -152,6 +156,7 @@ async function queryErrors(
       digest: errors.digest,
       code: errors.code,
       query: errors.query,
+      stack: errors.stack,
       description: errors.description,
       user: { id: user.id, name: user.name, email: user.email },
     })

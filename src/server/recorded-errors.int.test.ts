@@ -85,6 +85,7 @@ describe('findErrorReference', () => {
       digest: '2828711936',
       code: null,
       query: null,
+      stack: null,
       user: { id: admin.id, email: 'admin@adiutor.test' },
     });
     expect(found.errors[0]?.user).toBeNull();
@@ -117,6 +118,7 @@ describe('findErrorReference', () => {
       message: 'column "parent_id" does not exist',
       code: '42703',
       query: 'select "id", "parent_id" from "task" where "id" = $1',
+      stack: 'at loadTasks (src/server/tasks/list.ts:42:7)',
     });
 
     const found = await findErrorReference(ctx, admin, 'Q2KD-7M9X');
@@ -127,6 +129,7 @@ describe('findErrorReference', () => {
         message: 'column "parent_id" does not exist',
         code: '42703',
         query: 'select "id", "parent_id" from "task" where "id" = $1',
+        stack: 'at loadTasks (src/server/tasks/list.ts:42:7)',
         description: null,
       }),
     ]);

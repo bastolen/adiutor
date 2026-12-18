@@ -1437,6 +1437,8 @@
         "digest": "Digest",
         "code": "Code",
         "query": "Query",
+        "stack": "Stack trace",
+        "showStack": "Show {count, plural, one {# line} other {# lines}}",
         "description": "Description",
         "signedIn": "Signed in",
         "noOne": "No one"
