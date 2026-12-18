@@ -1,7 +1,7 @@
 /**
  * @file A project's tasks (decision 0088). This is the module's public API:
  * the values a task can have, its number, its address and the anchors on its
- * page, and who may do what with it. The code lives in the files next to it, and nothing outside this
+ * page, who may do what with it, and when its due date reminds people. The code lives in the files next to it, and nothing outside this
  * folder imports them directly.
  *
  * Everything here is free of zod and of server code, so the database schema,
@@ -13,6 +13,13 @@ export {
   taskPathAt,
   taskPathWithEarlier,
 } from './anchors';
+export {
+  hourIn,
+  shiftDay,
+  TASK_REMINDER_HOUR,
+  TASK_REMINDER_WINDOW_DAYS,
+  taskReminderFor,
+} from './reminders';
 export {
   CLOSED_TASK_LANE_LIMIT,
   projectBoardPath,

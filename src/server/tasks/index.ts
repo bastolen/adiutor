@@ -7,7 +7,8 @@
  * their checklists, reading one and listing a project's, listing the
  * reader's own across projects (My tasks), taking people off tasks
  * once they lost their place there, reading what an email about a task
- * may tell and where its sign-in link may take its person (decision 0091).
+ * may tell, where its sign-in link may take its person and the reminders of
+ * due dates (decision 0091).
  * The code lives in the files next to
  * it, and nothing outside this folder imports them directly. Tasks reach
  * their project only through the projects module's own API, and have
@@ -70,6 +71,7 @@ export {
   type TaskUpdate,
   type TaskUpdateAnchor,
 } from './read-task-update';
+export { checkTaskReminders, MAX_REMINDED_TASKS } from './reminders';
 export { type TaskSignInTarget, taskSignInTarget } from './sign-in-target';
 export {
   countMyOpenTasks,

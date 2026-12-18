@@ -23,6 +23,7 @@ export const RECURRING_JOB_NAMES = [
   'attachment-previews',
   'missed-deadlines',
   'reserved-hours',
+  'task-reminders',
   'retention',
   'incoming-mail',
 ] as const;

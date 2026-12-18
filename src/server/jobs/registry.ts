@@ -26,6 +26,7 @@ import leftoverProviderTokens from './recurring/leftover-provider-tokens';
 import missedDeadlines from './recurring/missed-deadlines';
 import reservedHours from './recurring/reserved-hours';
 import retention from './recurring/retention';
+import taskReminders from './recurring/task-reminders';
 
 /** The recurring jobs, in the order the tick runs them when several are due. */
 export const RECURRING_JOBS: readonly RecurringJob[] = [
@@ -37,6 +38,7 @@ export const RECURRING_JOBS: readonly RecurringJob[] = [
   attachmentPreviews,
   missedDeadlines,
   reservedHours,
+  taskReminders,
   retention,
   // Last: it's due at every tick, so a mailbox full of mail never takes the other jobs' time.
   incomingMail,

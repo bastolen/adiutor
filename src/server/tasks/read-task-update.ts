@@ -326,14 +326,15 @@ function tellNews(
 /**
  * Whether someone reads a task's project now, by the rules its page uses
  * (`getProjectAccessById`): projects are on, they see the project, and it
- * isn't archived (an archived project's tasks are news for nobody).
+ * isn't archived (an archived project's tasks are news for nobody). The
+ * reminders of due dates ask it too (`./reminders.ts`).
  *
  * @param ctx - Service context.
  * @param userId - The person.
  * @param projectId - The project.
  * @returns The project's key and name, or `null` when they don't read it.
  */
-async function projectReadBy(
+export async function projectReadBy(
   ctx: Pick<ServiceContext, 'db'>,
   userId: string,
   projectId: string,
