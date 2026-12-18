@@ -993,13 +993,13 @@ the project's key and the milestone's ID or the label's key. Turning projects on
   `checklist-controls.tsx`, `checklist-actions.ts`) and its Subtasks (`subtasks-section.tsx`,
   `add-subtask.tsx`, `subtask-actions.ts`) and its Linked tasks (`linked-tasks-section.tsx`), their
   lines' "⋯" menus a `RowMenu` each, its Requests card (`task-requests-card.tsx`), the dialogs that
-  link a task or a request (`link-dialogs.tsx`, `link-actions.ts`), and the line both task lists
-  share (`task-line.tsx`); a request's Tasks card
+  link a task or a request (`link-dialogs.tsx`, `link-actions.ts`); a request's Tasks card
   is `src/app/(app)/requests/[number]/request-tasks.tsx` (`task-controls.tsx`, `task-actions.ts`);
   `src/app/(app)/_tasks/`: what they
   share (the rows of both tables, `task-table.tsx`; the status, priority and due badges, the search
   excerpt, people and texts; the people to mention at "@", `mention-actions.ts`; the filters of the
-  table and the board, `task-filters.tsx`, and the toggle between them, `task-view-toggle.tsx`);
+  table and the board, `task-filters.tsx`, and the toggle between them, `task-view-toggle.tsx`; the
+  line a task's page and the overview share, `task-line.tsx`);
   `src/app/(app)/projects/[key]/board/`: the board's page, with its cards drawn on the server
   (`_tasks/task-board-view.tsx`), the layer over `CardBoard` (`_tasks/task-board.tsx`) and the move
   (`_tasks/board-actions.ts`). The task page
