@@ -1,8 +1,8 @@
 /**
  * @file Tests for the values of tasks: closed statuses, how far subtasks
  * are, the type guards, the kinds of entry that change a value or are about
- * another task, a link as seen from the other task, and the statuses each
- * filter of the Tasks table shows.
+ * another task, a link as seen from the other task, the statuses each
+ * filter of the Tasks table shows, and which estimates a task may have.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -11,16 +11,19 @@ import {
   isTaskChangeKind,
   isTaskDueFilter,
   isTaskEntryKind,
+  isTaskEstimate,
   isTaskLinkKind,
   isTaskPriority,
   isTaskRelationKind,
   isTaskStatus,
   isTaskStatusFilter,
+  isTaskTimeChange,
   OPEN_TASK_STATUSES,
   otherSideOfLink,
   statusesOfTaskFilter,
   subtaskProgress,
   TASK_ENTRY_KINDS,
+  TASK_ESTIMATE_MAX_MINUTES,
   TASK_STATUSES,
 } from './values';
 
@@ -65,21 +68,37 @@ describe('type guards', () => {
     expect(isTaskStatus(undefined)).toBe(false);
     expect(isTaskLinkKind('blocked_by')).toBe(true);
     expect(isTaskLinkKind('duplicates')).toBe(false);
+    expect(isTaskEntryKind('time')).toBe(true);
+    expect(isTaskTimeChange('changed')).toBe(true);
+    expect(isTaskTimeChange('counted')).toBe(false);
   });
 });
 
 describe('entry kinds', () => {
-  it('counts every kind but a comment, an assignment and another task as a change of a value', () => {
+  it('counts every kind but a comment, an assignment, another task and time as a change of a value', () => {
     expect(TASK_ENTRY_KINDS.filter(isTaskChangeKind)).toEqual([
       'status',
       'priority',
       'due',
       'title',
+      'estimate',
     ]);
   });
 
   it('counts subtasks, a parent and links as entries about another task', () => {
     expect(TASK_ENTRY_KINDS.filter(isTaskRelationKind)).toEqual(['subtasks', 'parent', 'link']);
+  });
+});
+
+describe('isTaskEstimate', () => {
+  it('takes whole minutes from one minute to 999 hours', () => {
+    expect(isTaskEstimate(1)).toBe(true);
+    expect(isTaskEstimate(TASK_ESTIMATE_MAX_MINUTES)).toBe(true);
+    expect(TASK_ESTIMATE_MAX_MINUTES).toBe(999 * 60);
+    expect(isTaskEstimate(0)).toBe(false);
+    expect(isTaskEstimate(TASK_ESTIMATE_MAX_MINUTES + 1)).toBe(false);
+    expect(isTaskEstimate(1.5)).toBe(false);
+    expect(isTaskEstimate(Number.NaN)).toBe(false);
   });
 });
 

@@ -15,6 +15,7 @@ import {
   CircleDot,
   CornerLeftUp,
   Flag,
+  Hourglass,
   Link2,
   Link2Off,
   ListMinus,
@@ -64,6 +65,7 @@ const CHANGE_ICONS: Record<TaskChangeKind, LucideIcon> = {
   priority: Flag,
   due: CalendarClock,
   title: Pencil,
+  estimate: Hourglass,
 };
 
 /**

@@ -118,13 +118,33 @@ export function isTaskDueDay(day: string): boolean {
   return day >= TASK_EARLIEST_DUE && day <= TASK_LATEST_DUE;
 }
 
+/** The longest estimate a task may have, in whole hours. */
+export const TASK_ESTIMATE_MAX_HOURS = 999;
+
+/** The longest estimate a task may have, in minutes: {@link TASK_ESTIMATE_MAX_HOURS} hours. */
+export const TASK_ESTIMATE_MAX_MINUTES = TASK_ESTIMATE_MAX_HOURS * 60;
+
+/**
+ * Whether a number of minutes may be a task's estimate: whole minutes, from
+ * one to {@link TASK_ESTIMATE_MAX_MINUTES}.
+ *
+ * @param minutes - The minutes.
+ * @returns Whether they may.
+ */
+export function isTaskEstimate(minutes: number): boolean {
+  return Number.isInteger(minutes) && minutes >= 1 && minutes <= TASK_ESTIMATE_MAX_MINUTES;
+}
+
 /**
  * The kinds of entry in a task's history: a comment, a change of its
  * status, priority, due date or title, someone assigned to it or removed
  * from it (`assignees`, one entry per person), a subtask added to it or
  * removed from it (`subtasks`, on the parent, one entry per subtask), the
  * task put under a parent or taken off one (`parent`, on the subtask), and
- * another task of the project linked to it or unlinked (`link`, on both).
+ * another task of the project linked to it or unlinked (`link`, on both),
+ * time logged on it, corrected or removed (`time`, with the entry as the
+ * change left it in `task_time_version`), and its estimate set, changed or
+ * taken off (`estimate`, in minutes).
  * Linking a request leaves no entry: the link shows only to readers of both.
  * Creating a task leaves no entry (its page says who created it and when,
  * and a new subtask names its parent), and neither does editing a text (the
@@ -142,6 +162,8 @@ export const TASK_ENTRY_KINDS = [
   'subtasks',
   'parent',
   'link',
+  'time',
+  'estimate',
 ] as const;
 
 /** One kind of task entry. */
@@ -149,14 +171,16 @@ export type TaskEntryKind = (typeof TASK_ENTRY_KINDS)[number];
 
 /**
  * The kinds of entry that record a change of one of the task's own values,
- * from one value to another: every kind but a comment, an assignment and a
- * change of subtasks, parent or links.
+ * from one value to another: every kind but a comment, an assignment, a
+ * change of subtasks, parent or links, and logged time. An estimate is
+ * stored in minutes.
  */
 export const TASK_CHANGE_KINDS = [
   'status',
   'priority',
   'due',
   'title',
+  'estimate',
 ] as const satisfies readonly TaskEntryKind[];
 
 /** One kind of change a task's history records. */
@@ -227,6 +251,26 @@ export const TASK_RELATION_CHANGES = ['added', 'removed'] as const;
 
 /** One change a `subtasks`, `parent` or `link` entry records. */
 export type TaskRelationChange = (typeof TASK_RELATION_CHANGES)[number];
+
+/**
+ * What a `time` entry says happened to the time it's about: it was logged,
+ * corrected or removed. The entry's `task_time_version` row holds the time as
+ * the change left it.
+ */
+export const TASK_TIME_CHANGES = ['logged', 'changed', 'removed'] as const;
+
+/** One change a `time` entry records. */
+export type TaskTimeChange = (typeof TASK_TIME_CHANGES)[number];
+
+/**
+ * Whether a value is a change a `time` entry records.
+ *
+ * @param value - The value to check.
+ * @returns Whether it's one of {@link TASK_TIME_CHANGES}.
+ */
+export function isTaskTimeChange(value: unknown): value is TaskTimeChange {
+  return isOneOf(TASK_TIME_CHANGES, value);
+}
 
 /**
  * How a task is linked to another task of its project, as seen from it: the
