@@ -243,6 +243,14 @@ import {
 import { findErrorReference, listRecentErrors } from './recorded-errors';
 import { getRequestsReport } from './reports';
 import {
+  createTaskFromRequest,
+  linkRequestToTask,
+  linkTaskToRequest,
+  requestsOfTask,
+  tasksOfRequestPage,
+  unlinkRequestAndTask,
+} from './request-tasks';
+import {
   addNote,
   addRequestField,
   addRequestType,
@@ -341,6 +349,7 @@ import {
   editTaskComment,
   editTaskDescription,
   getTask,
+  linkTask,
   listAssignable,
   listMyTaskProjects,
   listMyTasks,
@@ -356,6 +365,7 @@ import {
   subscribeToTask,
   taskForNewSubtask,
   tickChecklistItem,
+  unlinkTask,
   unsubscribeFromTask,
   updateTaskDetails,
 } from './tasks';
@@ -2057,6 +2067,66 @@ function listOperations(): Operation[] {
           subtask: `${w.projects[which]}-2`,
         }),
     ]) satisfies [string, (w: World) => Promise<unknown>][]),
+    // Links: task 1 blocks task 2, then the link is removed.
+    ...((['own', 'other'] as const).map((which) => [
+      `link tasks (${which})`,
+      (w: World) =>
+        linkTask(ctx, w.actor, { task: `${w.projects[which]}-1`, other: '2', kind: 'blocks' }),
+    ]) satisfies [string, (w: World) => Promise<unknown>][]),
+    ...((['own', 'other'] as const).map((which) => [
+      `unlink tasks (${which})`,
+      (w: World) =>
+        unlinkTask(ctx, w.actor, {
+          task: `${w.projects[which]}-1`,
+          other: `${w.projects[which]}-2`,
+        }),
+    ]) satisfies [string, (w: World) => Promise<unknown>][]),
+    // Requests and tasks (decision 0090): the company's request and task 1, linked and unlinked
+    // from either page, read from either page, and a new task made from the request.
+    ...((['own', 'other'] as const).flatMap((which) => [
+      [
+        `link a request to a task (${which})`,
+        (w: World) =>
+          linkRequestToTask(ctx, w.actor, {
+            task: `${w.projects[which]}-1`,
+            request: w.requests.own,
+          }),
+      ],
+      [
+        `link a task to a request (${which})`,
+        (w: World) =>
+          linkTaskToRequest(ctx, w.actor, {
+            request: w.requests[which],
+            task: `${w.projects.own}-1`,
+          }),
+      ],
+      [
+        `unlink a request and a task (${which})`,
+        (w: World) =>
+          unlinkRequestAndTask(ctx, w.actor, {
+            task: `${w.projects[which]}-1`,
+            request: w.requests.own,
+          }),
+      ],
+      [
+        `read a task's requests (${which})`,
+        (w: World) => requestsOfTask(ctx, w.actor, `${w.projects[which]}-1`),
+      ],
+      [
+        `read a request's tasks (${which})`,
+        (w: World) => tasksOfRequestPage(ctx, w.actor, w.requests[which]),
+      ],
+      [
+        `create task from request (${which})`,
+        (w: World) =>
+          createTaskFromRequest(
+            ctx,
+            w.actor,
+            { ...NEW_TASK, project: w.projects[which] },
+            w.requests.own,
+          ),
+      ],
+    ]) satisfies [string, (w: World) => Promise<unknown>][]),
     // Checklists: each change to the first task's item, removing it last.
     ...((['own', 'other'] as const).flatMap((which) => [
       [
@@ -2256,6 +2326,10 @@ const READS: ReadonlySet<string> = new Set([
   'count own open tasks',
   'read task (own)',
   'read task (other)',
+  "read a task's requests (own)",
+  "read a task's requests (other)",
+  "read a request's tasks (own)",
+  "read a request's tasks (other)",
   "name a new subtask's parent (own)",
   "name a new subtask's parent (other)",
   'list project choices (own)',
@@ -2863,6 +2937,26 @@ const EXPECTED: Record<string, string> = {
   'create subtask (other)': 'NNNNNFF',
   'remove subtask (own)': 'FAAAFAA',
   'remove subtask (other)': 'NNNNNFF',
+  // And links them to each other.
+  'link tasks (own)': 'FAAAFAA',
+  'link tasks (other)': 'NNNNNFF',
+  'unlink tasks (own)': 'FAAAFAA',
+  'unlink tasks (other)': 'NNNNNFF',
+  // And links its tasks to requests, as the staff who work on both (decision 0090): the task's
+  // side first, from a task's page, and the request's from a request's page.
+  'link a request to a task (own)': 'FFFAFAA',
+  'link a request to a task (other)': 'NNNNNFF',
+  'link a task to a request (own)': 'FFFAFAA',
+  'link a task to a request (other)': 'NNNAFAA',
+  'unlink a request and a task (own)': 'FFFAFAA',
+  'unlink a request and a task (other)': 'NNNNNFF',
+  'create task from request (own)': 'FFFAFAA',
+  'create task from request (other)': 'NNNNNFF',
+  // Each page shows the other side only to its readers, and is read like the page itself.
+  "read a task's requests (own)": 'AAAAAAA',
+  "read a task's requests (other)": 'NNNNNAA',
+  "read a request's tasks (own)": 'AAAAAAA',
+  "read a request's tasks (other)": 'NNNAAAA',
   // And keeps their checklists, which everyone in it reads.
   'add checklist item (own)': 'FAAAFAA',
   'add checklist item (other)': 'NNNNNFF',

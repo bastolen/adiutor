@@ -34,9 +34,7 @@ import {
   type TaskPriority,
   type TaskRelationChange,
   type TaskStatus,
-  taskNumberInSearch,
 } from '@/lib/tasks';
-import { taskReferenceSchema } from '@/lib/validation';
 
 import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
@@ -45,6 +43,7 @@ import { getProjectAccess } from '../projects';
 import { getTaskAccess, type TaskRow } from './access';
 import { assertTaskChangeLimit, changeTask, TASK_CHANGE_MOMENT, taskToChange } from './change';
 import { loadAssigneesOfTasks, type TaskPersonRow } from './participants';
+import { taskIdOf, typedTaskNumber } from './typed-number';
 
 /** A task's parent, as a query joins it. */
 const parentTask = alias(task, 'parent_task');
@@ -180,49 +179,6 @@ export async function recordSubtaskChange(
 }
 
 /**
- * Reads the number someone typed for a task of a project: "12", "#12" or
- * "WEB-12" in any case. A number after another key is refused as such, without
- * looking that key up, so nothing is learnt of other projects.
- *
- * @param typed - What was typed.
- * @param key - The project's key.
- * @returns The task's number in the project.
- * @throws {ServiceError} `invalid` (`errors.tasks.subtasks.otherProject`) after another key,
- *   (`errors.tasks.subtasks.unknown`) when it's no number.
- * @throws {ZodError} When nothing, or too much, was typed.
- */
-function typedNumber(typed: string, key: string): number {
-  const read = taskNumberInSearch(taskReferenceSchema.parse(typed));
-  if (read === null) {
-    throw new ServiceError('invalid', 'errors.tasks.subtasks.unknown');
-  }
-  if (read.key !== null && read.key !== key) {
-    throw new ServiceError('invalid', 'errors.tasks.subtasks.otherProject');
-  }
-  return Number(read.digits);
-}
-
-/**
- * Finds a task of a project by its number, without locking it.
- *
- * @param db - The database.
- * @param projectId - The project.
- * @param number - The task's number there.
- * @returns Its ID, or `null` when the project has no such task.
- */
-async function taskIdOf(
-  db: DatabaseOrTransaction,
-  projectId: string,
-  number: number,
-): Promise<string | null> {
-  const [found] = await db
-    .select({ id: task.id })
-    .from(task)
-    .where(and(eq(task.projectId, projectId), eq(task.number, number)));
-  return found?.id ?? null;
-}
-
-/**
  * Puts a task of the project under another as its subtask, by its number.
  * Refused for the task itself, a task of another project, a parent that's a
  * subtask itself or holds as many as it may, a task with subtasks of its
@@ -248,7 +204,7 @@ export async function addSubtask(
 ): Promise<SubtaskChangeResult> {
   const access = await taskToChange(ctx, actor, input.task, 'project:work');
   const { project } = access;
-  const number = typedNumber(input.subtask, project.key);
+  const number = typedTaskNumber(input.subtask, project.key, 'subtasks');
   const reference = formatTaskNumber(project.key, number);
   await assertTaskChangeLimit(ctx, actor);
   const subtaskId = await taskIdOf(ctx.db, project.id, number);

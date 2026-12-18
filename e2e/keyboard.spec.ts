@@ -47,6 +47,7 @@ import {
   storeSubtask,
   storeTask,
   storeTaskAttachment,
+  storeTaskLink,
 } from './support/db';
 import {
   ACTIVITY_CLIENT,
@@ -2935,6 +2936,80 @@ test.describe('projects', () => {
     });
   });
 
+  test('a task is linked to another with the keyboard alone, and removing a link moves focus to a heading', async ({
+    page,
+    putBack,
+  }) => {
+    const key = await storeProjectToWorkIn(putBack);
+    // The staff Admin works on the project once they're one of its staff members.
+    await storeProjectMember(key, PLATFORM_ADMIN.email);
+    const reference = await storeTask(key, { title: 'Relaunch the website' });
+    const other = await storeTask(key, { title: 'Write the copy' });
+    const stored = await storeTask(key, { title: 'Pick the fonts' });
+    await storeTaskLink(reference, 'related', stored);
+    await page.goto(`/tasks/${reference}`);
+    const links = page.getByRole('group', { name: 'Linked tasks' });
+    const dialog = page.getByRole('dialog', { name: 'Link a task' });
+    const linkTask = links.getByRole('button', { name: 'Link task' });
+    const add = page.getByRole('button', { name: 'Add', exact: true });
+
+    // The Add menu's "Linked task…" opens the dialog, and Escape returns focus to "Add".
+    await add.focus();
+    await page.keyboard.press('Enter');
+    const linkedTask = page.getByRole('menuitem', { name: 'Linked task…' });
+    await pressUntilFocused(page, 'ArrowDown', linkedTask);
+    await page.keyboard.press('Enter');
+    await expect(dialog.locator(':focus')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(add).toBeFocused();
+
+    // The section's "Link task": Enter opens the dialog with focus inside; the arrow keys choose
+    // the kind, and Enter on the number submits.
+    await linkTask.focus();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator(':focus')).toHaveCount(1);
+    const kind = dialog.getByRole('combobox', { name: 'Link', exact: true });
+    await kind.focus();
+    await page.keyboard.press('Enter');
+    const blocks = page.getByRole('option', { name: 'This task blocks it' });
+    await pressUntilFocused(page, 'ArrowDown', blocks);
+    await page.keyboard.press('Enter');
+    await expect(kind).toContainText('This task blocks it');
+    await expect(kind).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(dialog.getByRole('textbox', { name: 'Task number' })).toBeFocused();
+    await page.keyboard.type(other);
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeHidden();
+    await expect(toasts(page)).toContainText(`${other} linked.`);
+    await expect(links.getByRole('list', { name: 'Blocks' })).toContainText('Write the copy');
+    await expect(linkTask).toBeFocused();
+
+    /**
+     * Removes a link with its line's "⋯" menu and Enter.
+     *
+     * @param linked - The linked task's number.
+     */
+    const removeLink = async (linked: string) => {
+      const menu = links.getByRole('button', { name: `Actions for ${linked}` });
+      await menu.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('menuitem', { name: 'Remove link' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(toasts(page)).toContainText(`Link to ${linked} removed.`);
+      await expect(menu).toHaveCount(0);
+    };
+    // The menu went with its line, so focus moves to the section's heading.
+    await removeLink(stored);
+    await expect(links.getByRole('button', { name: /^Linked tasks/ })).toBeFocused();
+    // The last link takes the section with it: focus moves to the Description card's heading.
+    await removeLink(other);
+    await expect(links).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 2, name: 'Description' })).toBeFocused();
+  });
+
   test('a task’s assignees dialog is worked with the keyboard, and returns focus', async ({
     page,
     putBack,
@@ -2973,7 +3048,117 @@ test.describe('projects', () => {
     await expect(details).toContainText(SUPPORT_STAFF.name);
   });
 
-  test('a task’s checklist is worked with the keyboard: editing, ticking and moving keep focus, removing moves it to the heading', async ({
+  test('a task’s Add menu opens the sections’ forms with the keyboard: the field has focus, Cancel gives focus back', async ({
+    page,
+    putBack,
+  }) => {
+    const key = await storeProjectToWorkIn(putBack);
+    await storeProjectMember(key, PLATFORM_ADMIN.email);
+    await page.goto(`/tasks/${await storeTask(key)}`);
+    const checklist = page.getByRole('group', { name: 'Checklist' });
+    const subtasks = page.getByRole('group', { name: 'Subtasks' });
+    const add = page.getByRole('button', { name: 'Add', exact: true });
+
+    // A new task has neither section. Enter on "Add" opens the menu, Enter on "Checklist item"
+    // opens the section with its field in focus; the section is only its name and the form.
+    await expect(checklist).toHaveCount(0);
+    await expect(subtasks).toHaveCount(0);
+    await add.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('menuitem', { name: 'Checklist item' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    const field = checklist.getByRole('textbox', { name: 'New item' });
+    await expect(field).toBeFocused();
+    await expect(checklist.getByRole('button', { name: /^Checklist/ })).toHaveCount(0);
+
+    // Tab goes to Add, then Cancel; Cancel takes the empty section away and focus goes back.
+    await page.keyboard.press('Tab');
+    await expect(checklist.getByRole('button', { name: 'Add' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(checklist.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(checklist).toHaveCount(0);
+    await expect(add).toBeFocused();
+
+    // The same for a subtask, with the menu moved through by arrow keys once it has focus.
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('menuitem', { name: 'Checklist item' })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('menuitem', { name: 'Subtask', exact: true })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(subtasks.getByRole('textbox', { name: 'New subtask' })).toBeFocused();
+    await subtasks.getByRole('button', { name: 'Cancel' }).focus();
+    await page.keyboard.press('Space');
+    await expect(subtasks).toHaveCount(0);
+    await expect(add).toBeFocused();
+
+    // The dialog for an existing task returns focus to "Add" when Escape closes it.
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('menuitem', { name: 'Checklist item' })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('menuitem', { name: 'Subtask', exact: true })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('menuitem', { name: 'Existing task as a subtask…' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Add an existing task' });
+    await expect(dialog.locator(':focus')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(add).toBeFocused();
+  });
+
+  test('a task’s sections fold with the heading, and "Add item" opens and closes the form', async ({
+    page,
+    putBack,
+  }) => {
+    const key = await storeProjectToWorkIn(putBack);
+    await storeProjectMember(key, PLATFORM_ADMIN.email);
+    const reference = await storeTask(key);
+    await storeChecklistItem(reference, 'Check the contrast');
+    await storeChecklistItem(reference, 'Test on phones');
+    await page.goto(`/tasks/${reference}`);
+    const checklist = page.getByRole('group', { name: 'Checklist' });
+    const heading = checklist.getByRole('button', { name: /^Checklist/ });
+    const lines = checklist.getByRole('listitem');
+
+    // Enter and Space fold and unfold; focus stays on the heading, and the lines go while folded.
+    await expect(heading).toHaveAttribute('aria-expanded', 'true');
+    await expect(heading).toContainText('0 of 2 done');
+    await heading.focus();
+    await page.keyboard.press('Enter');
+    await expect(heading).toHaveAttribute('aria-expanded', 'false');
+    await expect(lines).toHaveCount(0);
+    await expect(heading).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(heading).toHaveAttribute('aria-expanded', 'true');
+    await expect(lines).toHaveCount(2);
+    await expect(heading).toBeFocused();
+
+    // "Add item" opens the form with the cursor in its field; Cancel closes it and returns focus
+    // to "Add item"; pressed again it opens it, and pressed once more it closes it.
+    const addItem = checklist.getByRole('button', { name: 'Add item' });
+    const field = checklist.getByRole('textbox', { name: 'New item' });
+    await expect(addItem).toHaveAttribute('aria-expanded', 'false');
+    await addItem.focus();
+    await page.keyboard.press('Enter');
+    await expect(addItem).toHaveAttribute('aria-expanded', 'true');
+    await expect(field).toBeFocused();
+    await checklist.getByRole('button', { name: 'Cancel' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(field).toHaveCount(0);
+    await expect(addItem).toHaveAttribute('aria-expanded', 'false');
+    await expect(addItem).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(addItem).toHaveAttribute('aria-expanded', 'true');
+    await expect(field).toBeFocused();
+    await addItem.focus();
+    await page.keyboard.press('Enter');
+    await expect(addItem).toHaveAttribute('aria-expanded', 'false');
+    await expect(field).toHaveCount(0);
+    await expect(addItem).toBeFocused();
+  });
+
+  test('a task’s checklist is worked with the keyboard: its menus, ticking and moving keep focus, removing moves it to the section’s heading, and the last line to its name', async ({
     page,
     putBack,
   }) => {
@@ -2984,18 +3169,30 @@ test.describe('projects', () => {
     await storeChecklistItem(reference, 'Check the contrast');
     await storeChecklistItem(reference, 'Test on phones');
     await page.goto(`/tasks/${reference}`);
-    const checklist = page.getByRole('region', { name: 'Checklist' });
+    const checklist = page.getByRole('group', { name: 'Checklist' });
+    const heading = checklist.getByRole('button', { name: /^Checklist/ });
+    /**
+     * A line's "⋯" menu button.
+     *
+     * @param text - What the line says.
+     * @returns The button.
+     */
+    const menuOf = (text: string) =>
+      checklist.getByRole('button', { name: `Actions for “${text}”` });
 
-    // Enter opens the Edit dialog with focus inside; Escape closes it and returns focus. First,
-    // while no toast is open: an open toast takes the first Escape.
-    const edit = checklist.getByRole('button', { name: 'Edit “Test on phones”' });
+    // Enter on a line's menu opens it and Enter on Edit opens the dialog with focus inside;
+    // Escape closes it and returns focus to the menu's button. First, while no toast is open: an
+    // open toast takes the first Escape.
+    const phones = menuOf('Test on phones');
     const dialog = page.getByRole('dialog', { name: 'Edit item' });
-    await edit.focus();
+    await phones.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(dialog.locator(':focus')).toHaveCount(1);
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
-    await expect(edit).toBeFocused();
+    await expect(phones).toBeFocused();
 
     // Space ticks the box, which saves at once and keeps focus.
     const contrast = checklist.getByRole('checkbox', { name: 'Check the contrast' });
@@ -3005,18 +3202,29 @@ test.describe('projects', () => {
     await expect(contrast).toBeChecked();
     await expect(contrast).toBeFocused();
 
-    // Down moves the item, and focus stays on its button, which is off at the end of the list.
-    const down = checklist.getByRole('button', { name: 'Move “Check the contrast” down' });
-    await down.focus();
+    // Move down from the first line's menu: the item moves, and focus stays on its menu button.
+    // At the end of the list that entry is off.
+    const contrastMenu = menuOf('Check the contrast');
+    await contrastMenu.focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('menuitem', { name: 'Move down' }).focus();
     await page.keyboard.press('Enter');
     await expect(toasts(page)).toContainText('Item moved.');
     await expect(checklist.getByRole('listitem').last()).toContainText('Check the contrast');
-    await expect(down).toBeFocused();
-    await expect(down).toHaveAttribute('aria-disabled', 'true');
+    await expect(contrastMenu).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('menuitem', { name: 'Move down' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await expect(contrastMenu).toBeFocused();
 
-    // Removing asks first; the item (and its button) go, and focus moves to the card's heading.
-    const remove = checklist.getByRole('button', { name: 'Remove “Test on phones”' });
-    await remove.focus();
+    // Removing asks first; the line and its menu go, and focus moves to the section's heading.
+    await phones.focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('menuitem', { name: 'Remove' }).focus();
     await page.keyboard.press('Enter');
     const question = page.getByRole('alertdialog', { name: 'Remove this item?' });
     await expect(question.getByRole('button', { name: 'Cancel' })).toBeFocused();
@@ -3024,23 +3232,55 @@ test.describe('projects', () => {
     await expect(question.getByRole('button', { name: 'Remove item' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(toasts(page)).toContainText('Item removed.');
-    await expect(remove).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Checklist' })).toBeFocused();
+    await expect(phones).toHaveCount(0);
+    await expect(heading).toBeFocused();
+
+    // Removing the last line leaves the section with its form, and focus on its name.
+    await contrastMenu.focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('menuitem', { name: 'Remove' }).focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Remove item' }).click();
+    await expect(contrastMenu).toHaveCount(0);
+    await expect(checklist.getByRole('textbox', { name: 'New item' })).toBeVisible();
+    await expect(checklist.getByRole('button', { name: /^Checklist/ })).toHaveCount(0);
+    await expect(checklist.locator('[data-card-heading]')).toBeFocused();
   });
 
-  test('removing a subtask moves focus to the Subtasks heading', async ({ page, putBack }) => {
+  test('removing a subtask through its menu moves focus to the Subtasks heading, the last one to its name', async ({
+    page,
+    putBack,
+  }) => {
     const key = await storeProjectToWorkIn(putBack);
     await storeProjectMember(key, PLATFORM_ADMIN.email);
     const parent = await storeTask(key);
-    const subtask = await storeSubtask(key, parent, { title: 'Pick the photos' });
+    const first = await storeSubtask(key, parent, { title: 'Pick the photos' });
+    const second = await storeSubtask(key, parent, { title: 'Choose the fonts' });
     await page.goto(`/tasks/${parent}`);
+    const subtasks = page.getByRole('group', { name: 'Subtasks' });
 
-    const remove = page.getByRole('button', { name: `Remove ${subtask} from the subtasks` });
-    await remove.focus();
-    await page.keyboard.press('Enter');
-    await expect(toasts(page)).toContainText(`${subtask} removed from the subtasks.`);
-    await expect(remove).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Subtasks' })).toBeFocused();
+    /**
+     * Removes a subtask through its line's menu with the keyboard alone.
+     *
+     * @param subtask - Its reference.
+     * @param last - Whether it's the last line, whose removal leaves the section's name focused.
+     */
+    const removeWithKeyboard = async (subtask: string, last: boolean) => {
+      const menu = subtasks.getByRole('button', { name: `Actions for ${subtask}` });
+      await menu.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('menuitem', { name: 'Remove from this task' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(toasts(page)).toContainText(`${subtask} removed from the subtasks.`);
+      await expect(menu).toHaveCount(0);
+      await expect(
+        last
+          ? subtasks.locator('[data-card-heading]')
+          : subtasks.getByRole('button', { name: /^Subtasks/ }),
+      ).toBeFocused();
+    };
+    await removeWithKeyboard(first, false);
+    await removeWithKeyboard(second, true);
   });
 
   test('subscribing to a task keeps focus on the one button, and its subscribers open from their avatars', async ({

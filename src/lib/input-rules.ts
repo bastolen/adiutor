@@ -68,6 +68,15 @@ export const REQUEST_TYPE_NAME_MAX_LENGTH = 40;
 /** The longest name of a tag (`tagNameSchema`, and its field's `maxLength`). */
 export const TAG_NAME_MAX_LENGTH = 40;
 
+/** The most tasks of its project one task is linked to (`taskLinkRefusal`, decision 0088). */
+export const MAX_TASK_LINKS = 20;
+
+/** The most requests one task is linked to (`linkRequestToTask`). */
+export const MAX_REQUESTS_PER_TASK = 20;
+
+/** The most tasks one request is linked to (`linkRequestToTask`). */
+export const MAX_TASKS_PER_REQUEST = 20;
+
 /** The most tags one request holds (`changeRequestTags`, decision 0073). */
 export const MAX_TAGS_PER_REQUEST = 10;
 
@@ -171,6 +180,9 @@ export const ERROR_MESSAGE_MAX_LENGTH = 500;
 
 /** The longest SQL of a failed query that is stored (`recordAppError`); queries run long. */
 export const ERROR_QUERY_MAX_LENGTH = 4000;
+
+/** The longest stack trace of an error that is stored (`recordAppError`), whole frames only. */
+export const ERROR_STACK_MAX_LENGTH = 4000;
 
 /** The longest page path that is reported or stored (`reportErrorAction` and `recordAppError`). */
 export const ERROR_PATH_MAX_LENGTH = 300;

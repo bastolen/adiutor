@@ -29,6 +29,7 @@ import {
   mayEditTaskDescription,
   maySeeTaskVersions,
   type TaskEntryKind,
+  type TaskLinkKind,
   type TaskPriority,
   type TaskStatus,
 } from '@/lib/tasks';
@@ -45,6 +46,7 @@ import {
   type TaskFileView,
 } from './attachments';
 import { loadChecklist } from './checklist';
+import { loadLinkedTasks } from './links';
 import { editableTaskText, loadTaskMentions, type TaskTextMention } from './mentions';
 import { loadAssignees, loadSubscribers } from './participants';
 import personKey from './person-key';
@@ -180,11 +182,17 @@ export interface TaskEntryView {
    */
   personIsAuthor: boolean;
   /**
-   * The other task a `subtasks` entry (the subtask) or a `parent` entry (the
-   * parent) is about, by its number and its title as it is now: a task of the
-   * same project, which every reader reads. `null` for every other kind.
+   * The other task a `subtasks` entry (the subtask), a `parent` entry (the
+   * parent) or a `link` entry (the task linked or unlinked) is about, by its
+   * number and its title as it is now: a task of the same project, which
+   * every reader reads. `null` for every other kind.
    */
   otherTask: RelatedTaskView | null;
+  /**
+   * How a `link` entry's other task was linked, as seen from this task:
+   * related to it, blocking it or blocked by it. `null` for every other kind.
+   */
+  linkKind: TaskLinkKind | null;
 }
 
 /** A subtask, as its parent's page lists it. */
@@ -197,6 +205,12 @@ export interface TaskSubtaskView extends RelatedTaskView {
   dueOn: string | null;
   /** Who it's assigned to, by name: the people who still work on the project. */
   assignees: TaskPerson[];
+}
+
+/** A task linked to the one a page shows, with how, as seen from the shown task. */
+export interface TaskLinkedView extends TaskSubtaskView {
+  /** How it's linked: related to the shown task, blocking it, or blocked by it. */
+  kind: TaskLinkKind;
 }
 
 /** An item of a task's checklist, as its page shows it. */
@@ -240,6 +254,11 @@ export interface TaskView {
   subtasks: TaskSubtaskView[];
   /** Its checklist, in its order: what every reader of the task reads. */
   checklist: TaskChecklistItemView[];
+  /**
+   * The tasks of its project linked to it: those blocking it, those it
+   * blocks, then the related ones, each in the order they were numbered.
+   */
+  links: TaskLinkedView[];
   /** Whether the reader is subscribed to it. */
   subscribed: boolean;
   /** When it was created. */
@@ -343,6 +362,7 @@ export async function getTask(
     parent,
     subtasks,
     checklist,
+    links,
     fileRows,
   ] = await Promise.all([
     found.createdBy === null
@@ -369,6 +389,7 @@ export async function getTask(
         personRole: entryPerson.platformRole,
         otherNumber: entryTask.number,
         otherTitle: entryTask.title,
+        linkKind: taskEntry.linkKind,
         createdAt: taskEntry.createdAt,
         edits: editCount(sql`${taskEntry.id}`),
       })
@@ -397,6 +418,7 @@ export async function getTask(
     loadParent(ctx.db, found, project.key),
     loadSubtasks(ctx.db, found, project.key),
     loadChecklist(ctx.db, found.id),
+    loadLinkedTasks(ctx.db, found, project.key),
     loadTaskFiles(ctx.db, found.id),
   ]);
   const description = firstRow(descriptionRows, 'the task');
@@ -456,6 +478,7 @@ export async function getTask(
     ...assignees.map(({ id }) => id),
     ...subscribers.map(({ id }) => id),
     ...subtasks.flatMap((subtask) => subtask.assignees.map(({ id }) => id)),
+    ...links.flatMap((link) => link.assignees.map(({ id }) => id)),
     ...checklist.map(({ checkedBy }) => checkedBy.id),
   ]);
   /**
@@ -573,6 +596,7 @@ export async function getTask(
     subscribed: subscribers.some(({ id }) => id === actor.id),
     parent,
     subtasks: subtasks.map((subtask) => ({ ...subtask, assignees: subtask.assignees.map(person) })),
+    links: links.map((link) => ({ ...link, assignees: link.assignees.map(person) })),
     checklist: checklist.map(({ checkedBy, ...item }) => ({
       ...item,
       checkedBy: item.checkedAt === null ? null : person(checkedBy),
@@ -618,6 +642,7 @@ export async function getTask(
           row.otherNumber !== null && row.otherTitle !== null
             ? { reference: formatTaskNumber(project.key, row.otherNumber), title: row.otherTitle }
             : null,
+        linkKind: row.kind === 'link' ? row.linkKind : null,
       })),
       total: firstRow(counted, 'the entry count').total,
       earlierChunks: earlier,

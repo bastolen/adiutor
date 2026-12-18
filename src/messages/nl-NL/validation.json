@@ -132,6 +132,7 @@
     },
     "taskStatus": "Kies een status.",
     "taskPriority": "Kies een prioriteit.",
+    "taskLinkKind": "Kies hoe de taken gekoppeld zijn.",
     "taskDue": "Vul een deadline in die bestaat, van 2000 tot en met 2099, of laat het veld leeg.",
     "field": "Kies een veld.",
     "fieldName": {

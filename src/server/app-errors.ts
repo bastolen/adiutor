@@ -13,6 +13,9 @@
  * message (without database values) and who was signed in. A failed query
  * is stored as what failed: the reason Postgres or the driver gave, its code
  * and the query's SQL (`describeFailedQuery`), never the values it was sent.
+ * Errors on the server and in jobs keep where in the code they happened: the
+ * frames of their stack (`storedStack`), each at the place in `src/` it came
+ * from, through the build's source maps, read only for an error that's stored.
  */
 import { type AppErrorRouteType, type AppErrorSource, appError } from '@/db/schema';
 import { withoutControlCharacters } from '@/lib/character-rules';
@@ -25,13 +28,16 @@ import {
   ERROR_NAME_MAX_LENGTH,
   ERROR_PATH_MAX_LENGTH,
   ERROR_QUERY_MAX_LENGTH,
+  ERROR_STACK_MAX_LENGTH,
 } from '@/lib/input-rules';
 import { describeFailedQuery, redactLogValue } from '@/lib/log-redaction';
 import { ANSWER_LINK_PATH } from '@/lib/requests';
+import { formatStackFrames, framePosition, stackFrameLines } from '@/lib/stack-frames';
 
 import type { ServiceContext } from './context';
 import { createReference } from './error-reference';
 import { hitRateLimit, ipRateLimitKey, RATE_LIMITS } from './rate-limit';
+import { loadBuildSourceMaps } from './source-positions';
 
 /** How many days stored errors are kept (the `retention` job deletes older ones). */
 export const APP_ERROR_RETENTION_DAYS = 7;
@@ -175,6 +181,31 @@ function describeError(error: unknown): DescribedError {
 }
 
 /**
+ * Where in the code an error happened, as the error log stores it: the
+ * frames of its stack without its message (`stackFrameLines`), each at the
+ * place in `src/` it came from through the build's source maps
+ * (`loadBuildSourceMaps`), cut to whole frames (`formatStackFrames`).
+ *
+ * @param error - The error on the server or in a job.
+ * @returns The frames, or `null` when there are none or the stack can't be read.
+ */
+async function storedStack(error: Error): Promise<string | null> {
+  try {
+    const lines = stackFrameLines(error.stack, error.message);
+    if (!lines) {
+      return null;
+    }
+    const root = process.cwd();
+    const positions = lines.flatMap((line) => framePosition(line) ?? []);
+    const mapPosition = await loadBuildSourceMaps(positions, root);
+    return formatStackFrames(lines, { root, length: ERROR_STACK_MAX_LENGTH, mapPosition });
+  } catch {
+    // A stack that can't be read (a getter that throws, say) never costs the error its row.
+    return null;
+  }
+}
+
+/**
  * Records an unexpected error: one line in the server log with the
  * reference, where it happened and the digest (nothing personal, and never a
  * line break, whatever the request sent), written first, so it's there even
@@ -214,6 +245,11 @@ export async function recordAppError(
   }
 
   const { name, message, code, query } = describeError(report.error);
+  // Browser errors send no stack: their frames would name minified chunks, and anyone can send one.
+  const stack =
+    report.source !== 'browser' && report.error instanceof Error
+      ? await storedStack(report.error)
+      : null;
   const stored = firstRow(
     await ctx.db
       .insert(appError)
@@ -228,6 +264,7 @@ export async function recordAppError(
         message: shorten(message, ERROR_MESSAGE_MAX_LENGTH),
         code: shorten(code, ERROR_NAME_MAX_LENGTH),
         query: shorten(query, ERROR_QUERY_MAX_LENGTH),
+        stack,
         userId: report.userId ?? null,
       })
       .returning({ at: appError.createdAt }),

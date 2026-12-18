@@ -403,6 +403,7 @@ const FOLDER_MODULES = [
   'server/projects',
   'server/queue',
   'server/reports',
+  'server/request-tasks',
   'server/requests',
   'server/settings',
   'server/slas',

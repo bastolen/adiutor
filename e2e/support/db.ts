@@ -218,16 +218,19 @@ function referenceHalf(): string {
  * @param error.message - Why it failed.
  * @param error.code - The SQL state, if any.
  * @param error.query - The SQL, if any.
+ * @param error.stack - The stack's frames, if any.
  * @returns The reference, e.g. `7KQ2-M9XD`.
  */
 export async function storeAppError({
   message,
   code = null,
   query = null,
+  stack = null,
 }: {
   message: string;
   code?: string | null;
   query?: string | null;
+  stack?: string | null;
 }): Promise<string> {
   const reference = `${referenceHalf()}-${referenceHalf()}`;
   await withTestDatabase(async (db) => {
@@ -241,6 +244,7 @@ export async function storeAppError({
       message,
       code,
       query,
+      stack,
     });
   });
   return reference;
@@ -2344,6 +2348,52 @@ export async function storeSubtask(
 ): Promise<string> {
   const parentId = await withTestDatabase((db) => taskIdOf(db, parent));
   return storeTask(key, { ...values, parentId });
+}
+
+/**
+ * Links two tasks of a project directly, for a test about what's shown of
+ * links rather than about linking: no history. The pair is stored the way the
+ * app stores it, the task with the lower ID first and the kind as seen from it.
+ *
+ * @param reference - The first task's number with its key, e.g. `KEY-1`.
+ * @param kind - How it's linked to the other task, as seen from the first.
+ * @param other - The other task's number with its key, e.g. `KEY-2`.
+ */
+export async function storeTaskLink(
+  reference: string,
+  kind: 'related' | 'blocks' | 'blocked_by',
+  other: string,
+): Promise<void> {
+  await withTestDatabase(async (db) => {
+    const first = await taskIdOf(db, reference);
+    const second = await taskIdOf(db, other);
+    const swapped = first > second;
+    const flipped = { related: 'related', blocks: 'blocked_by', blocked_by: 'blocks' } as const;
+    await db.insert(schema.taskLink).values({
+      taskId: swapped ? second : first,
+      otherTaskId: swapped ? first : second,
+      kind: swapped ? flipped[kind] : kind,
+    });
+  });
+}
+
+/**
+ * Links a request to a task directly, for a test about what's shown of the
+ * link rather than about linking: no history, and nobody made it.
+ *
+ * @param reference - The task's number with its key, e.g. `KEY-1`.
+ * @param requestNumber - The request's number.
+ */
+export async function storeTaskRequestLink(
+  reference: string,
+  requestNumber: number,
+): Promise<void> {
+  await withTestDatabase(async (db) => {
+    await db.insert(schema.taskRequestLink).values({
+      taskId: await taskIdOf(db, reference),
+      requestId: await requestIdOf(db, requestNumber),
+    });
+  });
 }
 
 /**

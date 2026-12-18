@@ -1437,6 +1437,8 @@
         "digest": "Digest",
         "code": "Código",
         "query": "Consulta",
+        "stack": "Traza de la pila",
+        "showStack": "Mostrar {count, plural, one {# línea} other {# líneas}}",
         "description": "Descripción",
         "signedIn": "Sesión iniciada",
         "noOne": "Nadie"

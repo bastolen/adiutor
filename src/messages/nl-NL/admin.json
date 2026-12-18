@@ -1437,6 +1437,8 @@
         "digest": "Digest",
         "code": "Code",
         "query": "Query",
+        "stack": "Stacktrace",
+        "showStack": "{count, plural, one {# regel} other {# regels}} tonen",
         "description": "Beschrijving",
         "signedIn": "Ingelogd",
         "noOne": "Niemand"

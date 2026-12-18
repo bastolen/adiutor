@@ -1,0 +1,1 @@
+ALTER TABLE "app_error" ADD COLUMN "stack" text;

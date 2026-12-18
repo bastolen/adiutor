@@ -1,9 +1,11 @@
 /**
  * @file The form that creates a task in a project (decision 0088): its
- * title, what it's about with its files, its priority and its due date, and
- * for a subtask the task it goes under. Its text comes from `tasks.new.form`,
- * the priorities' from `tasks.priority` and the picker's from `attachments`,
- * which the page passes through `ClientMessages`.
+ * title, what it's about with its files, its priority and its due date, for a
+ * subtask the task it goes under, and for a task made from a request
+ * (decision 0090) the request, whose title and description it starts with.
+ * Its text comes from `tasks.new.form`, the priorities' from `tasks.priority`
+ * and the picker's from `attachments`, which the page passes through
+ * `ClientMessages`.
  */
 'use client';
 
@@ -19,6 +21,7 @@ import { ChangesFieldset, useSignedInAs } from '@/components/ui/signed-in-as';
 import TextField from '@/components/ui/text-field';
 import { useTransientActionState } from '@/components/ui/use-transient-state';
 import { REQUEST_TEXT_MAX_LENGTH, TASK_TITLE_MAX_LENGTH } from '@/lib/input-rules';
+import { requestPath } from '@/lib/requests';
 import {
   DEFAULT_TASK_PRIORITY,
   TASK_EARLIEST_DUE,
@@ -31,6 +34,16 @@ import {
 import AttachmentPicker, { type Attaching } from '../../../../_attachments/attachment-picker';
 import { taskMentionChoicesAction } from '../../../../_tasks/mention-actions';
 import createTaskAction from './actions';
+
+/** A request the new task is made from, as the form starts with it. */
+export interface NewTaskRequest {
+  /** Its number with the prefix, which the form sends and Cancel goes back to. */
+  reference: string;
+  /** Its title, the task's to start with. */
+  title: string;
+  /** Its description as literal Markdown with names for mentions, the task's to start with. */
+  description: string;
+}
 
 /**
  * Title, description, priority (Normal unless another is chosen) and due
@@ -48,15 +61,19 @@ import createTaskAction from './actions';
  *   the parent, for a subtask).
  * @param props.parent - The task the new one is a subtask of, by its number with its key; left
  *   out for a task of its own.
+ * @param props.request - The request the new task is made from and linked to (Cancel goes back
+ *   to it when there's no parent); left out for a task of its own.
  * @param props.attaching - What attaching needs, while people can attach files.
  */
 export default function NewTaskForm({
   projectKey,
   parent = null,
+  request = null,
   attaching = null,
 }: {
   projectKey: string;
   parent?: string | null;
+  request?: NewTaskRequest | null;
   attaching?: Attaching | null;
 }) {
   const t = useTranslations('tasks.new.form');
@@ -72,6 +89,12 @@ export default function NewTaskForm({
     () => taskMentionChoicesAction({ project: projectKey }),
     [projectKey],
   );
+  let cancel = projectTasksPath(projectKey);
+  if (parent) {
+    cancel = taskPath(parent);
+  } else if (request) {
+    cancel = requestPath(request.reference);
+  }
 
   return (
     <form action={formAction} onSubmit={onSubmit} className="flex flex-col gap-5">
@@ -79,6 +102,7 @@ export default function NewTaskForm({
         <ResultAlert result={result} errorsOnly />
         <input type="hidden" name="project" value={projectKey} />
         {parent && <input type="hidden" name="parent" value={parent} />}
+        {request && <input type="hidden" name="request" value={request.reference} />}
         <TextField
           label={t('titleLabel')}
           name="title"
@@ -86,6 +110,7 @@ export default function NewTaskForm({
           autoComplete="off"
           required
           disabled={changesOff}
+          defaultValue={request?.title}
         />
         <MarkdownField
           label={t('descriptionLabel')}
@@ -95,6 +120,7 @@ export default function NewTaskForm({
           description={t('descriptionHint')}
           disabled={changesOff}
           mentions={loadMentions}
+          defaultValue={request?.description}
         />
         {attaching && !changesOff && (
           <AttachmentPicker maxFileMb={attaching.maxFileMb} onUploadingChange={setUploading} />
@@ -127,9 +153,7 @@ export default function NewTaskForm({
             {t('submit')}
           </Button>
           <Button asChild variant="secondary">
-            <Link href={parent ? taskPath(parent) : projectTasksPath(projectKey)}>
-              {tCommon('cancel')}
-            </Link>
+            <Link href={cancel}>{tCommon('cancel')}</Link>
           </Button>
         </div>
       </ChangesFieldset>

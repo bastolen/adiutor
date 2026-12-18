@@ -1,6 +1,7 @@
 /**
  * @file A line that opens to show more, for what explains a page but isn't
- * needed every time, such as how a report counts. It's a native `<details>`,
+ * needed every time, such as how a report counts, or a long record few
+ * readers need, such as an error's stack trace on Logs › Errors. It's a native `<details>`,
  * so it works with the keyboard and before JavaScript loads, find in page can
  * open it, and the browser keeps it as the reader left it while the page is
  * there. Never put anything in it that the reader needs to understand what

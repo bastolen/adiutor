@@ -3,16 +3,17 @@
  * creating tasks, changing their status and details, commenting on them
  * and editing their texts (with the people they mention and their files),
  * who may upload a file for one, read it and remove it, assigning them
- * and subscribing to them, breaking them down into subtasks and keeping
- * their checklists, reading one and listing a project's, listing the
+ * and subscribing to them, breaking them down into subtasks, keeping
+ * their checklists and linking them to each other and to requests (whose
+ * side the module that links them checks), reading one and listing a project's, listing the
  * reader's own across projects (My tasks), taking people off tasks
  * once they lost their place there, reading what an email about a task
  * may tell, where its sign-in link may take its person and the reminders of
- * due dates (decision 0091).
- * The code lives in the files next to
+ * due dates (decision 0091). The code lives in the files next to
  * it, and nothing outside this folder imports them directly. Tasks reach
- * their project only through the projects module's own API, and have
- * nothing to do with requests.
+ * their project only through the projects module's own API, and never
+ * import the requests module: a request is only an ID here, linked by
+ * `src/server/request-tasks/`.
  */
 export {
   listTaskAssigneeChoices,
@@ -55,6 +56,7 @@ export {
   TASK_HISTORY_CHUNK,
   type TaskChecklistItemView,
   type TaskEntryView,
+  type TaskLinkedView,
   type TaskMentionedPerson,
   type TaskPerson,
   type TaskSubtaskView,
@@ -63,6 +65,7 @@ export {
   type TaskView,
 } from './detail';
 export { editTaskComment, editTaskDescription, type TaskEditResult } from './edits';
+export { linkTask, type TaskLinkChangeResult, unlinkTask } from './links';
 export { listTasks, type ListTasksOptions, type TaskListItem, type TaskSearchFound } from './list';
 export { listTaskMentionable, type MentionableTaskPerson } from './mentions';
 export {
@@ -73,6 +76,19 @@ export {
 } from './read-task-update';
 export { checkTaskReminders, MAX_REMINDED_TASKS } from './reminders';
 export { type TaskSignInTarget, taskSignInTarget } from './sign-in-target';
+export {
+  linkTaskWithRequest,
+  listProjectsForNewTask,
+  type ProjectForNewTask,
+  projectForNewTask,
+  requestHasAllTasks,
+  requestIdsOfTask,
+  type RequestTaskView,
+  type RequestToLink,
+  tasksOfRequest,
+  taskToLinkRequest,
+  unlinkTaskFromRequest,
+} from './request-links';
 export {
   countMyOpenTasks,
   listMyTaskProjects,

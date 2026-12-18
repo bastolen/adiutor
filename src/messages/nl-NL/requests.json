@@ -351,7 +351,9 @@
       "fields": "{changed, plural, =0 {Er is niets gewijzigd.} other {Velden opgeslagen.}}",
       "link": "{change, select, unlinked {{changed, select, no {Deze verzoeken waren niet gekoppeld.} other {Koppeling verwijderd.}}} other {{changed, select, no {Deze verzoeken waren al gekoppeld.} other {Verzoek gekoppeld.}}}}",
       "merged": "Verzoek samengevoegd.",
-      "rating": "{changed, select, no {Er is niets gewijzigd.} other {Bedankt voor je beoordeling.}}"
+      "rating": "{changed, select, no {Er is niets gewijzigd.} other {Bedankt voor je beoordeling.}}",
+      "taskLinked": "{changed, select, no {{reference} is al aan dit verzoek gekoppeld.} other {{reference} gekoppeld.}}",
+      "taskUnlinked": "{changed, select, no {Er is niets gewijzigd.} other {Koppeling met {reference} verwijderd.}}"
     },
     "edit": {
       "editDescription": "Beschrijving bewerken",
@@ -485,6 +487,22 @@
       "addConfirm": "Verzoek koppelen",
       "numberLabel": "Verzoeknummer",
       "numberHint": "Bijvoorbeeld {example}."
+    },
+    "tasks": {
+      "title": "Taken",
+      "none": "Nog geen gekoppelde taken.",
+      "listLabel": "Gekoppelde taken",
+      "add": "Taak koppelen",
+      "addTitle": "Taak koppelen",
+      "addDescription": "Koppel een taak van een project waaraan je werkt aan dit verzoek. Beide tonen de koppeling, maar alleen aan wie ze allebei kan lezen. Geen van beide krijgt er een regel in de activiteit voor, en niemand krijgt een bericht.",
+      "numberLabel": "Taaknummer",
+      "numberHint": "Bijvoorbeeld {example}.",
+      "addConfirm": "Taak koppelen",
+      "remove": "Verwijderen",
+      "removeLabel": "Koppeling met {reference} verwijderen",
+      "turn": "Omzetten in een taak",
+      "turnProject": "Kies een project",
+      "full": "Er kunnen geen taken meer aan dit verzoek worden gekoppeld: het heeft er zoveel als een verzoek mag hebben."
     },
     "savedReplies": {
       "cardTitle": "{kind, select, shared {Gedeelde reacties} other {Opgeslagen reacties}}",

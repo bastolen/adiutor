@@ -2,11 +2,14 @@
  * @file Drizzle schema for a project's tasks (decision 0088): the tasks,
  * numbered per project from 1 ("ABC-12"), each a subtask of another or not,
  * their history (comments, the changes of status, priority, due date and
- * title, the people assigned and removed, and the subtasks and parent added
- * and removed), the earlier versions of their edited texts, the people on
- * them (assigned or subscribed), the people their texts mention, and their
- * checklists. Tasks are their own model, apart from requests, so no request
- * list, report, hours sum, webhook or API answer ever holds one.
+ * title, the people assigned and removed, the subtasks and parent added and
+ * removed, and the tasks linked and unlinked), the earlier versions of their
+ * edited texts, the people on them (assigned or subscribed), the people their
+ * texts mention, their checklists, and the links between tasks of a project.
+ * The requests linked to tasks are in `request-tasks.ts`. Tasks are their own
+ * model, apart from requests, so no request list, report, hours sum, webhook
+ * or API answer ever holds one; a request linked to a task shows only to
+ * readers of both.
  * Who reads a task is who reads its project (`src/lib/authz/projects.ts`),
  * worked out whenever it's read. The values of the columns live in
  * `src/lib/tasks`.
@@ -32,6 +35,7 @@ import { REQUEST_TEXT_FORMATS, WRITTEN_TEXT_FORMAT } from '../../lib/requests';
 import {
   TASK_ASSIGNMENT_CHANGES,
   TASK_ENTRY_KINDS,
+  TASK_LINK_KINDS,
   TASK_PARTICIPANT_ROLES,
   TASK_PRIORITIES,
   TASK_RELATION_CHANGES,
@@ -133,14 +137,14 @@ const ASSIGNMENT_CHANGE_LITERALS = literals(TASK_ASSIGNMENT_CHANGES);
 /** The kinds of entry about another task, as SQL literals for their check. */
 const RELATION_KIND_LITERALS = literals(TASK_RELATION_KINDS);
 
-/** The changes a `subtasks` or `parent` entry records, as SQL literals for its check. */
+/** The changes a `subtasks`, `parent` or `link` entry records, as SQL literals for its check. */
 const RELATION_CHANGE_LITERALS = literals(TASK_RELATION_CHANGES);
 
 /**
  * One entry in a task's history: a comment, a change of its status,
  * priority, due date or title, someone assigned to it or removed from it, a
- * subtask added or removed, or a parent added or removed
- * (`TASK_ENTRY_KINDS`). A task's entries in ID order are its history: IDs are
+ * subtask added or removed, a parent added or removed, or another task
+ * linked or unlinked (`TASK_ENTRY_KINDS`). A task's entries in ID order are its history: IDs are
  * time-ordered. Every reader of the task reads every entry; nothing in a task
  * is only the staff's.
  */
@@ -168,15 +172,16 @@ export const taskEntry = pgTable(
     editedAt: timestampTz('edited_at'),
     /**
      * What a change replaced: a status, a priority, a due day or the earlier
-     * title; `null` for none, and for an `assignees`, `subtasks` or `parent`
-     * entry.
+     * title; `null` for none, and for an `assignees`, `subtasks`, `parent`
+     * or `link` entry.
      */
     fromValue: text('from_value'),
     /**
      * What a change set; `null` for a comment, and for a due date taken off.
      * For an `assignees` entry, whether its person was assigned or removed
-     * (`TASK_ASSIGNMENT_CHANGES`); for a `subtasks` or `parent` entry,
-     * whether the other task was added or removed (`TASK_RELATION_CHANGES`).
+     * (`TASK_ASSIGNMENT_CHANGES`); for a `subtasks`, `parent` or `link`
+     * entry, whether the other task was added or removed
+     * (`TASK_RELATION_CHANGES`).
      */
     toValue: text('to_value'),
     /**
@@ -187,11 +192,18 @@ export const taskEntry = pgTable(
      */
     personId: uuid('person_id').references(() => user.id, { onDelete: 'set null' }),
     /**
-     * The other task a `subtasks` entry (the subtask) or a `parent` entry
-     * (the parent) is about, always in the same project. `null` for every
-     * other kind. Its number and title are read when the entry is shown.
+     * The other task a `subtasks` entry (the subtask), a `parent` entry
+     * (the parent) or a `link` entry (the task linked or unlinked) is about,
+     * always in the same project. `null` for every other kind. Its number
+     * and title are read when the entry is shown.
      */
     otherTaskId: uuid('other_task_id').references(() => task.id, { onDelete: 'set null' }),
+    /**
+     * How a `link` entry's other task was linked, as seen from this task
+     * (`TASK_LINK_KINDS`): related to it, blocking it or blocked by it.
+     * `null` for every other kind.
+     */
+    linkKind: text('link_kind', { enum: TASK_LINK_KINDS }),
     /**
      * When it was written. The services set the moment of the change (the
      * clock once the task is locked), not this default, which is when the
@@ -236,7 +248,13 @@ export const taskEntry = pgTable(
       'task_entry_relation_fits_values',
       sql`case when ${table.kind} in (${sql.raw(RELATION_KIND_LITERALS)}) then ${table.toValue} in (${sql.raw(RELATION_CHANGE_LITERALS)}) and ${table.fromValue} is null else ${table.otherTaskId} is null end`,
     ),
+    /** A `link` entry says how the tasks were linked; no other kind does. */
+    check(
+      'task_entry_link_kind_fits',
+      sql`(${table.kind} = 'link') = (${table.linkKind} is not null)`,
+    ),
     oneOf('task_entry_kind_valid', table.kind, TASK_ENTRY_KINDS),
+    oneOf('task_entry_link_kind_valid', table.linkKind, TASK_LINK_KINDS),
     oneOf('task_entry_body_format_valid', table.bodyFormat, REQUEST_TEXT_FORMATS),
   ],
 );
@@ -420,5 +438,43 @@ export const taskReminder = pgTable(
     uniqueIndex('task_reminder_once_idx').on(table.taskId, table.userId, table.kind, table.dueOn),
     index('task_reminder_user_idx').on(table.userId),
     oneOf('task_reminder_kind_valid', table.kind, TASK_REMINDER_KINDS),
+  ],
+);
+
+/**
+ * Two tasks of one project linked to each other: they belong together
+ * (`related`), or one holds the other up (`blocks`). A pair is linked once,
+ * stored with the lower ID first and the kind as seen from that task, so it
+ * has one row whichever way it was linked (`otherSideOfLink` gives the other
+ * side). Both tasks are in one project, which the services check while both
+ * are locked (`taskLinkRefusal`), and every read of a link also requires it.
+ * Each link made or removed is a `link` entry in both tasks' history, which
+ * says who did it; the row goes with either task.
+ */
+export const taskLink = pgTable(
+  'task_link',
+  {
+    id: id(),
+    /** The task of the pair with the lower ID. */
+    taskId: uuid('task_id')
+      .notNull()
+      .references(() => task.id, { onDelete: 'cascade' }),
+    /** The task of the pair with the higher ID. */
+    otherTaskId: uuid('other_task_id')
+      .notNull()
+      .references(() => task.id, { onDelete: 'cascade' }),
+    /** How they're linked, as seen from `task_id` (`TASK_LINK_KINDS`). */
+    kind: text('kind', { enum: TASK_LINK_KINDS }).notNull(),
+    /** When they were linked. */
+    createdAt: createdAt(),
+  },
+  (table) => [
+    /** A pair is linked once; also serves the first task's foreign key. */
+    uniqueIndex('task_link_pair_idx').on(table.taskId, table.otherTaskId),
+    /** The links of the task with the higher ID; also serves its foreign key. */
+    index('task_link_other_idx').on(table.otherTaskId, table.taskId),
+    /** A pair is stored lower ID first, so it has one row whichever way it was linked. */
+    check('task_link_in_order', sql`${table.taskId} < ${table.otherTaskId}`),
+    oneOf('task_link_kind_valid', table.kind, TASK_LINK_KINDS),
   ],
 );

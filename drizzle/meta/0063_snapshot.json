@@ -1,5 +1,5 @@
 {
-  "id": "889f2494-3ee9-4c48-9df0-95f89b1b8c15",
+  "id": "c6101188-1a29-4174-a3b6-2830ec0de975",
   "prevId": "2277afdf-3d30-491c-9499-785dec4f85b1",
   "version": "7",
   "dialect": "postgresql",
@@ -1053,13 +1053,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "task_emails": {
-          "name": "task_emails",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
         },
         "activity_order": {
           "name": "activity_order",
@@ -9021,13 +9014,7 @@
           "name": "request_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": false
-        },
-        "task_id": {
-          "name": "task_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "token_hash": {
           "name": "token_hash",
@@ -9101,21 +9088,6 @@
           "method": "btree",
           "with": {}
         },
-        "request_sign_in_link_task_idx": {
-          "name": "request_sign_in_link_task_idx",
-          "columns": [
-            {
-              "expression": "task_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "request_sign_in_link_expires_at_idx": {
           "name": "request_sign_in_link_expires_at_idx",
           "columns": [
@@ -9158,30 +9130,12 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
-        },
-        "request_sign_in_link_task_id_task_id_fk": {
-          "name": "request_sign_in_link_task_id_task_id_fk",
-          "tableFrom": "request_sign_in_link",
-          "tableTo": "task",
-          "columnsFrom": [
-            "task_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "request_sign_in_link_one_target": {
-          "name": "request_sign_in_link_one_target",
-          "value": "(\"request_sign_in_link\".\"request_id\" is null) <> (\"request_sign_in_link\".\"task_id\" is null)"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.company_sla": {
@@ -10339,6 +10293,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "link_kind": {
+          "name": "link_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -10499,15 +10459,147 @@
         },
         "task_entry_relation_fits_values": {
           "name": "task_entry_relation_fits_values",
-          "value": "case when \"task_entry\".\"kind\" in ('subtasks', 'parent') then \"task_entry\".\"to_value\" in ('added', 'removed') and \"task_entry\".\"from_value\" is null else \"task_entry\".\"other_task_id\" is null end"
+          "value": "case when \"task_entry\".\"kind\" in ('subtasks', 'parent', 'link') then \"task_entry\".\"to_value\" in ('added', 'removed') and \"task_entry\".\"from_value\" is null else \"task_entry\".\"other_task_id\" is null end"
+        },
+        "task_entry_link_kind_fits": {
+          "name": "task_entry_link_kind_fits",
+          "value": "(\"task_entry\".\"kind\" = 'link') = (\"task_entry\".\"link_kind\" is not null)"
         },
         "task_entry_kind_valid": {
           "name": "task_entry_kind_valid",
-          "value": "\"task_entry\".\"kind\" in ('comment', 'status', 'priority', 'due', 'title', 'assignees', 'subtasks', 'parent')"
+          "value": "\"task_entry\".\"kind\" in ('comment', 'status', 'priority', 'due', 'title', 'assignees', 'subtasks', 'parent', 'link')"
+        },
+        "task_entry_link_kind_valid": {
+          "name": "task_entry_link_kind_valid",
+          "value": "\"task_entry\".\"link_kind\" in ('related', 'blocks', 'blocked_by')"
         },
         "task_entry_body_format_valid": {
           "name": "task_entry_body_format_valid",
           "value": "\"task_entry\".\"body_format\" in ('plain', 'markdown')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.task_link": {
+      "name": "task_link",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "task_id": {
+          "name": "task_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "other_task_id": {
+          "name": "other_task_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "task_link_pair_idx": {
+          "name": "task_link_pair_idx",
+          "columns": [
+            {
+              "expression": "task_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "other_task_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "task_link_other_idx": {
+          "name": "task_link_other_idx",
+          "columns": [
+            {
+              "expression": "other_task_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "task_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "task_link_task_id_task_id_fk": {
+          "name": "task_link_task_id_task_id_fk",
+          "tableFrom": "task_link",
+          "tableTo": "task",
+          "columnsFrom": [
+            "task_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "task_link_other_task_id_task_id_fk": {
+          "name": "task_link_other_task_id_task_id_fk",
+          "tableFrom": "task_link",
+          "tableTo": "task",
+          "columnsFrom": [
+            "other_task_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "task_link_in_order": {
+          "name": "task_link_in_order",
+          "value": "\"task_link\".\"task_id\" < \"task_link\".\"other_task_id\""
+        },
+        "task_link_kind_valid": {
+          "name": "task_link_kind_valid",
+          "value": "\"task_link\".\"kind\" in ('related', 'blocks', 'blocked_by')"
         }
       },
       "isRLSEnabled": false
@@ -10775,8 +10867,8 @@
       },
       "isRLSEnabled": false
     },
-    "public.task_reminder": {
-      "name": "task_reminder",
+    "public.task_request_link": {
+      "name": "task_request_link",
       "schema": "",
       "columns": {
         "id": {
@@ -10792,23 +10884,17 @@
           "primaryKey": false,
           "notNull": true
         },
-        "user_id": {
-          "name": "user_id",
+        "request_id": {
+          "name": "request_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
-        "kind": {
-          "name": "kind",
-          "type": "text",
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
           "primaryKey": false,
-          "notNull": true
-        },
-        "due_on": {
-          "name": "due_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -10819,8 +10905,8 @@
         }
       },
       "indexes": {
-        "task_reminder_once_idx": {
-          "name": "task_reminder_once_idx",
+        "task_request_link_pair_idx": {
+          "name": "task_request_link_pair_idx",
           "columns": [
             {
               "expression": "task_id",
@@ -10829,19 +10915,7 @@
               "nulls": "last"
             },
             {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "kind",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "due_on",
+              "expression": "request_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -10852,11 +10926,32 @@
           "method": "btree",
           "with": {}
         },
-        "task_reminder_user_idx": {
-          "name": "task_reminder_user_idx",
+        "task_request_link_request_idx": {
+          "name": "task_request_link_request_idx",
           "columns": [
             {
-              "expression": "user_id",
+              "expression": "request_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "task_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "task_request_link_created_by_idx": {
+          "name": "task_request_link_created_by_idx",
+          "columns": [
+            {
+              "expression": "created_by",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -10869,9 +10964,9 @@
         }
       },
       "foreignKeys": {
-        "task_reminder_task_id_task_id_fk": {
-          "name": "task_reminder_task_id_task_id_fk",
-          "tableFrom": "task_reminder",
+        "task_request_link_task_id_task_id_fk": {
+          "name": "task_request_link_task_id_task_id_fk",
+          "tableFrom": "task_request_link",
           "tableTo": "task",
           "columnsFrom": [
             "task_id"
@@ -10882,29 +10977,37 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "task_reminder_user_id_user_id_fk": {
-          "name": "task_reminder_user_id_user_id_fk",
-          "tableFrom": "task_reminder",
-          "tableTo": "user",
+        "task_request_link_request_id_request_id_fk": {
+          "name": "task_request_link_request_id_request_id_fk",
+          "tableFrom": "task_request_link",
+          "tableTo": "request",
           "columnsFrom": [
-            "user_id"
+            "request_id"
           ],
           "columnsTo": [
             "id"
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "task_request_link_created_by_user_id_fk": {
+          "name": "task_request_link_created_by_user_id_fk",
+          "tableFrom": "task_request_link",
+          "tableTo": "user",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "task_reminder_kind_valid": {
-          "name": "task_reminder_kind_valid",
-          "value": "\"task_reminder\".\"kind\" in ('due_soon', 'overdue')"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.task_text_version": {
