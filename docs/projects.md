@@ -9,11 +9,13 @@ series of changes: this page covers projects, who's in them, their [tasks](#task
 [people on tasks](#people-on-a-task), [files on a task](#files-on-a-task), [My tasks](#my-tasks),
 [subtasks](#subtasks), [checklists](#checklists), [links between tasks](#links-between-tasks),
 [requests and tasks](#requests-and-tasks), [the board](#the-board),
-[emails about tasks](#emails-about-tasks) with their reminders and
-[milestones and labels](#milestones-and-labels), and grows a section with each part that follows.
-Why projects and tasks sit beside requests instead of inside them is in
-[decision 0088](decisions/0088-projects-and-tasks-beside-requests.md), and why milestones and labels
-are a project's own content in [decision 0092](decisions/0092-milestones-and-labels.md).
+[emails about tasks](#emails-about-tasks) with their reminders,
+[milestones and labels](#milestones-and-labels) and [the overview](#the-overview), and grows a
+section with each part that follows. Why projects and tasks sit beside requests instead of inside
+them is in [decision 0088](decisions/0088-projects-and-tasks-beside-requests.md), why milestones and
+labels are a project's own content in [decision 0092](decisions/0092-milestones-and-labels.md), and
+why the overview is worked out when it's read in
+[decision 0094](decisions/0094-a-projects-overview-worked-out-when-its-read.md).
 
 ## Words
 
@@ -779,7 +781,7 @@ hours report, balance, webhook, API or email ever holds it. It doesn't depend on
   description card with the total against the estimate and, for each entry, a menu with Change…
   and Remove…; the Estimate in Edit details; a Time row in the details card; and lines in the
   activity. My tasks, the Tasks table and the board show none, and a task's time doesn't add up its
-  subtasks'. The project overview will add time up later.
+  subtasks'. The project overview doesn't add time up either ([The overview](#the-overview)).
 
 ### Requests and tasks
 
@@ -816,6 +818,50 @@ both public APIs, checks each side through its own module, and is what the pages
 - **No history:** linking leaves no entry on either side. A request's entry would reach its
   webhooks and emails, and a task's entry naming a request would have to be hidden per reader; the
   row keeps who linked them and when.
+
+## The overview
+
+A project's **Overview** tab (`/projects/<key>`) opens with its numbers
+([decision 0094](decisions/0094-a-projects-overview-worked-out-when-its-read.md)): where its tasks
+stand, what is overdue, how far its milestones are and who has the open work. They're read through
+`readProjectOverview` (`src/server/tasks/overview.ts`), which works them out each time the page is
+read from one access check and a handful of grouped queries on the pool, all by the project's ID.
+Nothing is stored, so there is nothing to keep in step.
+
+- **Who sees it:** everyone who reads the project (`project:view`) sees the same overview, a
+  company's Watcher too, since nothing on a task is the staff's alone. People show by name with
+  their key in the project (`personKey`), never an ID or an address. An archived project shows the
+  same, read-only. A project the reader can't see, or any while projects are off, is "not found".
+- **Counting:** a subtask counts as a task of its own everywhere on the overview. Estimates and
+  logged time are left out (the task's own pages have them), and so are a trend graph and progress
+  in the list of projects.
+- **Links:** the counts per status, the overdue ones and the workload's link to the Tasks list
+  ([The Tasks table](#the-tasks-table)) filtered to exactly what they count, and follow that filter's
+  own rule, so each matches the list it opens. A 0 isn't linked, and neither is someone without a
+  name to show, whom the Assignee filter can't name. A milestone's name opens its tasks in every
+  status, the cancelled ones too.
+- **Layout:** the numbers come first. The left column holds Tasks, Milestones, Workload and About,
+  the right one Overdue, People and Companies. Below 1280px they stack, the left column first.
+- **Tasks:** how many tasks are in each of the five statuses, each above 0 a link to the Tasks list
+  at that status. A project without tasks says "No tasks yet." and offers **New task** to whoever
+  may create one.
+- **Overdue**, once the project has an open task: the five open tasks overdue longest (the
+  earliest due date first, then by number, `OVERDUE_SHOWN`), **See all N overdue tasks** when there
+  are more, and "Nothing is overdue." when none is. "Today" is the reader's, in their time zone, by
+  the Tasks table's own rule (`dueCondition`), so the number is the one the list shows.
+- **Milestones:** each open milestone with its due date (**Past due** once the date has passed
+  while it's open), a progress bar and "6 of 10 done", counted as a task counts its subtasks: done,
+  of all but the cancelled ones; one whose tasks are all cancelled says so.
+  Closed milestones are folded away: the ten closed most recently (`CLOSED_MILESTONES_SHOWN`), then
+  "and N more". A project without milestones points whoever may edit it to Settings and shows
+  everyone else no card. The milestones come through the projects module's `milestonesForOverview`.
+- **Workload**, once the project has an open task: each person's open tasks by status and how many
+  are overdue, sorted by Open tasks (the default), Overdue or Name and paged
+  (`PROJECT_WORKLOAD_TABLE`), with a graph of lying stacked bars above the table
+  ([Reports and graphs](reports.md#the-graphs)) and a **Not assigned** row under it. A task with
+  several people counts for each of them. Only people an open task is assigned to who still work on
+  the project are listed, as the Assignee filter has them, so it names nobody the tasks don't show
+  already; a task whose only assignees have left counts as not assigned.
 
 ## Archiving
 
@@ -855,12 +901,13 @@ the project's key and the milestone's ID or the label's key. Turning projects on
   projects. While projects are off, it's the 404 page, like every project page.
 - `/projects/new`: the name, the key (suggested from the name) and the description, for the staff
   who manage projects.
-- `/projects/<key>`: the project's header and tabs, then its **Overview**: its description beside
-  its lead, staff members and companies with their levels, people linked to their page only for
-  the staff. Whoever may edit the description (`project:edit`, while the project isn't archived)
-  gets a pencil beside it, named "Edit description", which swaps it for the Markdown editor in
-  place, with Save description and Cancel; it saves as the Description row on Settings does
-  (`describeProject`), and focus goes back to the pencil.
+- `/projects/<key>`: the project's header and tabs, then its **Overview**: its numbers first
+  ([The overview](#the-overview)), its description (About) under them, and beside them the overdue
+  tasks, then its lead, staff members and companies with their levels (People and Companies), people
+  linked to their page only for the staff. Whoever may edit the description (`project:edit`,
+  while the project isn't archived) gets a pencil beside it, named "Edit description", which swaps
+  it for the Markdown editor in place, with Save description and Cancel; it saves as the
+  Description row on Settings does (`describeProject`), and focus goes back to the pencil.
 - `/projects/<key>/tasks`: its **Tasks** tab, for everyone who reads the project: a **List | Board**
   toggle, then the table of its tasks ("The Tasks table" above) with **New task** for whoever may
   create one, and an empty state that offers it.
@@ -971,10 +1018,10 @@ the project's key and the milestone's ID or the label's key. Turning projects on
   `src/server/person-keys.ts`), mentions (`mentions.ts`), taking people off tasks once they lost
   their place (`tidy-people.ts`), My tasks (`my-tasks.ts`), subtasks (`subtasks.ts`), checklists
   (`checklist.ts`), a task's milestone (`milestone.ts`) and labels (`labels.ts`), with their filters
-  of the Tasks table and the board, a task's files (`attachments.ts`: who may upload and read one,
-  removing one, and the files `getTask` gives), links between tasks (`links.ts`) and its side of
-  requests linked to tasks (`request-links.ts`, which takes a request already checked by the
-  requests module). Storing, claiming and serving files is `src/server/attachments/`'s, and
+  of the Tasks table and the board, the overview's numbers (`overview.ts`), a task's files
+  (`attachments.ts`: who may upload and read one, removing one, and the files `getTask` gives),
+  links between tasks (`links.ts`) and its side of requests linked to tasks (`request-links.ts`,
+  which takes a request already checked by the requests module). Storing, claiming and serving files is `src/server/attachments/`'s, and
   `src/server/attachment-access.ts` asks the tasks who reads a task's file. It reaches projects only
   through `src/server/projects/`, and never imports requests. Nothing else writes
   `task_participant`, `task_mention`, `task_link`, `task_label`, `task.milestone_id` or
@@ -999,7 +1046,10 @@ the project's key and the milestone's ID or the label's key. Turning projects on
   share (the rows of both tables, `task-table.tsx`; the status, priority and due badges, the search
   excerpt, people and texts; the people to mention at "@", `mention-actions.ts`; the filters of the
   table and the board, `task-filters.tsx`, and the toggle between them, `task-view-toggle.tsx`; the
-  line a task's page and the overview share, `task-line.tsx`);
+  line a task's page and the overview share, `task-line.tsx`); the overview's cards are in
+  `src/app/(app)/projects/[key]/` (`overview-tasks-card.tsx`, `overdue-card.tsx`,
+  `milestones-card.tsx`, `workload-card.tsx`), on `ProgressBar` and `StatLinks`
+  (`src/components/ui/`);
   `src/app/(app)/projects/[key]/board/`: the board's page, with its cards drawn on the server
   (`_tasks/task-board-view.tsx`), the layer over `CardBoard` (`_tasks/task-board.tsx`) and the move
   (`_tasks/board-actions.ts`). The task page
@@ -1009,7 +1059,7 @@ the project's key and the milestone's ID or the label's key. Turning projects on
 - `src/lib/validation.ts`: `projectNameSchema`, `projectKeySchema`, `projectDescriptionSchema`,
   `projectLevelSchema`, `milestoneNameSchema`, `milestoneDescriptionSchema`, `labelNameSchema`,
   `labelToneSchema` and the `task…Schema`s; `src/lib/tables/tables.ts`: `PROJECTS_TABLE`,
-  `PROJECT_TASKS_TABLE` and `MY_TASKS_TABLE`.
+  `PROJECT_TASKS_TABLE`, `PROJECT_WORKLOAD_TABLE` and `MY_TASKS_TABLE`.
 - `src/server/people/staff.ts`: the prefix refusing a project's key (`setRequestPrefix`), and taking
   someone off the staff ending their memberships (`setStaffRole`). It, `members.ts`,
   `companies.ts` and `user-admin/admin-actions.ts` take people off tasks once they lost their place

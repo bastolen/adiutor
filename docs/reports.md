@@ -94,19 +94,21 @@ development seed adds a year of closed requests to count (`scripts/sample-histor
 Each card that counts per month or per company draws its numbers above its table, and the table
 stays: it holds the exact numbers, the links and the way a screen reader reads the report.
 
-| Card                                      | Graph                                                                                                                                                                         |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| SLA report (Reports, a company's SLA tab) | Per month, the deadlines met (`success`) and missed (`danger`) stacked, response and resolution side by side on one scale                                                     |
-| Hours, **By month**                       | Per month, the hours reserved (`chart-1`) beside the time logged, counted (`chart-2`) and not counted (`chart-3`) stacked                                                     |
-| Hours, **Reserved hours left**            | A bar lying along each company on the page whose bundles have started: what it has left (`chart-1`), or what's over (`danger`), left of zero                                  |
-| A company's Hours tab, **By month**       | Per month, the hours reserved (`chart-1`) beside the time counted (`chart-2`) and, for the staff only, not counted (`chart-3`) stacked                                        |
-| Requests, **By month**                    | Per month, the requests raised (`chart-1`) beside those closed (`chart-2`, solved and cancelled together), and beside it a line of those open at each month's end (`chart-3`) |
-| Requests, **Response and solution times** | Per month, the median first response (`chart-1`) and solution (`chart-2`) as lines in hours, with a gap for a month without one                                               |
-| Requests, **Ratings**                     | Per month, the average rating (`chart-1`) as a line on a scale of 0 to 5 stars, with a gap for a month without one                                                            |
+| Card                                      | Graph                                                                                                                                                                           |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SLA report (Reports, a company's SLA tab) | Per month, the deadlines met (`success`) and missed (`danger`) stacked, response and resolution side by side on one scale                                                       |
+| Hours, **By month**                       | Per month, the hours reserved (`chart-1`) beside the time logged, counted (`chart-2`) and not counted (`chart-3`) stacked                                                       |
+| Hours, **Reserved hours left**            | A bar lying along each company on the page whose bundles have started: what it has left (`chart-1`), or what's over (`danger`), left of zero                                    |
+| A company's Hours tab, **By month**       | Per month, the hours reserved (`chart-1`) beside the time counted (`chart-2`) and, for the staff only, not counted (`chart-3`) stacked                                          |
+| Requests, **By month**                    | Per month, the requests raised (`chart-1`) beside those closed (`chart-2`, solved and cancelled together), and beside it a line of those open at each month's end (`chart-3`)   |
+| Requests, **Response and solution times** | Per month, the median first response (`chart-1`) and solution (`chart-2`) as lines in hours, with a gap for a month without one                                                 |
+| Requests, **Ratings**                     | Per month, the average rating (`chart-1`) as a line on a scale of 0 to 5 stars, with a gap for a month without one                                                              |
+| A project's Overview, **Workload**        | A bar lying along each person on the page, their open tasks to do (`chart-1`), in progress (`chart-2`) and in review (`chart-3`) stacked ([Projects](projects.md#the-overview)) |
 
 A card draws no graph when there's nothing to draw: no deadline met or missed in the 12 months, no
 hours reserved or logged, no company whose bundle has started, no request raised, closed, reopened
-or open, no reply or request done to time, or no rating.
+or open, no reply or request done to time, no rating, or no open task assigned to anyone who works
+on the project.
 
 ## How a graph is drawn
 
