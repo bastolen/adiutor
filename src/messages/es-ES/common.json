@@ -176,6 +176,10 @@
       "followDefaultDescription": "Sigue el idioma predeterminado, ahora {language}."
     },
     "timeZoneRegion": "{region, select, Africa {África} America {América} Antarctica {Antártida} Arctic {Ártico} Asia {Asia} Atlantic {Océano Atlántico} Australia {Australia} Europe {Europa} Indian {Océano Índico} Pacific {Océano Pacífico} other {Otras zonas}}",
+    "timeField": {
+      "hint": "Por ejemplo, {example}.",
+      "invalid": "Escribe una hora, como {example}."
+    },
     "preferences": {
       "button": "Tema e idioma: {theme, select, light {Claro} dark {Oscuro} other {Sistema}}, {language}",
       "themeOnly": "Tema: {theme, select, light {Claro} dark {Oscuro} other {Sistema}}",

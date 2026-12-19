@@ -112,6 +112,48 @@ export function minutesOfClockTime(text: string): number | null {
   return Number(match[1]) * 60 + Number(match[2]);
 }
 
+/** The longest text read as a typed time: more than any way of writing one needs. */
+const MAX_TYPED_TIME = 20;
+
+/**
+ * The ways people type a time, without its spaces: the hour, its minutes
+ * after a separator (`9:30`, `9.30`, `9u30`, `9h30`) or right behind it
+ * (`930`), and the half of the day (`am`, `a.m.`). Its groups: the hour, the
+ * minutes either way, and `a` or `p`.
+ */
+const TYPED_TIME = /^(\d{1,2})(?:[:.uh](\d{2})|(\d{2}))?(?:uur|u|h)?(?:([ap])\.?m\.?)?$/;
+
+/**
+ * Reads a time as someone typed it, on a 12- or 24-hour clock whichever they
+ * chose: `9`, `930`, `9.30`, `9u30`, `21:30`, `9:30 PM` or `9:30 p. m.`.
+ *
+ * @param text - What was typed.
+ * @returns Its minutes after midnight, or `null` when it isn't a time.
+ */
+export function minutesOfTypedTime(text: string): number | null {
+  if (text.length > MAX_TYPED_TIME) {
+    return null;
+  }
+  const match = TYPED_TIME.exec(text.toLowerCase().replace(/\s/g, ''));
+  if (!match) {
+    return null;
+  }
+  const hour = Number(match[1]);
+  const minutes = Number(match[2] ?? match[3] ?? 0);
+  const half = match[4];
+  if (minutes > 59) {
+    return null;
+  }
+  if (!half) {
+    return hour > 23 ? null : hour * 60 + minutes;
+  }
+  // On a 12-hour clock the half starts at 12: 12 AM is midnight, 12 PM noon.
+  if (hour < 1 || hour > 12) {
+    return null;
+  }
+  return ((hour % 12) + (half === 'p' ? 12 : 0)) * 60 + minutes;
+}
+
 /**
  * Writes minutes after midnight as a clock time, for a time field.
  *

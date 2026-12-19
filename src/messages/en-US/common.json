@@ -176,6 +176,10 @@
       "followDefaultDescription": "Follows the default language, now {language}."
     },
     "timeZoneRegion": "{region, select, Africa {Africa} America {Americas} Antarctica {Antarctica} Arctic {Arctic} Asia {Asia} Atlantic {Atlantic Ocean} Australia {Australia} Europe {Europe} Indian {Indian Ocean} Pacific {Pacific Ocean} other {Other zones}}",
+    "timeField": {
+      "hint": "For example, {example}.",
+      "invalid": "Enter a time, like {example}."
+    },
     "preferences": {
       "button": "Theme and language: {theme, select, light {Light} dark {Dark} other {System}}, {language}",
       "themeOnly": "Theme: {theme, select, light {Light} dark {Dark} other {System}}",

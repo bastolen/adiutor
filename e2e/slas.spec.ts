@@ -139,7 +139,14 @@ test('a staff Admin sets the business hours and adds and removes a closed day', 
   // Shown with or without SLAs; the a11y spec opens its dialogs before any SLA exists.
   await expect(page.getByRole('region', { name: 'Working time' })).toBeVisible();
   const hours = await openSetting(page, 'Business hours');
-  await hours.getByLabel('Opens at').fill('08:30');
+  const opensAt = hours.getByLabel('Opens at');
+  // Typed as people write it: what isn't a time is refused, and a time is tidied on leaving.
+  await opensAt.fill('25:00');
+  await opensAt.press('Tab');
+  await expect(hours.getByRole('alert')).toHaveText('Enter a time, like 09:30.');
+  await opensAt.fill('830');
+  await opensAt.press('Tab');
+  await expect(opensAt).toHaveValue('08:30');
   await hours.getByRole('checkbox', { name: 'Friday' }).uncheck();
   await hours.getByRole('button', { name: 'Save business hours' }).click();
   await expect(toasts(page)).toContainText('Business hours saved.');
@@ -148,7 +155,7 @@ test('a staff Admin sets the business hours and adds and removes a closed day', 
   await page.reload();
   await expect(row).toContainText('Thursday, 08:30 to');
   await openSetting(page, 'Business hours');
-  await expect(hours.getByLabel('Opens at')).toHaveValue('08:30');
+  await expect(opensAt).toHaveValue('08:30');
   await expect(hours.getByRole('checkbox', { name: 'Friday' })).not.toBeChecked();
   await page.keyboard.press('Escape');
 

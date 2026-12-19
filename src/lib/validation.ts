@@ -1205,7 +1205,7 @@ export const businessHoursSchema = z
   });
 
 /**
- * A clock time as a time field sends it (`09:30`), read as minutes after
+ * A clock time as a `TimeField` sends it (`09:30`), read as minutes after
  * midnight.
  *
  * @param message - What to say when it isn't a time.
