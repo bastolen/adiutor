@@ -1,7 +1,8 @@
 /**
  * @file next-intl's configuration for each request (loaded through the
- * plugin in `next.config.ts`): the request's language, its messages and
- * the time zone dates are shown in (`requestTimeZone`).
+ * plugin in `next.config.ts`): the request's language, its messages, the
+ * time zone dates are shown in (`requestTimeZone`) and how times are written
+ * (`timeFormats`).
  *
  * Reading the language reads the request's cookies. That costs nothing
  * extra: every page already renders per request for the Content Security
@@ -13,6 +14,7 @@
  */
 import { getRequestConfig } from 'next-intl/server';
 
+import { timeFormats } from '../format';
 import { isLocale } from './locales';
 import { onMessageError } from './message-errors';
 import { messagesFor } from './messages';
@@ -29,6 +31,7 @@ export default getRequestConfig(async ({ locale: asked }) => {
     locale,
     messages: messagesFor(locale),
     timeZone,
+    formats: { dateTime: timeFormats() },
     onError: onMessageError,
   };
 });

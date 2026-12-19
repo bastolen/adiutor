@@ -4,15 +4,18 @@
  * (US) without a request or a provider:
  *
  * - `next-intl/server` (`getTranslations`, `getLocale`, `getMessages`,
- *   `getTimeZone`) reads {@link testLocale} and {@link testTimeZone}, as if
- *   the request were in that language and zone.
- * - `useTranslations`, `useLocale` and `useTimeZone` use the nearest provider
- *   when there is one (`renderInLocale` in `tests/i18n/render.tsx`), and
- *   English (US) and {@link testTimeZone} otherwise.
+ *   `getTimeZone`, `getFormatter`) reads {@link testLocale} and
+ *   {@link testTimeZone}, as if the request were in that language and zone.
+ * - `useTranslations`, `useLocale`, `useTimeZone` and `useFormatter` use the
+ *   nearest provider when there is one (`renderInLocale` in
+ *   `tests/i18n/render.tsx`), and English (US) and {@link testTimeZone}
+ *   otherwise.
  * - `requestLocale()` returns {@link testLocale}.
  */
 import type * as NextIntl from 'next-intl';
+import { createFormatter } from 'use-intl/core';
 
+import { timeFormats } from '@/lib/format';
 import { DEFAULT_LOCALE, type Locale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
 import { DEFAULT_TIME_ZONE } from '@/lib/i18n/time-zones';
@@ -23,6 +26,20 @@ export const testLocale: { current: Locale } = { current: DEFAULT_LOCALE };
 
 /** The request's time zone in the next test; reset after each test. UTC unless a test sets one. */
 export const testTimeZone: { current: string } = { current: DEFAULT_TIME_ZONE };
+
+/**
+ * next-intl's formatter for a request in a language, in {@link testTimeZone}.
+ *
+ * @param locale - The language.
+ * @returns The formatter.
+ */
+function testFormatter(locale: Locale) {
+  return createFormatter({
+    locale,
+    timeZone: testTimeZone.current,
+    formats: { dateTime: timeFormats() },
+  });
+}
 
 /**
  * `next-intl/server` for tests: the request is in {@link testLocale}.
@@ -60,6 +77,12 @@ export function nextIntlServerMock() {
      * @returns The zone in {@link testTimeZone}.
      */
     getTimeZone: async () => testTimeZone.current,
+    /**
+     * The request's formatter.
+     *
+     * @returns A formatter in {@link testLocale} and {@link testTimeZone}.
+     */
+    getFormatter: async () => testFormatter(testLocale.current),
   };
 }
 
@@ -109,6 +132,18 @@ export function nextIntlMock(actual: typeof NextIntl) {
         return actual.useTimeZone() ?? testTimeZone.current;
       } catch {
         return testTimeZone.current;
+      }
+    },
+    /**
+     * The provider's formatter, or one in English (US) and {@link testTimeZone}.
+     *
+     * @returns The formatter.
+     */
+    useFormatter: () => {
+      try {
+        return actual.useFormatter();
+      } catch {
+        return testFormatter(DEFAULT_LOCALE);
       }
     },
   };

@@ -7,14 +7,14 @@
  * (`users:view`); each page checks again, and ends on the 404 page for a tab
  * the viewer doesn't get.
  */
-import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
 import { type ReactNode, Suspense } from 'react';
 
 import { securityLink } from '@/components/auth/security-links';
 import Alert from '@/components/ui/alert';
 import { PageHeaderSkeleton } from '@/components/ui/skeleton';
 import TextLink from '@/components/ui/text-link';
-import { formatDateTime } from '@/lib/format';
+import getReaderTimes from '@/lib/i18n/request-times';
 import { getGlobalPermissions, requireGlobalPermission } from '@/server/authz';
 import { globalPermissionMetadata } from '@/server/page-metadata';
 
@@ -46,10 +46,9 @@ function staffLink(chunks: ReactNode) {
  */
 async function UserHeaderLoader({ params }: { params: Promise<{ userId: string }> }) {
   const actor = await requireGlobalPermission('users:view');
-  const [{ userId }, locale, timeZone, t] = await Promise.all([
+  const [{ userId }, times, t] = await Promise.all([
     params,
-    getLocale(),
-    getTimeZone(),
+    getReaderTimes(),
     getTranslations('admin.user'),
   ]);
   const { detail, isSelf, access } = await loadUser(actor, userId);
@@ -58,7 +57,7 @@ async function UserHeaderLoader({ params }: { params: Promise<{ userId: string }
       <UserHeader user={detail} tabs={access.tabs} />
       {detail.deactivatedAt && (
         <Alert tone="error">
-          {t('deactivatedNotice', { date: formatDateTime(detail.deactivatedAt, locale, timeZone) })}
+          {t('deactivatedNotice', { date: times.dateTime(detail.deactivatedAt) })}
         </Alert>
       )}
       {isSelf && (

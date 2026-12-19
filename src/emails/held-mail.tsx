@@ -67,7 +67,7 @@ export default function HeldMailEmail({
   const t = translator(locale, 'emails.heldMail');
   const colours = emailColours(brand);
   const staff = emailName(brand);
-  const when = formatDateTime(receivedAt, locale, timeZone, { zoneName: true });
+  const when = formatDateTime(receivedAt, locale, timeZone);
   return (
     <EmailLayout
       preview={reference === null ? t('subject') : t('subjectReply', { reference })}

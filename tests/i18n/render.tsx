@@ -7,6 +7,7 @@ import { render } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import type { ReactElement } from 'react';
 
+import { timeFormats } from '@/lib/format';
 import type { Locale } from '@/lib/i18n/locales';
 import { messagesFor } from '@/lib/i18n/messages';
 import { DEFAULT_TIME_ZONE } from '@/lib/i18n/time-zones';
@@ -26,7 +27,12 @@ export default function renderInLocale(
   timeZone: string = DEFAULT_TIME_ZONE,
 ) {
   return render(
-    <NextIntlClientProvider locale={locale} messages={messagesFor(locale)} timeZone={timeZone}>
+    <NextIntlClientProvider
+      locale={locale}
+      messages={messagesFor(locale)}
+      timeZone={timeZone}
+      formats={{ dateTime: timeFormats() }}
+    >
       {ui}
     </NextIntlClientProvider>,
   );

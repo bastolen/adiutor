@@ -2501,9 +2501,7 @@ describe('every template in every language', () => {
 
     expect(email.html).toContain(`lang="${locale}"`);
     expect(email.subject).not.toMatch(/[{}]/);
-    expect(email.text).toContain(
-      formatDateTime(props.when, locale, props.timeZone, { zoneName: true }),
-    );
+    expect(email.text).toContain(formatDateTime(props.when, locale, props.timeZone));
     if (locale !== 'en-US') {
       expect(email.subject).not.toBe(inEnglish.subject);
     }

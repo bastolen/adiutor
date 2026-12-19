@@ -5,10 +5,9 @@
  * the zone, since it's read elsewhere). The sign-in error page and the app's
  * error pages use it, so references look the same everywhere.
  */
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 
-import { formatDateTime } from '@/lib/format';
-import useReaderTimeZone from '@/lib/i18n/use-reader-time-zone';
+import useReaderTimes from '@/lib/i18n/reader-times';
 
 import CopyButton from './copy-button';
 
@@ -29,10 +28,9 @@ interface ErrorReferenceProps {
  */
 export default function ErrorReference({ reference, at }: ErrorReferenceProps) {
   const t = useTranslations('common.errorReference');
-  const locale = useLocale();
-  const timeZone = useReaderTimeZone();
-  const shown = formatDateTime(at, locale, timeZone);
-  const when = formatDateTime(at, locale, timeZone, { zoneName: true });
+  const times = useReaderTimes();
+  const shown = times.dateTime(at);
+  const when = times.dateTime(at, { zoneName: true });
   return (
     <div className="flex w-full max-w-sm flex-col items-center gap-3 rounded-xl border border-border bg-muted p-4 text-center">
       <p className="text-sm text-muted-foreground">{t('intro')}</p>

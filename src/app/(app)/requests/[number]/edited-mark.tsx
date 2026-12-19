@@ -8,12 +8,11 @@
  */
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import VersionsMark from '@/components/ui/versions-mark';
-import { formatDateTime } from '@/lib/format';
-import useReaderTimeZone from '@/lib/i18n/use-reader-time-zone';
+import useReaderTimes from '@/lib/i18n/reader-times';
 
 /**
  * "Edited", with when on hover. With `versions` (the staff's), it's a button
@@ -39,9 +38,8 @@ export default function EditedMark({
 }) {
   const tEdit = useTranslations('requests.edit');
   const tTime = useTranslations('requests.time');
-  const locale = useLocale();
-  const timeZone = useReaderTimeZone();
-  const time = formatDateTime(editedAt, locale, timeZone);
+  const times = useReaderTimes();
+  const time = times.dateTime(editedAt);
   const words =
     of === 'time'
       ? {

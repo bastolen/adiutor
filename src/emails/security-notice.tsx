@@ -172,7 +172,7 @@ export default function SecurityNoticeEmail({
       <EmailHeading colours={colours}>{t(`${kind}.heading`, values)}</EmailHeading>
       <EmailParagraph colours={colours}>{t(`${kind}.body`, values)}</EmailParagraph>
       <EmailNote colours={colours}>
-        {t('when', { when: formatDateTime(when, locale, timeZone, { zoneName: true }) })}
+        {t('when', { when: formatDateTime(when, locale, timeZone) })}
         {from && (
           <>
             <br />

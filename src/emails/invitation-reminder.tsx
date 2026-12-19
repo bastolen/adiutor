@@ -76,7 +76,7 @@ export default function InvitationReminderEmail({
     target,
     staff: emailName(brand),
     role: translator(locale, 'roles')(`${role}.label`),
-    expires: formatDateTime(expiresAt, locale, timeZone, { zoneName: true }),
+    expires: formatDateTime(expiresAt, locale, timeZone),
   };
   return (
     <EmailLayout

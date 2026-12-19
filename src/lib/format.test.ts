@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 
 import formatDate, {
   formatCalendarDay,
-  formatClockTime,
   formatDateTime,
   formatDuration,
   formatFieldNumber,
@@ -14,7 +13,6 @@ import formatDate, {
   formatMonth,
   formatRelative,
   formatShortMonth,
-  formatTime,
   formatWeekday,
   isSameDay,
 } from './format';
@@ -50,30 +48,17 @@ describe('formatDate', () => {
 
 describe('formatDateTime', () => {
   it.each([
-    ['en-US', 'Oct 23, 2026, 2:05 PM'],
-    ['nl-NL', '23 okt 2026, 14:05'],
-    ['es-ES', '23 oct 2026, 14:05'],
-  ] as const)('includes the time without the zone in %s', (locale, expected) => {
-    expect(formatDateTime(new Date('2026-10-23T14:05:00Z'), locale, 'UTC')).toBe(expected);
-  });
-
-  it.each([
-    ['Europe/Amsterdam', 'Oct 23, 2026, 4:05 PM'],
-    ['America/New_York', 'Oct 23, 2026, 10:05 AM'],
-    // Half an hour off the hour.
-    ['Asia/Kolkata', 'Oct 23, 2026, 7:35 PM'],
-  ])('gives the time in %s', (timeZone, expected) => {
-    expect(formatDateTime(new Date('2026-10-23T14:05:00Z'), 'en-US', timeZone)).toBe(expected);
-  });
-
-  it.each([
     ['en-US', 'Oct 23, 2026, 2:05 PM UTC'],
     ['nl-NL', '23 okt 2026, 14:05 UTC'],
     ['es-ES', '23 oct 2026, 14:05 UTC'],
-  ] as const)('names the zone when asked in %s', (locale, expected) => {
-    expect(
-      formatDateTime(new Date('2026-10-23T14:05:00Z'), locale, 'UTC', { zoneName: true }),
-    ).toBe(expected);
+  ] as const)('names the zone in %s', (locale, expected) => {
+    expect(formatDateTime(new Date('2026-10-23T14:05:00Z'), locale, 'UTC')).toBe(expected);
+  });
+
+  it('gives the time in the zone', () => {
+    expect(formatDateTime(new Date('2026-01-15T14:05:00Z'), 'en-US', 'America/New_York')).toBe(
+      'Jan 15, 2026, 9:05 AM EST',
+    );
   });
 
   it('tells the two times of the hour that daylight saving repeats apart by their zone', () => {
@@ -81,32 +66,8 @@ describe('formatDateTime', () => {
     const summer = new Date('2026-10-25T00:30:00Z');
     const winter = new Date('2026-10-25T01:30:00Z');
 
-    expect(formatDateTime(summer, 'nl-NL', 'Europe/Amsterdam')).toBe('25 okt 2026, 2:30');
-    expect(formatDateTime(winter, 'nl-NL', 'Europe/Amsterdam')).toBe('25 okt 2026, 2:30');
-    expect(formatDateTime(summer, 'nl-NL', 'Europe/Amsterdam', { zoneName: true })).toBe(
-      '25 okt 2026, 02:30 CEST',
-    );
-    expect(formatDateTime(winter, 'nl-NL', 'Europe/Amsterdam', { zoneName: true })).toBe(
-      '25 okt 2026, 02:30 CET',
-    );
-  });
-});
-
-describe('formatTime', () => {
-  it.each([
-    ['en-US', '2:05 PM'],
-    ['nl-NL', '14:05'],
-    ['es-ES', '14:05'],
-  ] as const)('gives the time without the date in %s', (locale, expected) => {
-    expect(formatTime(new Date('2026-10-23T14:05:00Z'), locale, 'UTC')).toBe(expected);
-  });
-
-  it('gives the time in the zone, named when asked', () => {
-    const at = new Date('2026-01-15T14:05:00Z');
-
-    expect(formatTime(at, 'en-US', 'America/New_York')).toBe('9:05 AM');
-    expect(formatTime(at, 'en-US', 'America/New_York', { zoneName: true })).toBe('9:05 AM EST');
-    expect(formatTime(at, 'en-US', 'Asia/Kolkata', { zoneName: true })).toBe('7:35 PM GMT+5:30');
+    expect(formatDateTime(summer, 'nl-NL', 'Europe/Amsterdam')).toBe('25 okt 2026, 02:30 CEST');
+    expect(formatDateTime(winter, 'nl-NL', 'Europe/Amsterdam')).toBe('25 okt 2026, 02:30 CET');
   });
 });
 
@@ -250,13 +211,6 @@ describe('formatMonth and formatShortMonth', () => {
     expect(formatShortMonth('2026-03', 'en-US')).toBe('Mar');
     expect(formatShortMonth('2026-03', 'nl-NL')).toBe('mrt');
     expect(formatShortMonth('2026-03', 'es-ES')).toBe('mar');
-  });
-});
-
-describe('formatClockTime', () => {
-  it('writes a time of day as the language does', () => {
-    expect(formatClockTime(540, 'en-US')).toBe('9:00 AM');
-    expect(formatClockTime(1020, 'nl-NL')).toBe('17:00');
   });
 });
 

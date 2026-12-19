@@ -4,11 +4,10 @@
  * the text's earlier versions for the staff who read the project. Its text
  * comes from `tasks.detail.edit`.
  */
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 
 import VersionsMark from '@/components/ui/versions-mark';
-import { formatDateTime } from '@/lib/format';
-import useReaderTimeZone from '@/lib/i18n/use-reader-time-zone';
+import useReaderTimes from '@/lib/i18n/reader-times';
 import type { TaskTextView } from '@/server/tasks';
 
 import { useTaskPersonName } from '../../_tasks/task-person';
@@ -38,8 +37,7 @@ export default function TaskEditedNote({
   source: TaskTextSource;
 }) {
   const t = useTranslations('tasks.detail.edit');
-  const locale = useLocale();
-  const timeZone = useReaderTimeZone();
+  const times = useReaderTimes();
   const nameOf = useTaskPersonName();
   if (!text.editedAt) {
     return null;
@@ -53,7 +51,7 @@ export default function TaskEditedNote({
             <p className="text-xs text-muted-foreground">
               {t('versionLine', {
                 name: nameOf(version.editedBy),
-                time: formatDateTime(version.at, locale, timeZone),
+                time: times.dateTime(version.at),
               })}
             </p>
             <TaskText
@@ -77,7 +75,7 @@ export default function TaskEditedNote({
       <span aria-hidden="true">·</span>
       <VersionsMark
         mark={t('edited')}
-        when={t('editedAt', { time: formatDateTime(text.editedAt, locale, timeZone) })}
+        when={t('editedAt', { time: times.dateTime(text.editedAt) })}
         title={t('versionsTitle')}
         description={t('versionsDescription')}
         versions={versions}

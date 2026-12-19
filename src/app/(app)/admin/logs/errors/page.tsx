@@ -8,7 +8,7 @@
  * https://docs.adiutor.dev/self-hosting/logs-and-errors/#looking-up-an-error-reference).
  */
 import { SearchX, ShieldCheck } from 'lucide-react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import { Fragment, Suspense } from 'react';
 
@@ -26,8 +26,7 @@ import { readableWidth } from '@/components/ui/styles';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import TextLink from '@/components/ui/text-link';
 import displayName from '@/lib/display-name';
-import { formatDateTime } from '@/lib/format';
-import useReaderTimeZone from '@/lib/i18n/use-reader-time-zone';
+import useReaderTimes from '@/lib/i18n/reader-times';
 import { type SearchParams, searchParam } from '@/lib/search-params';
 import { createPageUrl } from '@/lib/tables/page-url';
 import { parseTableState } from '@/lib/tables/table-state';
@@ -85,14 +84,11 @@ function summary(error: RecordedError, noMessage: string): string {
  * @returns Its details.
  */
 function ErrorDetails({ error }: { error: RecordedError }) {
-  const locale = useLocale();
-  const timeZone = useReaderTimeZone();
+  const times = useReaderTimes();
   const t = useTranslations('admin.errors');
   return (
     <DescriptionList>
-      <DescriptionRow term={t('details.when')}>
-        {formatDateTime(error.at, locale, timeZone)}
-      </DescriptionRow>
+      <DescriptionRow term={t('details.when')}>{times.dateTime(error.at)}</DescriptionRow>
       <DescriptionRow term={t('details.kind')}>
         <KindBadge error={error} />
       </DescriptionRow>

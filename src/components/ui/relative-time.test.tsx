@@ -5,8 +5,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { formatDateTime } from '@/lib/format';
-
 import renderInLocale from '../../../tests/i18n/render';
 import RelativeTime from './relative-time';
 
@@ -19,7 +17,7 @@ describe('RelativeTime', () => {
 
     const time = container.querySelector('time');
     expect(time).toHaveAttribute('datetime', LONG_AGO.toISOString());
-    expect(time).toHaveAttribute('title', formatDateTime(LONG_AGO, 'en-US', 'UTC'));
+    expect(time).toHaveAttribute('title', 'Mar 4, 2020, 10:15 AM');
     expect(container.querySelector('.sr-only')).toBeNull();
   });
 
@@ -28,7 +26,7 @@ describe('RelativeTime', () => {
 
     const time = container.querySelector('time');
     const spoken = container.querySelector('span.sr-only');
-    expect(spoken).toHaveTextContent(`, ${formatDateTime(LONG_AGO, 'en-US', 'UTC')}`);
+    expect(spoken).toHaveTextContent(', Mar 4, 2020, 10:15 AM');
     expect(time?.nextElementSibling).toBe(spoken);
   });
 

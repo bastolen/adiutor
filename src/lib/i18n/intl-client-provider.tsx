@@ -9,9 +9,13 @@
 import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
 
+import { timeFormats } from '../format';
 import type { Locale } from './locales';
 import { onMessageError } from './message-errors';
 import type { Messages } from './messages';
+
+/** How times are written, by format name. */
+const FORMATS = { dateTime: timeFormats() };
 
 /** Props of {@link IntlClientProvider}. */
 interface IntlClientProviderProps {
@@ -26,9 +30,8 @@ interface IntlClientProviderProps {
 }
 
 /**
- * Provides a language, its messages and the time zone to the client
- * components below. An
- * inner provider replaces the messages of an outer one, so each passes
+ * Provides a language, its messages, the time zone and how times are written
+ * to the client components below. An inner provider replaces the messages of an outer one, so each passes
  * `common` along with its own namespaces.
  */
 export default function IntlClientProvider({
@@ -42,6 +45,7 @@ export default function IntlClientProvider({
       locale={locale}
       messages={messages}
       timeZone={timeZone}
+      formats={FORMATS}
       onError={onMessageError}
     >
       {children}
