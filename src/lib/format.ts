@@ -212,6 +212,23 @@ export function formatDateTime(
   return dateTimeFormat(locale, timeZone, timeFormat).format(date);
 }
 
+/** Five past two in the afternoon, which every clock writes its own way. */
+const EXAMPLE_MOMENT = new Date(Date.UTC(2026, 0, 5, 14, 5));
+
+/**
+ * A time written with a time format, to show what choosing it means.
+ *
+ * @param locale - The reader's language.
+ * @param timeFormat - The time format.
+ * @returns The time, e.g. "14:05" or "2:05 PM".
+ */
+export function exampleTime(locale: Locale, timeFormat: DefaultTimeFormat): string {
+  return new Intl.DateTimeFormat(locale, {
+    ...timeFormats(timeFormat).time,
+    timeZone: 'UTC',
+  }).format(EXAMPLE_MOMENT);
+}
+
 /**
  * Whether two moments fall on the same day in a zone.
  *

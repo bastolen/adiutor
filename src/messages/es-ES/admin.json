@@ -297,7 +297,7 @@
       "general": {
         "basics": {
           "title": "Datos básicos",
-          "description": "Cómo ven las personas a {staff}, el idioma y la zona horaria que reciben, y si el personal usa proyectos."
+          "description": "Cómo ven las personas a {staff}, el idioma, la zona horaria y el formato de hora que reciben, y si el personal usa proyectos."
         },
         "name": {
           "title": "Nombre que ven los usuarios",
@@ -323,6 +323,23 @@
           "label": "Zona horaria predeterminada",
           "save": "Guardar zona horaria predeterminada",
           "saved": "Zona horaria predeterminada guardada."
+        },
+        "timeFormat": {
+          "title": "Formato de hora predeterminado",
+          "description": "Cómo se escriben las horas en las páginas y en los correos, para quien no haya elegido un formato de hora en su cuenta.",
+          "legend": "Escribir las horas en",
+          "auto": {
+            "label": "Automático",
+            "description": "Según el idioma de cada persona: 12 horas en inglés (EE. UU.), 24 horas en neerlandés y español."
+          },
+          "12h": {
+            "label": "12 horas"
+          },
+          "24h": {
+            "label": "24 horas"
+          },
+          "save": "Guardar el formato de hora predeterminado",
+          "saved": "Formato de hora predeterminado guardado."
         },
         "projects": {
           "title": "Proyectos",

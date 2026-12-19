@@ -53,6 +53,7 @@ import {
   listStaff,
   removeFromStaff,
   renameStaff,
+  setDefaultTimeFormat,
   setDefaultTimeZone,
   setLanguages,
   setRequestPrefix,
@@ -92,6 +93,7 @@ describe('staff settings and people', () => {
       defaultLocale: 'en-US',
       offeredLocales: ['en-US', 'nl-NL', 'es-ES'],
       defaultTimeZone: 'UTC',
+      defaultTimeFormat: '24h',
       requestPrefix: 'AD',
     });
     const entry = firstRow(await auditEvents(db, { action: 'staff_renamed' }), 'the audit event');
@@ -106,6 +108,7 @@ describe('staff settings and people', () => {
       defaultLocale: 'en-US',
       offeredLocales: ['en-US', 'nl-NL', 'es-ES'],
       defaultTimeZone: 'UTC',
+      defaultTimeFormat: '24h',
       requestPrefix: 'AD',
     });
     const entry = firstRow(await auditEvents(db, { action: 'staff_renamed' }), 'the audit event');
@@ -124,6 +127,7 @@ describe('staff settings and people', () => {
       defaultLocale: 'nl-NL',
       offeredLocales: ['nl-NL', 'es-ES'],
       defaultTimeZone: 'UTC',
+      defaultTimeFormat: '24h',
       requestPrefix: 'AD',
     });
     // Not a security change: nothing in the audit log.
@@ -140,12 +144,25 @@ describe('staff settings and people', () => {
       defaultLocale: 'en-US',
       offeredLocales: ['en-US', 'nl-NL', 'es-ES'],
       defaultTimeZone: 'Europe/Amsterdam',
+      defaultTimeFormat: '24h',
       requestPrefix: 'AD',
     });
     await expect(setDefaultTimeZone(ctx, admin, 'Mars/Olympus_Mons')).rejects.toThrow(
       'validation.timeZone',
     );
     expect((await getStaffSettings(ctx, admin)).defaultTimeZone).toBe('Europe/Amsterdam');
+    expect(await auditEvents(db)).toEqual([]);
+  });
+
+  it('sets the default time format, keeping the rest, with nothing in the audit log', async () => {
+    await expect(setDefaultTimeFormat(ctx, admin, '12h')).resolves.toBe('12h');
+
+    expect(await getStaffSettings(ctx, admin)).toMatchObject({
+      defaultTimeZone: 'UTC',
+      defaultTimeFormat: '12h',
+    });
+    await expect(setDefaultTimeFormat(ctx, admin, 'h12')).rejects.toThrow('validation.timeFormat');
+    expect((await getStaffSettings(ctx, admin)).defaultTimeFormat).toBe('12h');
     expect(await auditEvents(db)).toEqual([]);
   });
 
@@ -185,6 +202,7 @@ describe('staff settings and people', () => {
       defaultLocale: 'es-ES',
       offeredLocales: ['en-US', 'es-ES'],
       defaultTimeZone: 'UTC',
+      defaultTimeFormat: '24h',
       requestPrefix: 'AD',
     });
     expect(await isSetUp(db)).toBe(false);
@@ -200,6 +218,7 @@ describe('staff settings and people', () => {
       defaultLocale: 'nl-NL',
       offeredLocales: ['en-US', 'nl-NL', 'es-ES'],
       defaultTimeZone: 'UTC',
+      defaultTimeFormat: '24h',
       requestPrefix: 'HELP',
     });
     // Not a security change: nothing in the audit log.
@@ -221,6 +240,7 @@ describe('staff settings and people', () => {
       defaultLocale: 'en-US',
       offeredLocales: ['en-US', 'nl-NL', 'es-ES'],
       defaultTimeZone: 'UTC',
+      defaultTimeFormat: '24h',
       requestPrefix: 'REQ',
     });
     expect(await isSetUp(db)).toBe(false);

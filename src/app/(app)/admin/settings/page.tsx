@@ -1,8 +1,8 @@
 /**
  * @file The General tab of Settings, served at `/admin/settings`: how people
  * see the staff and what they read in. The Basics card has the name the
- * staff shows users, Adiutor's languages, its default time zone, light and
- * dark mode, and whether the staff run projects (decision 0088); the Email
+ * staff shows users, Adiutor's languages, its default time zone and time
+ * format, light and dark mode, and whether the staff run projects (decision 0088); the Email
  * card (`email/`) the mail server and the mailbox replies come in, high on
  * the first tab since nobody gets a sign-in link without a mail server; the
  * Branding card (`appearance/`) the logo, the browser tab icon and the brand
@@ -36,6 +36,7 @@ import { getProjectsEnabled } from '@/server/projects';
 import renameStaffAction, { setProjectsEnabledAction } from './actions';
 import BrandingCard from './appearance/branding-card';
 import ThemeDialog from './appearance/theme-dialog';
+import DefaultTimeFormatDialog from './default-time-format-dialog';
 import DefaultTimeZoneDialog from './default-time-zone-dialog';
 import EmailSettingsCard from './email/email-card';
 import LanguagesDialog from './languages-dialog';
@@ -115,6 +116,12 @@ async function GeneralSettings() {
           </SettingRow>
           <SettingRow name={t('timeZone.title')} value={zone?.label ?? settings.defaultTimeZone}>
             <DefaultTimeZoneDialog defaultTimeZone={settings.defaultTimeZone} options={zones} />
+          </SettingRow>
+          <SettingRow
+            name={t('timeFormat.title')}
+            value={t(`timeFormat.${settings.defaultTimeFormat}.label`)}
+          >
+            <DefaultTimeFormatDialog saved={settings.defaultTimeFormat} />
           </SettingRow>
           <SettingRow
             name={tTheme('title')}

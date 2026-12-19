@@ -206,6 +206,7 @@ import {
   listStaff,
   removeFromStaff,
   renameStaff,
+  setDefaultTimeFormat,
   setDefaultTimeZone,
   setLanguages,
   setRequestPrefix,
@@ -925,6 +926,7 @@ function listOperations(): Operation[] {
       'set languages',
       (w) => setLanguages(ctx, w.actor, { defaultLocale: 'nl-NL', offered: ['en-US', 'nl-NL'] }),
     ],
+    ['set default time format', (w) => setDefaultTimeFormat(ctx, w.actor, '12h')],
     ['set default time zone', (w) => setDefaultTimeZone(ctx, w.actor, 'Europe/Amsterdam')],
     [
       'set brand colours',
@@ -2749,6 +2751,7 @@ const EXPECTED: Record<string, string> = {
   'rename staff': 'FFFFFFA',
   'set languages': 'FFFFFFA',
   'set default time zone': 'FFFFFFA',
+  'set default time format': 'FFFFFFA',
   'set brand colours': 'FFFFFFA',
   'upload the logo': 'FFFFFFA',
   'remove the logo': 'FFFFFFA',

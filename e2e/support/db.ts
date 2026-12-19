@@ -20,6 +20,7 @@ import { firstRow } from '../../src/lib/defined';
 import { REFERENCE_ALPHABET } from '../../src/lib/error-reference';
 import type { TimeRounding } from '../../src/lib/hours';
 import { type Locale, LOCALES } from '../../src/lib/i18n/locales';
+import type { DefaultTimeFormat } from '../../src/lib/i18n/time-formats';
 import { HELD_MAIL_DAYS, heldMailPath, type LeftOutFiles } from '../../src/lib/incoming-mail';
 import { INVITATION_VALID_DAYS } from '../../src/lib/invitation-lifetimes';
 import type { ProjectLevel } from '../../src/lib/projects';
@@ -702,6 +703,18 @@ export async function removeBundles(slug: string): Promise<void> {
 export async function setDefaultTimeZone(timeZone: string): Promise<void> {
   await withTestDatabase(async (db) => {
     await db.transaction((tx) => writeSettings(tx, { 'staff.default_time_zone': timeZone }));
+  });
+}
+
+/**
+ * Sets the default time format directly, e.g. to put it back after a test
+ * changed it in Settings.
+ *
+ * @param timeFormat - The format; `24h` is the default until it's changed.
+ */
+export async function setDefaultTimeFormat(timeFormat: DefaultTimeFormat): Promise<void> {
+  await withTestDatabase(async (db) => {
+    await db.transaction((tx) => writeSettings(tx, { 'staff.default_time_format': timeFormat }));
   });
 }
 

@@ -297,7 +297,7 @@
       "general": {
         "basics": {
           "title": "Basics",
-          "description": "How people see {staff}, the language and time zone they get, and whether the staff run projects."
+          "description": "How people see {staff}, the language, time zone and time format they get, and whether the staff run projects."
         },
         "name": {
           "title": "Name shown to users",
@@ -323,6 +323,23 @@
           "label": "Default time zone",
           "save": "Save default time zone",
           "saved": "Default time zone saved."
+        },
+        "timeFormat": {
+          "title": "Default time format",
+          "description": "How times are written on pages and in emails, for everyone who hasn't chosen a time format on their account.",
+          "legend": "Write times with",
+          "auto": {
+            "label": "Automatic",
+            "description": "By each person’s language: 12-hour in English (US), 24-hour in Dutch and Spanish."
+          },
+          "12h": {
+            "label": "12-hour"
+          },
+          "24h": {
+            "label": "24-hour"
+          },
+          "save": "Save default time format",
+          "saved": "Default time format saved."
         },
         "projects": {
           "title": "Projects",

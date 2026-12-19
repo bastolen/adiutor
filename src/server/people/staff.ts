@@ -10,15 +10,17 @@ import { user } from '@/db/schema';
 import { isStaffRoleRaise, wouldLeaveNoAdmin } from '@/lib/authz/guards';
 import { PLATFORM_ADMIN_ROLE, type PlatformRole } from '@/lib/authz/roles';
 import { DEFAULT_LOCALE, type Locale, LOCALES } from '@/lib/i18n/locales';
+import type { DefaultTimeFormat } from '@/lib/i18n/time-formats';
 import { mayBeAssigned } from '@/lib/requests';
 import { type Paged, resolveTableState, type TableState } from '@/lib/tables/table-state';
 import { type PeopleSort, STAFF_TABLE } from '@/lib/tables/tables';
 import {
+  defaultTimeFormatSchema,
   languageSettingsSchema,
-  timeZoneSchema,
   requestPrefixSchema,
   staffNameSchema,
   staffRoleSchema,
+  timeZoneSchema,
 } from '@/lib/validation';
 
 import {
@@ -72,7 +74,7 @@ export interface StaffMember {
  * @param actor - The acting user; needs `staff:manage`.
  * @returns The name ("Adiutor" while it has none), Adiutor's default language (English (US)
  *   while it has none), the languages it offers (every language while it has none), its default
- *   time zone (UTC while it has none) and the prefix request numbers are shown with ("AD" while
+ *   time zone (UTC while it has none), its default time format and the prefix request numbers are shown with ("AD" while
  *   it has none).
  */
 export async function getStaffSettings(
@@ -83,6 +85,7 @@ export async function getStaffSettings(
   defaultLocale: Locale;
   offeredLocales: readonly Locale[];
   defaultTimeZone: string;
+  defaultTimeFormat: DefaultTimeFormat;
   requestPrefix: string;
 }> {
   assertPermission(getGlobalPermissions(actor), 'staff:manage');
@@ -91,6 +94,7 @@ export async function getStaffSettings(
     'staff.default_locale',
     'staff.offered_locales',
     'staff.default_time_zone',
+    'staff.default_time_format',
     'requests.prefix',
   ]);
   const offered = settings['staff.offered_locales'];
@@ -99,6 +103,7 @@ export async function getStaffSettings(
     defaultLocale: settings['staff.default_locale'] ?? DEFAULT_LOCALE,
     offeredLocales: LOCALES.filter((locale) => offered.includes(locale)),
     defaultTimeZone: settings['staff.default_time_zone'],
+    defaultTimeFormat: settings['staff.default_time_format'],
     requestPrefix: settings['requests.prefix'],
   };
 }
@@ -203,6 +208,32 @@ export async function setDefaultTimeZone(
     }
   });
   return defaultTimeZone;
+}
+
+/**
+ * Sets the default time format (decision 0095): how times are written for
+ * everyone who hasn't chosen their own, on pages, signed-out ones included,
+ * and in emails. Changes nothing for anyone who chose one. Not a security
+ * change, so no audit event, like the default time zone.
+ *
+ * @param ctx - Service context.
+ * @param actor - The acting user; needs `staff:manage`.
+ * @param timeFormat - The format, as the form sent it.
+ * @returns The saved format.
+ * @throws {ZodError} When it isn't one of the `DEFAULT_TIME_FORMATS`.
+ */
+export async function setDefaultTimeFormat(
+  ctx: ServiceContext,
+  actor: Actor,
+  timeFormat: unknown,
+): Promise<DefaultTimeFormat> {
+  assertNotSignedInAs(actor);
+  assertPermission(getGlobalPermissions(actor), 'staff:manage');
+  const defaultTimeFormat = defaultTimeFormatSchema.parse(timeFormat);
+  await ctx.db.transaction((tx) =>
+    writeSettings(tx, { 'staff.default_time_format': defaultTimeFormat }),
+  );
+  return defaultTimeFormat;
 }
 
 /**
