@@ -255,6 +255,22 @@ describe('TaskTimeSection', () => {
     expect(Object.fromEntries(data)).toEqual({ task: 'WR-12', time: 't1', version: '2' });
   });
 
+  it('says why a removal was refused once its confirmation has closed', async () => {
+    vi.mocked(removeTaskTimeAction).mockResolvedValue({ ok: false, message: 'Changed meanwhile.' });
+    const user = userEvent.setup();
+    render(section(taskOf({ entries: [entryOf('t1', { version: 2, mayChange: true })] })));
+
+    await user.click(screen.getByRole('button', { name: /^Actions for/ }));
+    await user.click(screen.getByRole('menuitem', { name: 'Remove…' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Remove logged time?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Remove time' }));
+
+    // Beside the line's menu button, with no dialog open: so the words may not name one.
+    expect(await screen.findByRole('alert')).toHaveTextContent('Changed meanwhile.');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('logs time from Log time, who worked it only for whoever may log for others', async () => {
     vi.mocked(logTaskTimeAction).mockResolvedValue({ ok: true, message: 'Time logged.' });
     const user = userEvent.setup();

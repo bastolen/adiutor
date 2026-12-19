@@ -125,14 +125,15 @@ describe('changeTaskTimeAction', () => {
     expect(changeTaskTime).toHaveBeenCalledWith(CONTEXT, worker, { ...FIELDS, version: -1 });
   });
 
-  it('refreshes the page when the time changed meanwhile, and says so', async () => {
+  it('refreshes the page when the time changed meanwhile, and says to close the dialog', async () => {
     vi.mocked(changeTaskTime).mockRejectedValue(
       new ServiceError('conflict', 'errors.tasks.time.changed'),
     );
 
     expect(await changeTaskTimeAction(null, form(FIELDS))).toEqual({
       ok: false,
-      message: expect.any(String),
+      message:
+        'Someone changed or removed this time in the meantime. Close this dialog to see it, then try again.',
     });
     expect(refresh).toHaveBeenCalledOnce();
   });
@@ -154,12 +155,16 @@ describe('removeTaskTimeAction', () => {
     expect(refresh).toHaveBeenCalledOnce();
   });
 
-  it('refreshes the page when the time changed meanwhile', async () => {
+  it('refreshes the page when the time changed meanwhile, and names no dialog', async () => {
     vi.mocked(removeTaskTime).mockRejectedValue(
       new ServiceError('conflict', 'errors.tasks.time.changed'),
     );
 
-    expect(await removeTaskTimeAction(null, form(FIELDS))).toMatchObject({ ok: false });
+    // The confirmation has closed by the time this shows.
+    expect(await removeTaskTimeAction(null, form(FIELDS))).toEqual({
+      ok: false,
+      message: 'Someone changed or removed this time in the meantime. Check it and try again.',
+    });
     expect(refresh).toHaveBeenCalledOnce();
   });
 
