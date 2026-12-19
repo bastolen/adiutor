@@ -4,7 +4,9 @@
  * what; these read the form, refresh the page and word the confirmation in
  * the reader's language (`tasks.detail.saved`). A correction or removal
  * refused because the time changed meanwhile refreshes the page too
- * (`refreshOnConflict`), so it shows the time as it is.
+ * (`refreshOnConflict`), so it shows the time as it is. A correction's dialog
+ * stays open then, so only its refusal says to close it
+ * (`errors.tasks.time.changedInDialog`).
  */
 'use server';
 
@@ -64,7 +66,8 @@ export async function logTaskTimeAction(
 /**
  * Corrects logged time. When it was changed or removed meanwhile, nothing is
  * saved and the page is refreshed all the same, so it shows the time as it
- * is.
+ * is. The dialog keeps the version it opened with, so another press is refused
+ * too: the refusal says to close it.
  *
  * @param _previous - The previous result (unused).
  * @param formData - Fields `task` (its reference), `time` (its ID), `version`, `day`, `hours`,
@@ -87,6 +90,7 @@ export async function changeTaskTimeAction(
         minutes: field(formData, 'minutes'),
         description: field(formData, 'description'),
       }),
+      'errors.tasks.time.changedInDialog',
     );
     refresh();
     const t = await getTranslations('tasks.detail.saved');

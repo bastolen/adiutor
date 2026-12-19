@@ -369,7 +369,8 @@
       "estimate": "Enter an estimate of at most 999 hours, in whole hours and minutes from 0 to 59, or leave both empty.",
       "time": {
         "notWorker": "Time can only be logged for active people who work on this project. Check who you chose and try again.",
-        "changed": "Someone changed or removed this time in the meantime. Close this dialog to see it, then try again.",
+        "changed": "Someone changed or removed this time in the meantime. Check it and try again.",
+        "changedInDialog": "Someone changed or removed this time in the meantime. Close this dialog to see it, then try again.",
         "full": "A task holds at most {maximum, number} entries of time. Remove one first."
       }
     }

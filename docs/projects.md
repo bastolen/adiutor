@@ -767,10 +767,11 @@ hours report, balance, webhook, API or email ever holds it. It doesn't depend on
 - **History:** every change (`TASK_TIME_CHANGES`: logged, changed or removed) leaves a `time` entry
   in the task's history (`to_value` is the change) and the entry as it is then in
   `task_time_version`. A correction or removal sends the version it started from and is refused
-  when the entry changed meanwhile (`errors.tasks.time.changed`; the Change dialog keeps sending the
-  version it opened with). A correction that changes nothing leaves no entry. A removed entry keeps
-  its row (`removed_at`) and adds up to nothing. Logging time doesn't move the task's last
-  activity, and nobody is emailed.
+  when the entry changed meanwhile (`errors.tasks.time.changed`). The Change dialog keeps sending
+  the version it opened with (`keptFields`), so its refusal says to close it instead
+  (`errors.tasks.time.changedInDialog`). A correction that changes nothing leaves no entry. A
+  removed entry keeps its row (`removed_at`) and adds up to nothing. Logging time doesn't move the
+  task's last activity, and nobody is emailed.
 - **Locking:** `changeTask`, as for every task change; the worker goes in `alsoLock` whenever the
   change writes a row naming someone other than the actor, and the `task_time` row is locked
   `FOR UPDATE` after the task's ("Lock order" in [security measures](security-measures.md)).

@@ -369,7 +369,8 @@
       "estimate": "Escribe una estimación de 999 horas como máximo, en horas enteras y minutos de 0 a 59, o deja ambos vacíos.",
       "time": {
         "notWorker": "Solo se puede registrar tiempo para personas activas que trabajen en este proyecto. Comprueba a quién has elegido y vuelve a intentarlo.",
-        "changed": "Alguien ha cambiado o quitado este tiempo mientras tanto. Cierra este diálogo para verlo y vuelve a intentarlo.",
+        "changed": "Alguien ha cambiado o quitado este tiempo mientras tanto. Revísalo y vuelve a intentarlo.",
+        "changedInDialog": "Alguien ha cambiado o quitado este tiempo mientras tanto. Cierra este diálogo para verlo y vuelve a intentarlo.",
         "full": "Una tarea tiene como máximo {maximum, number} registros de tiempo. Quita uno primero."
       }
     }
