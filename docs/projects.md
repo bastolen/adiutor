@@ -905,9 +905,10 @@ the project's key and the milestone's ID or the label's key. Turning projects on
   ([The overview](#the-overview)), its description (About) under them, and beside them the overdue
   tasks, then its lead, staff members and companies with their levels (People and Companies), people
   linked to their page only for the staff. Whoever may edit the description (`project:edit`,
-  while the project isn't archived) gets a pencil beside it, named "Edit description", which swaps
-  it for the Markdown editor in place, with Save description and Cancel; it saves as the
-  Description row on Settings does (`describeProject`), and focus goes back to the pencil.
+  while the project isn't archived and nobody is signed in as them) gets a pencil beside it, named
+  "Edit description", which swaps it for the Markdown editor in place, with Save description and
+  Cancel; it saves as the Description row on Settings does (`describeProject`), and focus goes back
+  to the pencil.
 - `/projects/<key>/tasks`: its **Tasks** tab, for everyone who reads the project: a **List | Board**
   toggle, then the table of its tasks ("The Tasks table" above) with **New task** for whoever may
   create one, and an empty state that offers it.

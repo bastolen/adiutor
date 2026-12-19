@@ -242,8 +242,9 @@ async function Overview({
   const tasksLink = tasksLinkFor(project.key, tTables);
   // Set by the redirect after the project was created; not part of any link on this page.
   const created = searchParam(query.created) === '1';
-  // As its Settings decide it: an archived project's description stays as it is.
-  const edits = permissions.has('project:edit') && !project.archived;
+  // An archived project's description stays as it is, and projects are read-only while signed in
+  // as someone.
+  const edits = permissions.has('project:edit') && !project.archived && actor.signedInAs === null;
   const { lead } = project;
   const description = project.description ? (
     <ProjectDescription text={project.description} format={project.descriptionFormat} />
