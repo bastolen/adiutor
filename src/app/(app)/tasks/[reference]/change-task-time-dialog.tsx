@@ -2,8 +2,9 @@
  * @file The "⋯" menu of an entry in a task's Time section (decision 0093):
  * Change, which opens the dialog that corrects the time with its fields as
  * they are, and Remove, which asks first. Both send the version the page
- * showed (the dialog the one it opened with), so a change made meanwhile isn't lost. Its text comes from
- * `tasks.detail.time`, which the page passes through `ClientMessages`.
+ * showed (the dialog the one it opened with), so a change made meanwhile isn't
+ * lost. Its text comes from `tasks.detail.time`, which the page passes through
+ * `ClientMessages`.
  */
 'use client';
 
@@ -36,7 +37,8 @@ export interface TaskTimeWhich {
  * @param props - Component props.
  * @param props.task - The task's reference.
  * @param props.time - The logged time's ID.
- * @param props.version - Its version, which the change sends back.
+ * @param props.version - Its version, which the change sends back: the one the dialog opened
+ *   with, however the page behind it changes.
  * @param props.values - The time as it is.
  * @param props.open - Whether the dialog is open.
  * @param props.onOpenChange - Called when it asks to open or close.
@@ -63,7 +65,8 @@ export function ChangeTaskTimeDialog({
   return (
     <ActionDialog
       action={changeTaskTimeAction}
-      fields={{ task, time, version: String(version) }}
+      fields={{ task, time }}
+      keptFields={{ version: String(version) }}
       open={open}
       onOpenChange={onOpenChange}
       returnFocusTo={returnFocusTo}
@@ -105,15 +108,8 @@ export function TaskTimeMenu({
   const t = useTranslations('tasks.detail.time');
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [changing, setChanging] = useTransientState(false);
-  // The version the dialog opened with: a refused change refreshes the page behind it, which
-  // hands this menu the newer version, but the dialog keeps sending the one its fields began
-  // with, so a second Save is refused too instead of overwriting the change unseen.
-  const [openedWith, setOpenedWith] = useTransientState(version);
-  /** Opens the dialog that changes the time, remembering the version it shows. */
-  const change = () => {
-    setOpenedWith(version);
-    setChanging(true);
-  };
+  /** Opens the dialog that changes the time. */
+  const change = () => setChanging(true);
   return (
     <>
       <RowMenu
@@ -143,7 +139,7 @@ export function TaskTimeMenu({
       <ChangeTaskTimeDialog
         task={task}
         time={time}
-        version={openedWith}
+        version={version}
         values={values}
         open={changing}
         onOpenChange={setChanging}
