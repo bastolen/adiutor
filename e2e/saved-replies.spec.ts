@@ -141,7 +141,7 @@ test.describe('as a company user', () => {
     await expect(page.getByRole('button', { name: 'Saved replies' })).toHaveCount(0);
 
     await page.goto('/account/preferences');
-    await expect(page.getByRole('heading', { name: 'Time zone' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Language and time' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Saved replies' })).toHaveCount(0);
   });
 });
