@@ -20,7 +20,7 @@ import { hasControlCharacter, hasHiddenCharacter, hasVisibleCharacter } from './
 import { isBundleDay, LOW_MAX_MINUTES, TIME_ROUNDINGS } from './hours';
 import { FOLLOW_DEFAULT, LOCALES } from './i18n/locales';
 import type { Messages } from './i18n/messages';
-import { DEFAULT_TIME_FORMATS } from './i18n/time-formats';
+import { DEFAULT_TIME_FORMATS, TIME_FORMATS } from './i18n/time-formats';
 import { isTimeZone } from './i18n/time-zones';
 import { DEFAULT_IMAP_PORTS, IMAP_FIELD_MAX_LENGTH, IMAP_SECURITIES } from './incoming-mail';
 import {
@@ -203,6 +203,14 @@ export const languageChoiceSchema = z.enum([FOLLOW_DEFAULT, ...LOCALES], {
 export const timeZoneSchema = z
   .string()
   .refine(isTimeZone, { error: 'validation.timeZone' satisfies ValidationMessageKey });
+
+/**
+ * A person's own time format: a clock, or `FOLLOW_DEFAULT` to follow the
+ * default one, from the account's Time format row.
+ */
+export const timeFormatChoiceSchema = z.enum([FOLLOW_DEFAULT, ...TIME_FORMATS], {
+  error: 'validation.timeFormat' satisfies ValidationMessageKey,
+});
 
 /**
  * The default time format (Automatic, 12-hour or 24-hour), as

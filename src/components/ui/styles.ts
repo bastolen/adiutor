@@ -42,6 +42,13 @@ export const currentItem =
   'forced-colors:aria-[current]:not-focus-visible:outline-2 forced-colors:aria-[current]:not-focus-visible:-outline-offset-2';
 
 /**
+ * The forced-colours cue of a pressed toggle button (`aria-pressed`) whose
+ * look is a background the mode removes: {@link currentItem}'s outline.
+ */
+export const pressedItem =
+  'forced-colors:aria-pressed:not-focus-visible:outline-2 forced-colors:aria-pressed:not-focus-visible:-outline-offset-2';
+
+/**
  * Styles shared by text inputs and select triggers. The text is 16px
  * (`text-base`) on every device, never smaller: iOS Safari zooms the page in
  * when a field with smaller text gets focus. The line height stays 20px

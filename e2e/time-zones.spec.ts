@@ -81,7 +81,7 @@ test('the Time zone row changes the zone every page shows, and offers the browse
   expect(await savedTimeZoneOf(email)).toBe('Australia/Adelaide');
 
   await page.goto('/account/preferences');
-  const card = page.getByRole('region', { name: 'Language and time zone' });
+  const card = page.getByRole('region', { name: 'Language and time' });
   await expect(card).toContainText('Adelaide');
   const edit = card.getByRole('button', { name: 'Edit Time zone' });
   await edit.click();

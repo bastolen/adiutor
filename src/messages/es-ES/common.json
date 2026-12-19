@@ -29,7 +29,8 @@
       "setUpNamed": "Configurar {name}",
       "view": "Ver",
       "viewNamed": "Ver {name}",
-      "done": "Listo"
+      "done": "Listo",
+      "saving": "Guardando…"
     },
     "onOff": {
       "on": "Activado",

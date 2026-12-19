@@ -6,6 +6,7 @@
  * client components can import it. See docs/i18n.md, "Time format".
  */
 import { cookieValue } from '../request/cookie-value';
+import type { Locale } from './locales';
 
 /** The clocks a person can choose: 12-hour ("2:05 PM") and 24-hour ("14:05"). */
 export const TIME_FORMATS = ['12h', '24h'] as const;
@@ -44,6 +45,22 @@ export const TIME_FORMAT_COOKIE = 'adiutor.time-format';
  */
 export function isTimeFormat(value: unknown): value is TimeFormat {
   return TIME_FORMATS.some((format) => format === value);
+}
+
+/**
+ * The clock a time format shows in a language: its own, and for Automatic the
+ * language's.
+ *
+ * @param timeFormat - The time format.
+ * @param locale - The reader's language.
+ * @returns `12h` or `24h`.
+ */
+export function clockOf(timeFormat: DefaultTimeFormat, locale: Locale): TimeFormat {
+  if (timeFormat !== 'auto') {
+    return timeFormat;
+  }
+  const { hourCycle } = new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions();
+  return hourCycle === 'h11' || hourCycle === 'h12' ? '12h' : '24h';
 }
 
 /**

@@ -460,6 +460,25 @@ export async function savedTimeZoneOf(email: string): Promise<string | null> {
 }
 
 /**
+ * Reads the time format saved with an account (`user.time_format`).
+ *
+ * @param email - The account's address.
+ * @returns `12h` or `24h`, or `null` when they follow the default.
+ */
+export async function savedTimeFormatOf(email: string): Promise<string | null> {
+  return withTestDatabase(async (db) => {
+    const found = firstRow(
+      await db
+        .select({ timeFormat: schema.user.timeFormat })
+        .from(schema.user)
+        .where(eq(schema.user.email, email)),
+      'the account',
+    );
+    return found.timeFormat;
+  });
+}
+
+/**
  * Makes the MFA confirmation of every session of a user that many minutes
  * old (`session.mfa_verified_at`), as if they had signed in or confirmed
  * with their second step back then. Changing how they sign in needs one

@@ -12,7 +12,7 @@ export const PROFILE_SECTION = 'profile';
 /** Former anchors of the Profile card: the email address had a card of its own. */
 export const FORMER_PROFILE_SECTIONS = ['email'] as const;
 
-/** The anchor of the Preferences tab's language and time zone, where the page reloads after a change. */
+/** The anchor of the Preferences tab's language, time zone and time format, where the page reloads after a change. */
 export const LANGUAGE_AND_TIME_SECTION = 'language-and-time';
 
 /**
@@ -48,6 +48,12 @@ export const LANGUAGE_SAVED_PATH = withSection(
 /** Where the page reloads after the time zone changed, to say so in it (`?timeZone=saved`). */
 export const TIME_ZONE_SAVED_PATH = withSection(
   '/account/preferences?timeZone=saved',
+  LANGUAGE_AND_TIME_SECTION,
+);
+
+/** Where the page reloads after the time format changed, to say so in it (`?timeFormat=saved`). */
+export const TIME_FORMAT_SAVED_PATH = withSection(
+  '/account/preferences?timeFormat=saved',
   LANGUAGE_AND_TIME_SECTION,
 );
 

@@ -29,7 +29,8 @@
       "setUpNamed": "Set up {name}",
       "view": "View",
       "viewNamed": "View {name}",
-      "done": "Done"
+      "done": "Done",
+      "saving": "Saving…"
     },
     "onOff": {
       "on": "On",
