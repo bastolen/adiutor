@@ -104,6 +104,49 @@
         "title": "Bedrijven",
         "none": "Nog geen bedrijf heeft toegang.",
         "deactivated": "Gedeactiveerd"
+      },
+      "tasks": {
+        "title": "Taken",
+        "description": "Hoeveel taken er in elke status zijn. Kies een getal om die taken te zien.",
+        "listLabel": "Taken per status",
+        "none": "Nog geen taken."
+      },
+      "overdue": {
+        "title": "Te laat",
+        "description": "Open taken waarvan de deadline voorbij is, de oudste deadline eerst.",
+        "listLabel": "Te late taken",
+        "seeAll": "{count, plural, one {Bekijk de te late taak} other {Bekijk alle # te late taken}}",
+        "none": "Er is niets te laat."
+      },
+      "milestones": {
+        "title": "Mijlpalen",
+        "description": "Hoe ver het werk aan elke mijlpaal is.",
+        "listLabel": "Open mijlpalen",
+        "closedListLabel": "Gesloten mijlpalen",
+        "noOpen": "Geen open mijlpalen.",
+        "closedTitle": "Gesloten mijlpalen",
+        "closedNote": "{count, number}",
+        "progress": "{done, number} van {total, number} klaar",
+        "noTasks": "Nog geen taken",
+        "allCancelled": "Alle taken zijn geannuleerd",
+        "due": "Deadline {date}",
+        "pastDue": "Te laat",
+        "more": "en nog {count, number}",
+        "emptyTitle": "Nog geen mijlpalen",
+        "emptyDescription": "Voeg er een toe om de taken te groeperen die naar hetzelfde punt werken.",
+        "emptyAction": "Mijlpaal toevoegen"
+      },
+      "workload": {
+        "title": "Werkverdeling",
+        "description": "Open taken per persoon. Een taak met meerdere mensen telt voor elk van hen.",
+        "graphName": "Open taken per persoon, per status. De tabel hieronder bevat de aantallen.",
+        "rows": "mensen",
+        "caption": "Open taken per persoon",
+        "person": "Persoon",
+        "overdue": "Te laat",
+        "open": "Open",
+        "unassigned": "Niet toegewezen",
+        "countLabel": "{who, select, nobody {Niet toegewezen} other {{name}}}: {column, select, todo {{count, plural, one {# taak te doen} other {# taken te doen}}} in_progress {{count, plural, one {# taak met status Bezig} other {# taken met status Bezig}}} in_review {{count, plural, one {# taak ter beoordeling} other {# taken ter beoordeling}}} overdue {{count, plural, one {# te late taak} other {# te late taken}}} other {{count, plural, one {# open taak} other {# open taken}}}}"
       }
     },
     "settings": {
@@ -212,7 +255,7 @@
         "save": "Mijlpaal opslaan",
         "nameLabel": "Naam",
         "descriptionLabel": "Beschrijving",
-        "descriptionHelp": "Eén regel over waar hij naartoe werkt. Optioneel.",
+        "descriptionHelp": "Eén regel over waar hij naartoe werkt, die iedereen in het project ziet. Optioneel.",
         "dueLabel": "Deadline",
         "dueHelp": "Optioneel.",
         "emptyTitle": "Nog geen mijlpalen",

@@ -1,13 +1,17 @@
 /**
- * @file A project's Overview, served at `/projects/[key]` (decision 0088):
- * what it's about (its description) beside who's in it: its lead, its staff
- * members and the companies given access, each with its level. Everyone who
- * may see the project gets it; people are named, never shown with an
- * address, and linked to their page only for the staff, whom the service
- * gives their IDs. Who may edit the description does it here too, with the
- * pencil beside it (`EditableDescription`).
+ * @file A project's Overview, served at `/projects/[key]` (decision 0094),
+ * numbers first: on the left its tasks per status, its milestones with how
+ * far each is, the workload (each person's open tasks) and what it's about
+ * (its description); on the right the overdue tasks, then who's in it: its
+ * lead, its staff members and the companies given access, each with its
+ * level. The cards stack on a narrow screen, the left column first. The
+ * numbers come from `readProjectOverview` and link to the Tasks list.
+ * Everyone who may see the project gets it; people are named, never shown
+ * with an address, and linked to their page only for the staff, whom the
+ * service gives their IDs. Who may edit the description does it here too,
+ * with the pencil beside it (`EditableDescription`).
  */
-import { getTranslations } from 'next-intl/server';
+import { getTimeZone, getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 
 import Avatar from '@/components/ui/avatar';
@@ -22,11 +26,21 @@ import cn from '@/lib/cn';
 import ClientMessages from '@/lib/i18n/client-messages';
 import type { RequestTextFormat } from '@/lib/requests';
 import { type SearchParams, searchParam } from '@/lib/search-params';
+import { createPageUrl } from '@/lib/tables/page-url';
+import { parseTableState } from '@/lib/tables/table-state';
+import { PROJECT_WORKLOAD_TABLE } from '@/lib/tables/tables';
+import appContext from '@/server/app-context';
 import type { ProjectCompanyView, ProjectLeadView, ProjectMemberView } from '@/server/projects';
+import { readProjectOverview } from '@/server/tasks';
 
 import LevelBadge from '../../_projects/level-badge';
 import { projectPageMetadata, requireProject } from '../../_projects/load-project';
 import EditableDescription from './editable-description';
+import MilestonesCard from './milestones-card';
+import OverdueCard from './overdue-card';
+import tasksLinkFor from './overview-links';
+import OverviewTasksCard from './overview-tasks-card';
+import WorkloadCard from './workload-card';
 
 /**
  * Page metadata: "Overview · <project> · Adiutor" for those who may see the
@@ -197,8 +211,9 @@ async function CompaniesCard({ companies }: { companies: readonly ProjectCompany
 }
 
 /**
- * Loads the project and shows its description beside who's in it. Its text
- * comes from `projects.overview`.
+ * Loads the project and its numbers, and shows its tasks, milestones and
+ * workload with its description in the left column, and its overdue tasks
+ * with who's in it in the right one. Its text comes from `projects.overview`.
  *
  * @param props - Component props.
  * @param props.params - Route parameters: the project's key.
@@ -211,12 +226,20 @@ async function Overview({
   params: Promise<{ key: string }>;
   searchParams: Promise<SearchParams>;
 }) {
-  const [{ key }, query, t] = await Promise.all([
+  const [{ key }, query, t, tTables, timeZone] = await Promise.all([
     params,
     searchParams,
     getTranslations('projects.overview'),
+    getTranslations('tables'),
+    getTimeZone(),
   ]);
-  const { project, permissions } = await requireProject(key);
+  const { project, permissions, actor } = await requireProject(key);
+  const requested = parseTableState(PROJECT_WORKLOAD_TABLE, query);
+  const overview = await readProjectOverview(appContext, actor, project.key, {
+    timeZone,
+    workload: requested,
+  });
+  const tasksLink = tasksLinkFor(project.key, tTables);
   // Set by the redirect after the project was created; not part of any link on this page.
   const created = searchParam(query.created) === '1';
   // As its Settings decide it: an archived project's description stays as it is.
@@ -232,18 +255,50 @@ async function Overview({
     <>
       {created && <ToastOnArrival message={t('created')} param="created" />}
       <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
-        <Card title={t('about.title')} description={t('about.description', { key: project.key })}>
-          {edits ? (
-            <ClientMessages namespaces={['projects.overview.about.edit']}>
-              <EditableDescription project={project.key} markdown={project.description}>
-                {description}
-              </EditableDescription>
-            </ClientMessages>
-          ) : (
-            description
+        <div className="flex min-w-0 flex-col gap-6">
+          <OverviewTasksCard
+            projectKey={project.key}
+            archived={project.archived}
+            permissions={permissions}
+            actor={actor}
+            overview={overview}
+            tasksLink={tasksLink}
+          />
+          <MilestonesCard
+            projectKey={project.key}
+            archived={project.archived}
+            permissions={permissions}
+            signedInAs={actor.signedInAs !== null}
+            milestones={overview.milestones}
+            timeZone={timeZone}
+            tasksLink={tasksLink}
+          />
+          {overview.workload && (
+            <WorkloadCard
+              workload={overview.workload}
+              table={createPageUrl(`/projects/${project.key}`, {}, tTables).table(
+                PROJECT_WORKLOAD_TABLE,
+                { ...requested, page: overview.workload.people.page },
+              )}
+              tasksLink={tasksLink}
+            />
           )}
-        </Card>
-        <div className="flex flex-col gap-6">
+          <Card title={t('about.title')} description={t('about.description', { key: project.key })}>
+            {edits ? (
+              <ClientMessages namespaces={['projects.overview.about.edit']}>
+                <EditableDescription project={project.key} markdown={project.description}>
+                  {description}
+                </EditableDescription>
+              </ClientMessages>
+            ) : (
+              description
+            )}
+          </Card>
+        </div>
+        <div className="flex min-w-0 flex-col gap-6">
+          {overview.overdue && (
+            <OverdueCard overdue={overview.overdue} timeZone={timeZone} tasksLink={tasksLink} />
+          )}
           <PeopleCard lead={lead} members={project.members} />
           <CompaniesCard companies={project.companies} />
         </div>

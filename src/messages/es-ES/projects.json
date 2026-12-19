@@ -104,6 +104,49 @@
         "title": "Empresas",
         "none": "Aún no hay ninguna empresa con acceso.",
         "deactivated": "Desactivada"
+      },
+      "tasks": {
+        "title": "Tareas",
+        "description": "Cuántas tareas hay en cada estado. Elige una cifra para ver esas tareas.",
+        "listLabel": "Tareas por estado",
+        "none": "Aún no hay tareas."
+      },
+      "overdue": {
+        "title": "Vencidas",
+        "description": "Tareas abiertas cuya fecha límite ha pasado, primero las que llevan más tiempo vencidas.",
+        "listLabel": "Tareas vencidas",
+        "seeAll": "{count, plural, one {Ver la tarea vencida} other {Ver las # tareas vencidas}}",
+        "none": "No hay tareas vencidas."
+      },
+      "milestones": {
+        "title": "Hitos",
+        "description": "Cómo avanza cada hito.",
+        "listLabel": "Hitos abiertos",
+        "closedListLabel": "Hitos cerrados",
+        "noOpen": "No hay hitos abiertos.",
+        "closedTitle": "Hitos cerrados",
+        "closedNote": "{count, number}",
+        "progress": "{done, number} de {total, number} hechas",
+        "noTasks": "Aún no hay tareas",
+        "allCancelled": "Todas sus tareas están canceladas",
+        "due": "Fecha límite: {date}",
+        "pastDue": "Vencido",
+        "more": "y {count, number} más",
+        "emptyTitle": "Aún no hay hitos",
+        "emptyDescription": "Añade uno para agrupar las tareas que trabajan hacia el mismo punto.",
+        "emptyAction": "Añadir un hito"
+      },
+      "workload": {
+        "title": "Carga de trabajo",
+        "description": "Tareas abiertas por persona. Una tarea con varias personas cuenta para cada una de ellas.",
+        "graphName": "Tareas abiertas por persona, por estado. La tabla de abajo tiene las cifras.",
+        "rows": "personas",
+        "caption": "Tareas abiertas por persona",
+        "person": "Persona",
+        "overdue": "Vencidas",
+        "open": "Abiertas",
+        "unassigned": "Sin asignar",
+        "countLabel": "{who, select, nobody {Sin asignar} other {{name}}}: {column, select, todo {{count, plural, one {# tarea por hacer} other {# tareas por hacer}}} in_progress {{count, plural, one {# tarea en curso} other {# tareas en curso}}} in_review {{count, plural, one {# tarea en revisión} other {# tareas en revisión}}} overdue {{count, plural, one {# tarea vencida} other {# tareas vencidas}}} other {{count, plural, one {# tarea abierta} other {# tareas abiertas}}}}"
       }
     },
     "settings": {
@@ -212,7 +255,7 @@
         "save": "Guardar hito",
         "nameLabel": "Nombre",
         "descriptionLabel": "Descripción",
-        "descriptionHelp": "Una línea sobre a qué apunta. Opcional.",
+        "descriptionHelp": "Una línea sobre a qué apunta, que ven todas las personas del proyecto. Opcional.",
         "dueLabel": "Fecha límite",
         "dueHelp": "Opcional.",
         "emptyTitle": "Aún no hay hitos",

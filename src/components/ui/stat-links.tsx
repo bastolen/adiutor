@@ -1,6 +1,7 @@
 /**
  * @file A row of counts (for instance a project's tasks per status), each a
- * link to what it counts when there is something to show.
+ * link to what it counts when there is something to show. A count without
+ * an address (a 0) recedes in the muted colour.
  */
 import Link from 'next/link';
 
@@ -16,7 +17,7 @@ export interface StatLinkItem {
   value: string;
   /** What the number counts. */
   label: string;
-  /** Where the count leads; none (or null) shows plain text, e.g. for a 0. */
+  /** Where the count leads; none (or null) shows plain, muted text, e.g. for a 0. */
   href?: string | null;
 }
 
@@ -24,8 +25,9 @@ export interface StatLinkItem {
 const CELL = 'flex h-full flex-col gap-0.5 rounded-lg px-3 py-2';
 
 /**
- * A responsive grid of counts, five to a row in a wide card, wrapping on a
- * phone.
+ * A responsive grid of counts, five to a row from about 530px of room,
+ * wrapping on a phone. It reaches a little outside the column, by a cell's
+ * padding, so the numbers line up with the text around it.
  *
  * @param props - Component props.
  * @param props.label - Names the list for screen readers.
@@ -33,11 +35,22 @@ const CELL = 'flex h-full flex-col gap-0.5 rounded-lg px-3 py-2';
  */
 export default function StatLinks({ label, items }: { label: string; items: StatLinkItem[] }) {
   return (
-    <ul aria-label={label} className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-1">
+    <ul
+      aria-label={label}
+      className="-mx-3 grid grid-cols-[repeat(auto-fit,minmax(6.25rem,1fr))] gap-1"
+    >
       {items.map(({ key, value, label: text, href }) => {
         const content = (
           <>
-            <span className="text-2xl font-semibold text-foreground tabular-nums">{value}</span>
+            <span
+              className={cn(
+                'text-2xl font-semibold tabular-nums',
+                href ? 'text-foreground' : 'text-muted-foreground',
+              )}
+            >
+              {value}
+            </span>
+            {/* A space between the two, so a link is read "12 To do"; a flex column drops it visually. */}{' '}
             <span className="text-sm text-muted-foreground">{text}</span>
           </>
         );
