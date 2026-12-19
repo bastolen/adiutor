@@ -47,6 +47,10 @@ configurations in VS Code, which turn the time limit off (see
   (`E2E_TIME_ZONE`, the browsers' `timezoneId`), so an account a spec creates saves the zone its page
   already shows and its first visit doesn't load the page again; a spec about zones sets its own
   (`test.use({ timezoneId })`).
+- **Time formats:** unit tests write times on a 24-hour clock, the default (`testTimeFormat` in
+  `tests/i18n/next-intl-mocks.ts`); `renderInLocale(locale, ui, timeZone, timeFormat)` renders with
+  another. End-to-end tests run on the default too, so a spec that changes it puts it back
+  (`setDefaultTimeFormat('24h')`), and one about someone's own choice makes its own account.
 - **The Markdown editor** never loads in a unit test (`vitest.setup.ts` makes its module fail to
   load), so a Markdown field stays the plain text field it starts as and a test types into it as
   into any field. Typing in the editor needs a real browser: the end-to-end tests do that, waiting

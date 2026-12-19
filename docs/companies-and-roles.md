@@ -5,8 +5,8 @@ invitations. Back to the [documentation](README.md).
 
 Adiutor is run by its **staff** (the people who handle requests), who add **companies** (the
 customers, who raise requests). Staff have a **platform role** on their account (`user.platform_role`),
-and the name users see and Adiutor's default language and time zone are settings (`staff.name`,
-`staff.default_locale`, `staff.default_time_zone`), rows of the `setting` table that
+and the name users see and Adiutor's default language, time zone and time format are settings (`staff.name`,
+`staff.default_locale`, `staff.default_time_zone`, `staff.default_time_format`), rows of the `setting` table that
 `src/server/settings/` reads and writes ([decision 0034](decisions/0034-settings-in-one-key-value-table.md)).
 **Users** can belong to several companies, with one company role (Admin, Client or Watcher) in
 each. Staff can also be members of companies. Each company manages its own users (its Admins invite
@@ -179,7 +179,8 @@ companies' people) follow its tasks.
     invitations and wherever users see who's helping them), the languages Adiutor offers and its
     default language (for everyone who hasn't chosen one; see
     [Offered languages](i18n.md#offered-languages)), its time zone (for signed-out pages and everyone
-    whose zone isn't known yet; see [Time zones](i18n.md#time-zones)), and light and dark mode.
+    whose zone isn't known yet; see [Time zones](i18n.md#time-zones)), its time format (for everyone who hasn't chosen one; see
+    [Time format](i18n.md#time-format)), and light and dark mode.
     **Email** (`#email-settings`) is on this first tab since nobody gets a sign-in link or an
     invitation without it: the mail server emails go out through with their sender, tried with a
     test email to the staff Admin before it's saved, and the mailbox replies by email come from (see
