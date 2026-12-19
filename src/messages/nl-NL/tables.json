@@ -18,7 +18,9 @@
       "due": "Eerstvolgende deadline",
       "left": "Resterend",
       "title": "Titel",
-      "dueDate": "Deadline"
+      "dueDate": "Deadline",
+      "openTasks": "Open taken",
+      "overdue": "Te laat"
     },
     "directions": {
       "aToZ": "A tot Z",
@@ -32,7 +34,9 @@
       "latestFirst": "laatste eerst",
       "earliestFirst": "vroegste eerst",
       "soonestFirst": "eerstvolgende eerst",
-      "latestDueFirst": "laatste eerst"
+      "latestDueFirst": "laatste eerst",
+      "mostFirst": "meeste eerst",
+      "fewestFirst": "minste eerst"
     },
     "option": "{sort}, {direction}",
     "caption": "{table}, gesorteerd op {sort}, {direction}",

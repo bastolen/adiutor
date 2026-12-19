@@ -82,6 +82,12 @@ export type StaffRequestSort = RequestSort | 'priority' | 'due';
 export type TaskSort = 'activity' | 'created' | 'priority' | 'due';
 
 /**
+ * How the workload on a project's overview can be sorted: by the open tasks
+ * a person has, by their overdue ones, or by name.
+ */
+export type WorkloadSort = 'open' | 'overdue' | 'name';
+
+/**
  * The sorts of a list of people, the same wherever people are listed. What
  * "Joined" sorts by is up to each list: the account's or the membership's
  * creation.
@@ -374,4 +380,23 @@ export const MY_TASKS_TABLE: TableDefinition<TaskSort> = {
   prefix: '',
   defaultSort: 'activity',
   sorts: TASK_SORTS,
+};
+
+/** How a count's directions are said: the most first, or the fewest. */
+const COUNT_DIRECTIONS = { desc: 'mostFirst', asc: 'fewestFirst' } as const;
+
+/**
+ * The workload on a project's overview (`/projects/[key]`), in the card of
+ * its own (`project-workload`): each person's open tasks, the most first
+ * unless the viewer picks another order.
+ */
+export const PROJECT_WORKLOAD_TABLE: TableDefinition<WorkloadSort> = {
+  prefix: 'workload-',
+  section: 'project-workload',
+  defaultSort: 'open',
+  sorts: {
+    open: { label: 'openTasks', first: 'desc', directions: COUNT_DIRECTIONS },
+    overdue: { label: 'overdue', first: 'desc', directions: COUNT_DIRECTIONS },
+    name: textSort('name'),
+  },
 };

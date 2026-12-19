@@ -263,7 +263,7 @@ test('what sits under the name gets a column of its own from 1536px', async ({ p
 });
 
 test('no table scrolls sideways from tablet to desktop widths', async ({ page, putBack }) => {
-  // Fourteen pages at six widths, one after another.
+  // Fifteen pages at six widths, one after another.
   test.setTimeout(180_000);
   const userId = await findUserId(CLIENT_WATCHER.email);
   // The Admin is signed in, so their own page lists at least one device.
@@ -319,6 +319,8 @@ test('no table scrolls sideways from tablet to desktop widths', async ({ page, p
     // The tasks assigned to the Admin, with each one's project, and a project's own Tasks table.
     '/tasks',
     `/projects/${key}/tasks`,
+    // The workload on the project's Overview, in a card that shares its row from 1280px.
+    `/projects/${key}`,
   ];
 
   // From 1536px a page has its full width, which the requests, the users and the tasks use for more

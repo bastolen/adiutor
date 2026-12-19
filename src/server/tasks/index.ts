@@ -7,7 +7,8 @@
  * their checklists, putting them in their project's milestones and
  * labelling them, logging the time worked on them (decision 0093) and
  * linking them to each other and to requests (whose
- * side the module that links them checks), reading one and listing a project's, listing the
+ * side the module that links them checks), reading one and listing a project's, reading a
+ * project's overview (the numbers of its tasks, milestones and workload), listing the
  * reader's own across projects (My tasks), taking people off tasks
  * once they lost their place there, reading what an email about a task
  * may tell, where its sign-in link may take its person and the reminders of
@@ -76,6 +77,17 @@ export { linkTask, type TaskLinkChangeResult, unlinkTask } from './links';
 export { listTasks, type ListTasksOptions, type TaskListItem, type TaskSearchFound } from './list';
 export { listTaskMentionable, type MentionableTaskPerson } from './mentions';
 export { setTaskMilestone, type TaskMilestoneView } from './milestone';
+export {
+  CLOSED_MILESTONES_SHOWN,
+  OVERDUE_SHOWN,
+  type ProjectOverview,
+  type ProjectOverviewMilestone,
+  type ProjectOverviewOptions,
+  type ProjectWorkload,
+  type ProjectWorkloadCounts,
+  type ProjectWorkloadRow,
+  readProjectOverview,
+} from './overview';
 export {
   type QueuedTaskNews,
   readTaskUpdate,

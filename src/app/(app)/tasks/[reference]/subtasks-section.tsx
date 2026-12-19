@@ -17,8 +17,8 @@ import { MAX_SUBTASKS } from '@/lib/input-rules';
 import { newTaskPath, subtaskProgress } from '@/lib/tasks';
 import type { TaskSubtaskView, TaskView } from '@/server/tasks';
 
+import TaskLine from '../../_tasks/task-line';
 import { QuickAddSubtask, SubtaskMenu } from './add-subtask';
-import TaskLine from './task-line';
 import { TaskSection } from './task-sections';
 
 /** The number the dialog's hint gives as an example of what to type: another task's. */

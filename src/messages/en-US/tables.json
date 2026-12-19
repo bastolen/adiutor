@@ -18,7 +18,9 @@
       "due": "Next deadline",
       "left": "Left",
       "title": "Title",
-      "dueDate": "Due date"
+      "dueDate": "Due date",
+      "openTasks": "Open tasks",
+      "overdue": "Overdue"
     },
     "directions": {
       "aToZ": "A to Z",
@@ -32,7 +34,9 @@
       "latestFirst": "latest first",
       "earliestFirst": "earliest first",
       "soonestFirst": "soonest first",
-      "latestDueFirst": "latest first"
+      "latestDueFirst": "latest first",
+      "mostFirst": "most first",
+      "fewestFirst": "fewest first"
     },
     "option": "{sort}, {direction}",
     "caption": "{table}, sorted by {sort}, {direction}",

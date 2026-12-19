@@ -104,6 +104,49 @@
         "title": "Companies",
         "none": "No company has access yet.",
         "deactivated": "Deactivated"
+      },
+      "tasks": {
+        "title": "Tasks",
+        "description": "How many tasks are in each status. Choose a number to see those tasks.",
+        "listLabel": "Tasks per status",
+        "none": "No tasks yet."
+      },
+      "overdue": {
+        "title": "Overdue",
+        "description": "Open tasks past their due date, the ones overdue longest first.",
+        "listLabel": "Overdue tasks",
+        "seeAll": "{count, plural, one {See the overdue task} other {See all # overdue tasks}}",
+        "none": "Nothing is overdue."
+      },
+      "milestones": {
+        "title": "Milestones",
+        "description": "How far along each milestone is.",
+        "listLabel": "Open milestones",
+        "closedListLabel": "Closed milestones",
+        "noOpen": "No open milestones.",
+        "closedTitle": "Closed milestones",
+        "closedNote": "{count, number}",
+        "progress": "{done, number} of {total, number} done",
+        "noTasks": "No tasks yet",
+        "allCancelled": "All its tasks are cancelled",
+        "due": "Due {date}",
+        "pastDue": "Past due",
+        "more": "and {count, number} more",
+        "emptyTitle": "No milestones yet",
+        "emptyDescription": "Add one to group the tasks that work towards the same point.",
+        "emptyAction": "Add a milestone"
+      },
+      "workload": {
+        "title": "Workload",
+        "description": "Open tasks per person. A task with several people counts for each of them.",
+        "graphName": "Open tasks per person, by status. The table below has the numbers.",
+        "rows": "people",
+        "caption": "Open tasks per person",
+        "person": "Person",
+        "overdue": "Overdue",
+        "open": "Open",
+        "unassigned": "Not assigned",
+        "countLabel": "{who, select, nobody {Not assigned} other {{name}}}: {column, select, todo {{count, plural, one {# task to do} other {# tasks to do}}} in_progress {{count, plural, one {# task in progress} other {# tasks in progress}}} in_review {{count, plural, one {# task in review} other {# tasks in review}}} overdue {{count, plural, one {# overdue task} other {# overdue tasks}}} other {{count, plural, one {# open task} other {# open tasks}}}}"
       }
     },
     "settings": {
@@ -212,7 +255,7 @@
         "save": "Save milestone",
         "nameLabel": "Name",
         "descriptionLabel": "Description",
-        "descriptionHelp": "One line about what it works towards. Optional.",
+        "descriptionHelp": "One line about what it works towards, which everyone in the project sees. Optional.",
         "dueLabel": "Due date",
         "dueHelp": "Optional.",
         "emptyTitle": "No milestones yet",

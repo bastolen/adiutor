@@ -18,7 +18,9 @@
       "due": "Próximo plazo",
       "left": "Restante",
       "title": "Título",
-      "dueDate": "Fecha límite"
+      "dueDate": "Fecha límite",
+      "openTasks": "Tareas abiertas",
+      "overdue": "Vencidas"
     },
     "directions": {
       "aToZ": "de la A a la Z",
@@ -32,7 +34,9 @@
       "latestFirst": "más tardías primero",
       "earliestFirst": "más tempranas primero",
       "soonestFirst": "más próximos primero",
-      "latestDueFirst": "más lejanos primero"
+      "latestDueFirst": "más lejanos primero",
+      "mostFirst": "de más a menos",
+      "fewestFirst": "de menos a más"
     },
     "option": "{sort}, {direction}",
     "caption": "{table} (orden: {sort}, {direction})",

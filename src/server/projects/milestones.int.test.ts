@@ -6,9 +6,10 @@
  * one; nobody else does, nothing changes while signed in as someone, in an
  * archived project or while projects are off; a project has at most
  * `MAX_PROJECT_MILESTONES` open and `MAX_PROJECT_MILESTONES_IN_ALL` in all;
- * each person's changes are rate-limited; and everyone who reads the project
- * lists them, the open ones first. Which roles may do what is also in the
- * authorization matrix.
+ * each person's changes are rate-limited; everyone who reads the project
+ * lists them, the open ones first; and a project's overview reads its open
+ * ones and the ones closed most recently. Which roles may do what is also in
+ * the authorization matrix.
  */
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -32,6 +33,7 @@ import {
   changeProjectMilestone,
   closeProjectMilestone,
   listProjectMilestones,
+  milestonesForOverview,
   reopenProjectMilestone,
 } from './milestones';
 import {
@@ -511,5 +513,36 @@ describe('listing a project’s milestones', () => {
     await expect(
       listProjectMilestones(ctx, await staffActor(db, 'platform_admin'), found.key),
     ).rejects.toMatchObject({ code: 'not_found' });
+  });
+});
+
+describe('reading a project’s milestones for its overview', () => {
+  it('reads the open ones in the project’s order and the ones closed most recently, with how many are closed', async () => {
+    const found = await storeProject();
+    const later = await storeMilestone(found.id, { name: 'Beta', dueOn: '2027-06-01' });
+    const sooner = await storeMilestone(found.id, { name: 'Alpha', dueOn: '2027-01-15' });
+    const closed = await inSequence([3, 1, 2], (day) =>
+      storeMilestone(found.id, {
+        name: `Closed ${day}`,
+        closedAt: new Date(`2026-12-0${day}T10:00:00Z`),
+      }),
+    );
+    await storeMilestone((await storeProject()).id, { name: 'Another project’s' });
+    await storeMilestone((await storeProject()).id, {
+      name: 'Another project’s closed',
+      closedAt: new Date('2026-12-09T10:00:00Z'),
+    });
+
+    const read = await milestonesForOverview(db, found.id, 2);
+    expect(read.open.map(({ id }) => id)).toEqual([sooner.id, later.id]);
+    expect(read.closed.map(({ name }) => name)).toEqual(['Closed 3', 'Closed 2']);
+    expect(read.closedTotal).toBe(3);
+    expect(read.closed[0]).toEqual({
+      id: closed[0]?.id,
+      name: 'Closed 3',
+      description: '',
+      dueOn: null,
+      closedAt: new Date('2026-12-03T10:00:00Z'),
+    });
   });
 });

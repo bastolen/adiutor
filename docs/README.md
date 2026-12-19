@@ -27,7 +27,8 @@ detail, one topic each.
   their prefix, text, who may do what, and the pages.
 - [Projects](projects.md): projects beside requests, turning them on, their keys, who may do what,
   the staff members, companies and levels, the lead, what people see, their tasks with the people
-  on them and their files, My tasks, subtasks and checklists, archiving and the audit log.
+  on them and their files, My tasks, subtasks and checklists, a project's overview,
+  archiving and the audit log.
 - [Sign-in and accounts](authentication.md): sign-in methods, email links, sessions, deactivated
   accounts, the account pages and security emails.
 - [Multi-factor authentication](mfa.md): second steps, who must have them, and when a session

@@ -1,10 +1,11 @@
 /**
- * @file Another task as a line on a task's page (its subtasks, its linked
- * tasks; decision 0088): its number (a link to its page) and title, then its
- * due date (overdue said in words too), its status and who it's assigned
- * to, on one line that wraps on a narrow screen. The line's actions (a "⋯"
- * menu, a Remove button) sit beside it, in the caller's `li`. Its text
- * comes from `tasks.detail.line`.
+ * @file Another task as a line, shared by a task's page (its subtasks, its
+ * linked tasks) and a project's overview (its overdue tasks; decision 0088):
+ * its number (a link to its page) and title, then its due date (overdue said
+ * in words too), its status and who it's assigned to, on one line that
+ * wraps on a narrow screen. The line's actions (a "⋯" menu, a Remove button)
+ * sit beside it, in the caller's `li`. Its text comes from
+ * `tasks.detail.line`.
  */
 import { useLocale, useTranslations } from 'next-intl';
 
@@ -13,8 +14,8 @@ import { formatList } from '@/lib/format';
 import { taskPath } from '@/lib/tasks';
 import type { TaskSubtaskView } from '@/server/tasks';
 
-import { TaskDueBadge, TaskStatusBadge } from '../../_tasks/task-badges';
-import { TaskPeopleAvatars, useTaskPersonName } from '../../_tasks/task-person';
+import { TaskDueBadge, TaskStatusBadge } from './task-badges';
+import { TaskPeopleAvatars, useTaskPersonName } from './task-person';
 
 /** The most avatars a line shows of who the task is assigned to; a block after them says how many more. */
 const MAX_AVATARS = 3;

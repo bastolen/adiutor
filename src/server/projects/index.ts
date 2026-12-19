@@ -4,7 +4,7 @@
  * checks and locks a change to one of its tasks starts with, and the
  * conditions that find who reads it or works on it now), creating and
  * changing projects, who's in them, their milestones and labels (and
- * reading those for a project's tasks), reading them for the pages, the
+ * reading those for a project's tasks and its overview), reading them for the pages, the
  * projects someone works on for a list that spans them (My tasks), and
  * whether someone gets the Projects section of the navigation. The code
  * lives in the files next to it, and nothing outside this folder imports
@@ -56,8 +56,10 @@ export {
   listProjectMilestones,
   type MilestoneSummary,
   milestonesByIds,
+  milestonesForOverview,
   milestonesToChoose,
   type MilestoneView,
+  type OverviewMilestones,
   reopenProjectMilestone,
 } from './milestones';
 export {

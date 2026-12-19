@@ -3,7 +3,7 @@
  * and a short note (its progress, "1 of 3 done"), actions at its right, and
  * its content under it, divided from what's above by a line. Used for the
  * sections inside a task's Description card (Checklist, Subtasks, Linked
- * tasks). Each part is a group named by its title alone, so a screen reader
+ * tasks) and the closed milestones on a project's Overview. Each part is a group named by its title alone, so a screen reader
  * says which part a button belongs to, and it marks itself as a card part
  * (`data-card`) with its own heading (`data-card-heading`), so focus lands on
  * it when a control inside is removed (`restoreFocusIfLost`).

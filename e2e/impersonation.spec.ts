@@ -1,9 +1,18 @@
 /**
  * @file End-to-end tests for staff signing in as a user: what the banner, the
- * account pages and the other tabs show, who may do it, and a user turning it
- * off.
+ * account pages, a project's Overview and the other tabs show, who may do it,
+ * and a user turning it off.
  */
-import { allowStaffSignInOf, endSignInAsSoon, findUserId } from './support/db';
+import { randomUUID } from 'node:crypto';
+
+import {
+  allowStaffSignInOf,
+  endSignInAsSoon,
+  findUserId,
+  removeProject,
+  setProjects,
+  storeProject,
+} from './support/db';
 import {
   CLIENT_WATCHER,
   COMPANY_OWNER,
@@ -148,6 +157,32 @@ test("the Admin's other tabs load afresh as the user, and back, without a click"
   await expect(other).toHaveURL('/account');
   await expect(otherName).toContainText(PLATFORM_ADMIN.name);
   await expect(otherName.getByRole('button')).toBeEnabled();
+});
+
+test('a project’s Overview has no description pencil while signed in as a Manager', async ({
+  page,
+  putBack,
+}) => {
+  const key = `S${randomUUID().slice(0, 6).toUpperCase()}`;
+  putBack(() => setProjects(false));
+  putBack(() => removeProject(key));
+  await setProjects(true);
+  await storeProject({ key, name: `Adiutor Tests Signed in as ${key}` });
+  const about = page.getByRole('region', { name: 'About' });
+  const pencil = about.getByRole('button', { name: 'Edit description' });
+
+  // The Manager's role lets them edit every project, so as themself they get the pencil.
+  await signIn(page, STEP_UP_MANAGER);
+  await page.goto(`/projects/${key}`);
+  await expect(pencil).toBeVisible();
+
+  // The Admin signed in as them sees the same page, read-only.
+  await page.context().clearCookies();
+  await signIn(page, PLATFORM_ADMIN);
+  await signInAsUser(page, STEP_UP_MANAGER.name);
+  await page.goto(`/projects/${key}`);
+  await expect(about).toBeVisible();
+  await expect(pencil).toHaveCount(0);
 });
 
 test('the tab loads afresh as the Admin once the sign-in as a user has ended by itself', async ({

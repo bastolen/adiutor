@@ -15,9 +15,9 @@ import { MAX_TASK_LINKS } from '@/lib/input-rules';
 import { formatTaskNumber, type TaskLinkKind } from '@/lib/tasks';
 import type { TaskLinkedView, TaskView } from '@/server/tasks';
 
+import TaskLine from '../../_tasks/task-line';
 import { unlinkTaskAction } from './link-actions';
 import { LinkTaskButton } from './link-dialogs';
-import TaskLine from './task-line';
 import { TaskSection } from './task-sections';
 
 /** The number the dialog's hint gives as an example of what to type: another task's. */
