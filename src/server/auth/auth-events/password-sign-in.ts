@@ -11,7 +11,7 @@ import { normalizeEmail } from '@/lib/email-address';
 
 import { recordEvent } from '../../audit';
 import { type AuthHookContext, safely, auditContext } from './hook-context';
-import rememberLanguageAndTimeZone from './language-and-time-zone';
+import rememberPreferences from './preferences';
 import { recordSignIn } from './session-hooks';
 import { markSessionVerified } from './session-records';
 
@@ -74,7 +74,7 @@ export async function afterPasswordSignIn(ctx: AuthHookContext): Promise<void> {
       }
     });
     await safely('remember the language and time zone', () =>
-      rememberLanguageAndTimeZone(ctx, created.userId),
+      rememberPreferences(ctx, created.userId),
     );
     return;
   }

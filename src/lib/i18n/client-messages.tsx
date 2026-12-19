@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 
 import IntlClientProvider from './intl-client-provider';
 import { type MessagesGroup, pickMessages } from './messages';
+import requestTimeFormat from './request-time-format';
 
 /** Props of {@link ClientMessages}. */
 interface ClientMessagesProps {
@@ -26,16 +27,18 @@ interface ClientMessagesProps {
  * the smallest part that needs it.
  */
 export default async function ClientMessages({ namespaces, children }: ClientMessagesProps) {
-  const [locale, messages, timeZone] = await Promise.all([
+  const [locale, messages, timeZone, timeFormat] = await Promise.all([
     getLocale(),
     getMessages(),
     getTimeZone(),
+    requestTimeFormat(),
   ]);
   return (
     <IntlClientProvider
       locale={locale}
       messages={pickMessages(messages, ['common', ...namespaces])}
       timeZone={timeZone}
+      timeFormat={timeFormat}
     >
       {children}
     </IntlClientProvider>

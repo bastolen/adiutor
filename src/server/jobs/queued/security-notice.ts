@@ -28,7 +28,12 @@ export default handleQueuedJob(
     const { userId, kind, auditEventId, providerId, role, companyId, staffUserId, appId } =
       job.payload;
     const [recipient] = await ctx.db
-      .select({ email: user.email, locale: user.locale, timeZone: user.timeZone })
+      .select({
+        email: user.email,
+        locale: user.locale,
+        timeZone: user.timeZone,
+        timeFormat: user.timeFormat,
+      })
       .from(user)
       .where(eq(user.id, userId));
     if (!recipient) {
@@ -67,6 +72,7 @@ export default handleQueuedJob(
         email: recipient.email,
         savedLocale: recipient.locale,
         savedTimeZone: recipient.timeZone,
+        savedTimeFormat: recipient.timeFormat,
         kind,
         // The change's own time when its event says; else when it was queued, right after it.
         when: event?.at ?? job.queuedAt,

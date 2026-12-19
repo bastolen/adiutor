@@ -3,8 +3,8 @@
  *
  * Registers Testing Library's DOM matchers (e.g. `toBeInTheDocument()`),
  * unmounts rendered components after each test, and stands in for next-intl
- * so everything renders in English (US) and UTC without a request or a provider
- * (`tests/i18n/next-intl-mocks.ts`; `renderInLocale` for other languages and zones),
+ * so everything renders in English (US), UTC and the 24-hour clock without a request
+ * or a provider (`tests/i18n/next-intl-mocks.ts`; `renderInLocale` for others),
  * and gives components a router that does nothing.
  */
 import '@testing-library/jest-dom/vitest';
@@ -18,6 +18,7 @@ import {
   nextIntlMock,
   nextIntlServerMock,
   testLocale,
+  testTimeFormat,
   testTimeZone,
 } from './tests/i18n/next-intl-mocks';
 
@@ -105,11 +106,20 @@ vi.mock('@/lib/i18n/request-time-zone', () => ({
    */
   default: async () => testTimeZone.current,
 }));
+vi.mock('@/lib/i18n/request-time-format', () => ({
+  /**
+   * The request's time format in tests.
+   *
+   * @returns `testTimeFormat.current`.
+   */
+  default: async () => testTimeFormat.current,
+}));
 
 afterEach(() => {
   cleanup();
   testLocale.current = DEFAULT_LOCALE;
   testTimeZone.current = DEFAULT_TIME_ZONE;
+  testTimeFormat.current = '24h';
 });
 
 /**

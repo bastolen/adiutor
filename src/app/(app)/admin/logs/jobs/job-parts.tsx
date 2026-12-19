@@ -166,7 +166,7 @@ function minuteIn(at: Date, timeZone: string): number {
 
 /**
  * A recurring job's schedule in words, in the reader's zone ("Every 5
- * minutes", "Every day at 4:15 AM"), or the cron expression, marked as UTC,
+ * minutes", "Every day at 04:15"), or the cron expression, marked as UTC,
  * when words can't say it. The hour and minute come from the schedule's next
  * run, so they're right for the reader today, daylight saving included.
  *

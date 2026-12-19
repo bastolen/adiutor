@@ -20,6 +20,7 @@ import {
 import { emailColours, emailName } from '@/components/email/theme';
 import type { Email } from '@/lib/email';
 import { formatDateTime } from '@/lib/format';
+import type { DefaultTimeFormat } from '@/lib/i18n/time-formats';
 import translator from '@/lib/i18n/translator';
 import { HELD_MAIL_DAYS } from '@/lib/incoming-mail';
 
@@ -39,6 +40,8 @@ export interface HeldMailEmailProps extends EmailBaseProps {
    * saved one, else Adiutor's default (`recipientTimeZone`).
    */
   timeZone: string;
+  /** How the recipient's times are written: their own choice, else the default (`recipientTimeFormat`). */
+  timeFormat: DefaultTimeFormat;
   /** Link to the page where the mail is reviewed and raised or added. */
   url: string;
   /**
@@ -58,6 +61,7 @@ export default function HeldMailEmail({
   supportAddress,
   receivedAt,
   timeZone,
+  timeFormat,
   url,
   reference = null,
   locale,
@@ -67,7 +71,7 @@ export default function HeldMailEmail({
   const t = translator(locale, 'emails.heldMail');
   const colours = emailColours(brand);
   const staff = emailName(brand);
-  const when = formatDateTime(receivedAt, locale, timeZone);
+  const when = formatDateTime(receivedAt, locale, timeZone, timeFormat);
   return (
     <EmailLayout
       preview={reference === null ? t('subject') : t('subjectReply', { reference })}
@@ -104,6 +108,7 @@ HeldMailEmail.PreviewProps = {
   supportAddress: 'support@adiutor.dev',
   receivedAt: new Date('2026-10-23T14:05:00Z'),
   timeZone: 'Europe/Amsterdam',
+  timeFormat: '24h',
   url: 'https://adiutor.dev/mail/example',
 } satisfies HeldMailEmailProps;
 

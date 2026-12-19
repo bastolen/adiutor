@@ -74,7 +74,7 @@ describe('HeldMailStep', () => {
       screen.getByRole('heading', { level: 1, name: 'Raise your mail as a request?' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText('Adiutor Tests got a mail from your address on Dec 11, 2026, 9:04 AM.', {
+      screen.getByText('Adiutor Tests got a mail from your address on Dec 11, 2026, 09:04.', {
         exact: false,
       }),
     ).toBeInTheDocument();
@@ -236,7 +236,7 @@ describe('HeldMailStep', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Adiutor Tests got a mail from your address on Dec 11, 2026, 9:04 AM. Check what the reply will say, then add it to the request.',
+        'Adiutor Tests got a mail from your address on Dec 11, 2026, 09:04. Check what the reply will say, then add it to the request.',
       ),
     ).toBeInTheDocument();
     // The request instead of a company and a title.

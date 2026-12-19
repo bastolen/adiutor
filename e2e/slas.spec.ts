@@ -144,9 +144,9 @@ test('a staff Admin sets the business hours and adds and removes a closed day', 
   await hours.getByRole('button', { name: 'Save business hours' }).click();
   await expect(toasts(page)).toContainText('Business hours saved.');
   const row = settingRow(page, 'Business hours');
-  await expect(row).toContainText('Thursday, 8:30 AM to');
+  await expect(row).toContainText('Thursday, 08:30 to');
   await page.reload();
-  await expect(row).toContainText('Thursday, 8:30 AM to');
+  await expect(row).toContainText('Thursday, 08:30 to');
   await openSetting(page, 'Business hours');
   await expect(hours.getByLabel('Opens at')).toHaveValue('08:30');
   await expect(hours.getByRole('checkbox', { name: 'Friday' })).not.toBeChecked();

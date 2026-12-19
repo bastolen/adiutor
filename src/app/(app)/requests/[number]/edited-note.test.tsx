@@ -50,7 +50,7 @@ describe('EditedNote', () => {
       editedAt: new Date('2026-11-14T10:30:00Z'),
     });
 
-    expect(screen.getByText('Edited')).toHaveAttribute('title', 'Edited Nov 14, 2026, 10:30 AM');
+    expect(screen.getByText('Edited')).toHaveAttribute('title', 'Edited Nov 14, 2026, 10:30');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
@@ -88,10 +88,10 @@ describe('EditedNote', () => {
     // Wide, since a text can hold code and tables.
     expect(dialog).toHaveClass('max-w-3xl');
     const versions = [...dialog.querySelectorAll('li')].map((item) => item.textContent);
-    expect(versions[0]).toContain('Sam Support changed this on Nov 14, 2026, 10:30 AM.');
+    expect(versions[0]).toContain('Sam Support changed this on Nov 14, 2026, 10:30.');
     expect(versions[0]).toContain('Second.');
     // Someone without a name, or whose account is gone, is named by their side.
-    expect(versions[1]).toContain('Adiutor Tests Alpha changed this on Nov 13, 2026, 12:00 PM.');
+    expect(versions[1]).toContain('Adiutor Tests Alpha changed this on Nov 13, 2026, 12:00.');
     expect(versions[1]).toContain('First.');
     // Every version is there: nothing says some aren't.
     expect(dialog).not.toHaveTextContent('older version');

@@ -42,7 +42,7 @@ import {
   isWrongCurrentPassword,
 } from './finished-request';
 import { type AuthHookContext, safely, audit, auditAndNotify } from './hook-context';
-import rememberLanguageAndTimeZone from './language-and-time-zone';
+import rememberPreferences from './preferences';
 import {
   refreshSignedInProviderMfa,
   stepUpOutcomeOf,
@@ -281,7 +281,7 @@ async function reactToSuccess(
     // deleted for the code step, so `afterPasswordSignIn` does it once the session stays.
     if (path !== '/sign-in/email') {
       await safely('remember the language and time zone', () =>
-        rememberLanguageAndTimeZone(ctx, newSession.user.id),
+        rememberPreferences(ctx, newSession.user.id),
       );
     }
   }

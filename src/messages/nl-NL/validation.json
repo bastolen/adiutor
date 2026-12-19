@@ -237,6 +237,7 @@
     },
     "requestPrefix": "Gebruik één tot vijf letters of cijfers voor het voorvoegsel, beginnend met een letter, bijvoorbeeld AD.",
     "locale": "Kies een van de talen.",
+    "timeFormat": "Kies een van de tijdnotaties.",
     "timeZone": "Kies een van de tijdzones.",
     "webhookName": {
       "empty": "Vul een naam in voor de webhook.",

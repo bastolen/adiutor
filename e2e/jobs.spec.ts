@@ -36,9 +36,7 @@ async function expectJobs(page: Page) {
   await expect(scheduled.getByText('retention', { exact: true })).toBeVisible();
   await expect(scheduled.getByText(/^Deletes audit events after a year/)).toBeVisible();
   // In the reader's zone, UTC in the tests.
-  await expect(
-    scheduled.getByText(/^Every day at 3:15\sAM$/).filter({ visible: true }),
-  ).toBeVisible();
+  await expect(scheduled.getByText(/^Every day at 03:15$/).filter({ visible: true })).toBeVisible();
   await expect(
     scheduled.getByText('Every 5 minutes').filter({ visible: true }).first(),
   ).toBeVisible();
@@ -79,9 +77,7 @@ test('a staff Admin elsewhere reads when jobs run in their own zone', async ({ c
 
   const scheduled = page.getByRole('table', { name: 'Scheduled jobs' });
   // 3:15 in UTC is 12:15 in Tokyo.
-  await expect(
-    scheduled.getByText(/^Every day at 12:15\sPM$/).filter({ visible: true }),
-  ).toBeVisible();
+  await expect(scheduled.getByText(/^Every day at 12:15$/).filter({ visible: true })).toBeVisible();
   await expect(page.getByText('Times are in UTC.')).toHaveCount(0);
 });
 

@@ -17,7 +17,7 @@ describe('RelativeTime', () => {
 
     const time = container.querySelector('time');
     expect(time).toHaveAttribute('datetime', LONG_AGO.toISOString());
-    expect(time).toHaveAttribute('title', 'Mar 4, 2020, 10:15 AM');
+    expect(time).toHaveAttribute('title', 'Mar 4, 2020, 10:15');
     expect(container.querySelector('.sr-only')).toBeNull();
   });
 
@@ -26,14 +26,14 @@ describe('RelativeTime', () => {
 
     const time = container.querySelector('time');
     const spoken = container.querySelector('span.sr-only');
-    expect(spoken).toHaveTextContent(', Mar 4, 2020, 10:15 AM');
+    expect(spoken).toHaveTextContent(', Mar 4, 2020, 10:15');
     expect(time?.nextElementSibling).toBe(spoken);
   });
 
   it("gives the exact moment in the reader's zone", () => {
     const { container } = renderInLocale('en-US', <RelativeTime date={LONG_AGO} />, 'Asia/Kolkata');
 
-    expect(container.querySelector('time')).toHaveAttribute('title', 'Mar 4, 2020, 3:45 PM');
+    expect(container.querySelector('time')).toHaveAttribute('title', 'Mar 4, 2020, 15:45');
   });
 
   it('says never for no date, with nothing added for screen readers', () => {

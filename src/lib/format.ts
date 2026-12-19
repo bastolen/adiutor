@@ -4,13 +4,14 @@
  * Components pass the request's locale and zone (`getLocale()` and
  * `getTimeZone()`, or `useLocale()` and `useTimeZone()`), client components
  * the provider's (`useLocale()` and `useTimeZone()`), and emails the
- * recipient's (`recipientLocale`, `recipientTimeZone`). A page shows a time
+ * recipient's (`recipientLocale`, `recipientTimeZone`, `recipientTimeFormat`). A page shows a time
  * of day only through the reader's times (`useReaderTimes`, `getReaderTimes`),
  * which use the formats here ({@link timeFormats}) without naming the zone
  * (it's the reader's own); an email uses {@link formatDateTime}, which names
  * it, since it's read elsewhere. See docs/i18n.md, "Formatting".
  */
 import type { Locale } from './i18n/locales';
+import type { DefaultTimeFormat } from './i18n/time-formats';
 
 /** Date format: day, short month, year (e.g. "Oct 23, 2026" or "23 okt 2026"). */
 const DATE_OPTIONS = {
@@ -20,7 +21,7 @@ const DATE_OPTIONS = {
 } satisfies Intl.DateTimeFormatOptions;
 
 /**
- * Date and time format (e.g. "Oct 23, 2026, 2:05 PM"). Separate fields
+ * Date and time format (e.g. "Oct 23, 2026, 14:05"). Separate fields
  * rather than `dateStyle`, which can't be combined with `timeZoneName`.
  */
 const DATE_TIME_OPTIONS = {
@@ -29,25 +30,37 @@ const DATE_TIME_OPTIONS = {
   minute: '2-digit',
 } satisfies Intl.DateTimeFormatOptions;
 
-/** Time format, for a moment later today (e.g. "2:05 PM" or "14:05"). */
+/** Format of a time alone, for a moment later today (e.g. "14:05"). */
 const TIME_OPTIONS = {
   hour: 'numeric',
   minute: '2-digit',
 } satisfies Intl.DateTimeFormatOptions;
 
 /**
- * The formats that show a time of day, by name: the one place that says how.
- * next-intl carries them to every page and component (its `formats`), where
- * the reader's times use them by name (`readerTimes`), and emails use them
- * through {@link formatDateTime}.
+ * The clock each time format asks for. Automatic asks for none, so the
+ * language decides. Never `hour12: false`, which can write midnight as 24:05.
+ */
+const CLOCKS = {
+  auto: {},
+  '12h': { hourCycle: 'h12' },
+  '24h': { hourCycle: 'h23' },
+} satisfies Record<DefaultTimeFormat, Intl.DateTimeFormatOptions>;
+
+/**
+ * The formats that show a time of day, by name: the one place that says how,
+ * and which clock a time format means. next-intl carries them to every page
+ * and component (its `formats`), where the reader's times use them by name
+ * (`readerTimes`), and emails use them through {@link formatDateTime}.
  *
+ * @param timeFormat - How the reader wants times written (`requestTimeFormat`, `recipientTimeFormat`).
  * @returns The formats: a date and time, the same with the zone named, and a time alone.
  */
-export function timeFormats() {
+export function timeFormats(timeFormat: DefaultTimeFormat) {
+  const clock = CLOCKS[timeFormat];
   return {
-    dateTime: DATE_TIME_OPTIONS,
-    dateTimeWithZone: { ...DATE_TIME_OPTIONS, timeZoneName: 'short' },
-    time: TIME_OPTIONS,
+    dateTime: { ...DATE_TIME_OPTIONS, ...clock },
+    dateTimeWithZone: { ...DATE_TIME_OPTIONS, ...clock, timeZoneName: 'short' },
+    time: { ...TIME_OPTIONS, ...clock },
   } satisfies Record<string, Intl.DateTimeFormatOptions>;
 }
 
@@ -58,20 +71,20 @@ const dateTimeFormats = new Map<string, Intl.DateTimeFormat>();
  * The formatter of a date, or of an email's date and time, in a language and
  * zone.
  *
- * @param kind - Which format: a date, or a date and time with its zone.
  * @param locale - The reader's language.
  * @param timeZone - The reader's zone.
+ * @param timeFormat - How the time is written, or `null` for a date alone.
  * @returns The formatter.
  */
 function dateTimeFormat(
-  kind: 'date' | 'dateTime',
   locale: Locale,
   timeZone: string,
+  timeFormat: DefaultTimeFormat | null,
 ): Intl.DateTimeFormat {
-  const key = `${kind}|${locale}|${timeZone}`;
+  const key = `${timeFormat ?? 'date'}|${locale}|${timeZone}`;
   let format = dateTimeFormats.get(key);
   if (!format) {
-    const options = kind === 'date' ? DATE_OPTIONS : timeFormats().dateTimeWithZone;
+    const options = timeFormat ? timeFormats(timeFormat).dateTimeWithZone : DATE_OPTIONS;
     format = new Intl.DateTimeFormat(locale, { ...options, timeZone });
     dateTimeFormats.set(key, format);
   }
@@ -90,7 +103,7 @@ const relativeFormats = new Map<Locale, Intl.RelativeTimeFormat>();
  * @returns The formatted date, e.g. "Oct 23, 2026".
  */
 export default function formatDate(date: Date, locale: Locale, timeZone: string): string {
-  return dateTimeFormat('date', locale, timeZone).format(date);
+  return dateTimeFormat(locale, timeZone, null).format(date);
 }
 
 /** Calendar day format: weekday, day, short month, year (e.g. "Fri, Dec 25, 2026"). */
@@ -187,10 +200,16 @@ export function formatWeekday(
  * @param date - The moment.
  * @param locale - The recipient's language.
  * @param timeZone - The recipient's zone.
- * @returns The formatted moment, e.g. "Oct 23, 2026, 2:05 PM CET".
+ * @param timeFormat - How the recipient wants times written (`recipientTimeFormat`).
+ * @returns The formatted moment, e.g. "Oct 23, 2026, 14:05 UTC".
  */
-export function formatDateTime(date: Date, locale: Locale, timeZone: string): string {
-  return dateTimeFormat('dateTime', locale, timeZone).format(date);
+export function formatDateTime(
+  date: Date,
+  locale: Locale,
+  timeZone: string,
+  timeFormat: DefaultTimeFormat,
+): string {
+  return dateTimeFormat(locale, timeZone, timeFormat).format(date);
 }
 
 /**

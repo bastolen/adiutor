@@ -116,7 +116,7 @@ test.describe('as a staff Admin', () => {
     await page.goto('/admin/logs?from=2020-03-05&to=2020-03-05');
     // The day in Tokyo, with the time there on hover (the row shows it once per screen width).
     const shown = auditTable(page).getByText('Mar 5, 2020').filter({ visible: true }).first();
-    await expect(shown).toHaveAttribute('title', 'Mar 5, 2020, 5:00 AM');
+    await expect(shown).toHaveAttribute('title', 'Mar 5, 2020, 05:00');
     await page.goto('/admin/logs?from=2020-03-04&to=2020-03-04');
     await expect(page.getByText('Nothing in this selection')).toBeVisible();
   });

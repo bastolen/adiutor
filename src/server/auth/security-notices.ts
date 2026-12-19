@@ -9,6 +9,7 @@
 import type { DatabaseOrTransaction } from '@/db';
 import { sendFailureOf } from '@/lib/email';
 import type { Locale } from '@/lib/i18n/locales';
+import type { TimeFormat } from '@/lib/i18n/time-formats';
 import type { SecurityNoticeKind } from '@/lib/security-notice-kinds';
 
 import type { ServiceContext } from '../context';
@@ -67,27 +68,30 @@ export async function queueSecurityNotice(
  * straight away: the account's row is gone, so the notice can't wait for the
  * queue, whose job looks the user up. It's written in the language the
  * account saved (read before the deletion), else Adiutor's default language,
- * else English (US) (`recipientLocale`), with its time in the zone the
- * account saved, else Adiutor's default zone (`recipientTimeZone`), and never
+ * else English (US) (`recipientLocale`), with its time in the zone and the
+ * time format the account saved, else the default ones (`recipientTimeZone`,
+ * `recipientTimeFormat`), and never
  * names a device: the account was deleted by a staff Admin.
  *
  * @param ctx - Service context (database, email, app URL).
  * @param email - The deleted account's address.
- * @param savedLocale - The language the account saved, read before the deletion.
- * @param savedTimeZone - The time zone the account saved, read before the deletion.
+ * @param saved - What the account saved, read before the deletion.
+ * @param saved.locale - Its language, if any.
+ * @param saved.timeZone - Its time zone, if any.
+ * @param saved.timeFormat - Its time format, if any.
  * @returns Whether it was sent (never throws: a failure is logged).
  */
 export async function sendAccountDeletedNotice(
   ctx: Pick<ServiceContext, 'db' | 'sendEmail' | 'baseUrl'>,
   email: string,
-  savedLocale: Locale | null,
-  savedTimeZone: string | null,
+  saved: { locale: Locale | null; timeZone: string | null; timeFormat: TimeFormat | null },
 ): Promise<boolean> {
   try {
     const message = await buildSecurityNotice(ctx, {
       email,
-      savedLocale,
-      savedTimeZone,
+      savedLocale: saved.locale,
+      savedTimeZone: saved.timeZone,
+      savedTimeFormat: saved.timeFormat,
       kind: 'account_deleted',
       when: new Date(),
     });

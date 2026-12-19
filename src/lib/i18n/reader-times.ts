@@ -1,7 +1,7 @@
 /**
  * @file The one way pages and components show a time of day: in the reader's
- * language and time zone, with the formats next-intl was given for the
- * request (`timeFormats`, through `src/lib/i18n/request.ts` and the
+ * language, time zone and time format, with the formats next-intl was given
+ * for the request (`timeFormats`, through `src/lib/i18n/request.ts` and the
  * providers). `useReaderTimes()` is for components, server or client;
  * async server code uses `getReaderTimes()` (`request-times.ts`), and emails
  * `formatDateTime` (`src/lib/format.ts`). See docs/i18n.md, "Formatting".
@@ -11,7 +11,7 @@ import { useFormatter } from 'next-intl';
 /** Shows times of day to the reader. */
 export interface ReaderTimes {
   /**
-   * A date and time, e.g. "Oct 23, 2026, 2:05 PM". Pages leave the zone out,
+   * A date and time, e.g. "Oct 23, 2026, 14:05" or "Oct 23, 2026, 2:05 PM". Pages leave the zone out,
    * since it's the reader's own.
    *
    * @param date - The moment.
@@ -20,14 +20,14 @@ export interface ReaderTimes {
    */
   dateTime: (date: Date, options?: { zoneName?: boolean }) => string;
   /**
-   * The time of a moment later today, e.g. "2:05 PM", where the date would
+   * The time of a moment later today, e.g. "14:05" or "2:05 PM", where the date would
    * only add noise.
    *
    * @param date - The moment.
    */
   time: (date: Date) => string;
   /**
-   * A clock time that belongs to no day or zone (business hours), e.g. "9:00 AM".
+   * A clock time that belongs to no day or zone (business hours), e.g. "09:00" or "9:00 AM".
    *
    * @param minutes - Minutes after midnight.
    */

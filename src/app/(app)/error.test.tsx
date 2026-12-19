@@ -77,7 +77,7 @@ describe('AppError', () => {
     expect(await screen.findByText('7KQ2-M9XD')).toBeInTheDocument();
     rerender(<AppError error={error} retry={vi.fn()} />);
 
-    expect(screen.getByText('Oct 28, 2026, 6:40 PM')).toBeInTheDocument();
+    expect(screen.getByText('Oct 28, 2026, 18:40')).toBeInTheDocument();
     expect(reportErrorAction).toHaveBeenCalledOnce();
     expect(reportErrorAction).toHaveBeenCalledWith({
       name: 'TypeError',

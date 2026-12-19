@@ -18,6 +18,7 @@ import { generateToken, hashToken } from '@/lib/sign-in/tokens';
 import { loadEmailBrand } from '../../branding';
 import type { ServiceContext } from '../../context';
 import recipientLocale from '../../recipient-locale';
+import recipientTimeFormat from '../../recipient-time-format';
 import recipientTimeZone from '../../recipient-time-zone';
 import { defineRecurringJob } from '../define';
 
@@ -94,6 +95,8 @@ async function loadDueInvitations(ctx: ServiceContext) {
       // The same for the zone: the invitee's own, else the sender's when they sent it.
       recipientTimeZone: recipient.timeZone,
       timeZone: invitation.timeZone,
+      // Their own time format only: an invitation keeps none of its sender's.
+      recipientTimeFormat: recipient.timeFormat,
     })
     .from(invitation)
     .leftJoin(company, eq(company.id, invitation.companyId))
@@ -201,6 +204,7 @@ async function remind(
         url: `${ctx.baseUrl}/invite/${token}`,
         expiresAt: found.expiresAt,
         timeZone: await recipientTimeZone(ctx, found.recipientTimeZone, found.timeZone),
+        timeFormat: await recipientTimeFormat(ctx, found.recipientTimeFormat),
       }),
     );
   } catch (error) {
