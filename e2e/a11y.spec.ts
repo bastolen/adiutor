@@ -3,7 +3,8 @@
  * the WCAG 2.2 A and AA rules, plus a reflow check on a narrow screen (for
  * signed-in pages also while they still show their loading placeholders) and
  * a check that no field is small enough for phones to zoom in on. The
- * signed-in pages are scanned as the staff Admin; the pages that look
+ * signed-in pages are scanned as the staff Admin (a project's Overview also
+ * filled with tasks, milestones and its workload graph); the pages that look
  * different to someone at a company (the dashboard, the requests) also as a
  * Client and as a Watcher. The invitation and invite-link pages are scanned
  * with real tokens (stored in `beforeAll`), signed out and signed in.
@@ -1734,6 +1735,40 @@ test.describe('in forced-colours mode', () => {
         );
       });
 
+      test('a project’s filled Overview: tasks per status, overdue tasks, milestones and the workload graph', async ({
+        page,
+        putBack,
+      }) => {
+        const { key } = await storeProjectToLookAt(putBack, 'work');
+        // An open milestone past due with progress, one still ahead and a closed one.
+        const launch = await storeMilestone(key, { name: 'Launch', dueOn: '2026-02-01' });
+        await storeMilestone(key, { name: 'Beta', dueOn: '2099-01-01' });
+        const kickoff = await storeMilestone(key, { name: 'Kickoff', closed: true });
+        const overdue = await storeTask(key, {
+          title: 'Draft the brief',
+          status: 'in_progress',
+          dueOn: '2026-01-06',
+          milestoneId: launch,
+        });
+        await storeTask(key, { title: 'Ship the logo', status: 'done', milestoneId: launch });
+        await storeTask(key, { title: 'Hold the kickoff', status: 'done', milestoneId: kickoff });
+        await storeTask(key, { title: 'Review the page', status: 'in_review' });
+        await storeTask(key, { title: 'Drop the video', status: 'cancelled' });
+        await storeSubtask(key, overdue, { title: 'Outline the brief', status: 'todo' });
+        await storeTaskAssignee(overdue, PLATFORM_ADMIN.email);
+
+        await page.goto(`/projects/${key}`);
+        const workload = page.getByRole('region', { name: 'Workload' });
+        await expect(workload.locator('.recharts-wrapper .recharts-surface')).toBeVisible();
+        await expect(page.getByRole('region', { name: 'Overdue' })).toContainText(overdue);
+        await page
+          .getByRole('region', { name: 'Milestones' })
+          .getByRole('button', { name: /^Closed milestones/ })
+          .click();
+        await expect(page.getByRole('link', { name: 'Kickoff' })).toBeVisible();
+        await expectAccessible(page);
+      });
+
       test('a project’s milestones and labels: the Settings cards with their dialogs, the list’s filter menus and a task’s dialogs', async ({
         page,
         putBack,
@@ -2126,6 +2161,8 @@ test.describe('in forced-colours mode', () => {
         await expectAccessible(page);
         await page.goto(`/projects/${key}`);
         await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+        // Its numbers too: the one task is open and assigned to nobody.
+        await expect(page.getByRole('region', { name: 'Workload' })).toContainText('Not assigned');
         await expectAccessible(page);
         await page.goto(`/projects/${key}/tasks`);
         await expect(page.getByRole('link', { name: 'Replace the hero image' })).toBeVisible();

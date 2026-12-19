@@ -6,14 +6,29 @@
  * their navigation, their list and its page, each with their company's
  * level, while someone at a company without access and a Support staff
  * member who isn't on it get the 404 page, and no Projects in their
- * navigation. Projects are turned off again afterwards, as every other spec
- * expects them.
+ * navigation. A second test fills a project with tasks, milestones and
+ * assignees and reads its Overview's cards (Tasks, Overdue, Milestones and
+ * Workload) as a staff member and as a company's Watcher, who see the same
+ * numbers, and follows their links into the Tasks list, filtered. Projects
+ * are turned off again afterwards, as every other spec expects them.
  */
 import { randomUUID } from 'node:crypto';
 
 import type { Browser, Locator, Page } from '@playwright/test';
 
-import { createCompany, removeProject, setProjects, storePerson } from './support/db';
+import {
+  createCompany,
+  removeProject,
+  setProjects,
+  storeMilestone,
+  storePerson,
+  storeProject,
+  storeProjectAccess,
+  storeProjectMember,
+  storeSubtask,
+  storeTask,
+  storeTaskAssignee,
+} from './support/db';
 import { PLATFORM_ADMIN, STAFF_NAME, SUPPORT_STAFF } from './support/fixtures';
 import {
   freshAddress,
@@ -222,4 +237,254 @@ test('staff create a project and give companies access, and each sees it at its 
   await expect(support.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
   await expect(support).toHaveTitle(`Not found · ${STAFF_NAME}`);
   await expect(navigation(support).getByRole('link', { name: 'Projects' })).toHaveCount(0);
+});
+
+/**
+ * Someone stored at a company, signed in on a browser of their own.
+ *
+ * @param browser - The browser.
+ * @param person - Who they are.
+ * @param person.name - Their name.
+ * @param person.email - Their email address.
+ * @param person.password - Their password.
+ * @returns Their page.
+ */
+async function signedInOnOwnBrowser(
+  browser: Browser,
+  person: { name: string; email: string; password: string },
+): Promise<Page> {
+  const page = await (
+    await browser.newContext({ extraHTTPHeaders: { 'X-Forwarded-For': randomClientIp() } })
+  ).newPage();
+  await signIn(page, person);
+  return page;
+}
+
+/**
+ * The tasks a Tasks list shows, as its rows: every task's row names its
+ * number with the project's key.
+ *
+ * @param page - The browser page.
+ * @param key - The project's key.
+ * @returns The rows of tasks.
+ */
+function taskRows(page: Page, key: string): Locator {
+  return page.getByRole('row').filter({ hasText: `${key}-` });
+}
+
+test('a project’s overview shows its numbers to the staff and a company’s Watcher, and they open the filtered list', async ({
+  page,
+  browser,
+  putBack,
+}) => {
+  const suffix = randomUUID().slice(0, 8);
+  const key = `O${suffix.slice(0, 6).toUpperCase()}`;
+  const company = `Adiutor Tests Overview ${suffix}`;
+  putBack(() => setProjects(false));
+  putBack(() => removeProject(key));
+  await setProjects(true);
+
+  // A company with a Client and a Watcher, working on a project of its own that the staff Admin
+  // is a staff member of.
+  const companyId = await createCompany({
+    name: company,
+    slug: company.toLowerCase().replaceAll(' ', '-'),
+  });
+  const client = {
+    name: `Client of ${company}`,
+    email: freshAddress('overview-client'),
+    password: PASSWORD,
+  };
+  const watcher = {
+    name: `Watcher of ${company}`,
+    email: freshAddress('overview-watcher'),
+    password: PASSWORD,
+  };
+  await storePerson(client, companyId, 'client');
+  await storePerson(watcher, companyId, 'watcher');
+  await storeProject({ key, name: `Adiutor Tests Overview ${suffix}` });
+  await storeProjectAccess(key, companyId, 'work');
+  await storeProjectMember(key, PLATFORM_ADMIN.email);
+
+  // Milestones: Launch is open and past due, with half its tasks done; Beta is open and has no
+  // task; Kickoff is closed.
+  const launch = await storeMilestone(key, { name: `Launch ${suffix}`, dueOn: '2026-02-01' });
+  await storeMilestone(key, { name: `Beta ${suffix}`, dueOn: '2099-01-01' });
+  const kickoff = await storeMilestone(key, { name: `Kickoff ${suffix}`, closed: true });
+
+  // Six open tasks are overdue (the oldest first), two in each open status, and the others are
+  // not: one to do without a due date, and a done and a cancelled one with past dates.
+  const draft = await storeTask(key, {
+    title: 'Draft the brief',
+    status: 'todo',
+    dueOn: '2026-01-06',
+    milestoneId: launch,
+  });
+  const copy = await storeTask(key, {
+    title: 'Write the copy',
+    status: 'todo',
+    dueOn: '2026-01-07',
+    milestoneId: launch,
+  });
+  const design = await storeTask(key, {
+    title: 'Design the page',
+    status: 'in_progress',
+    dueOn: '2026-01-08',
+  });
+  await storeTask(key, { title: 'Build the page', status: 'in_progress', dueOn: '2026-01-09' });
+  const review = await storeTask(key, {
+    title: 'Review the page',
+    status: 'in_review',
+    dueOn: '2026-01-10',
+  });
+  const lastOverdue = await storeTask(key, {
+    title: 'Check the links',
+    status: 'in_review',
+    dueOn: '2026-01-11',
+  });
+  const idea = await storeTask(key, { title: 'Collect ideas', status: 'todo' });
+  await storeTask(key, {
+    title: 'Ship the logo',
+    status: 'done',
+    dueOn: '2026-01-05',
+    milestoneId: launch,
+  });
+  await storeTask(key, { title: 'Pick the colours', status: 'done', milestoneId: launch });
+  await storeTask(key, {
+    title: 'Drop the video',
+    status: 'cancelled',
+    dueOn: '2026-01-04',
+    milestoneId: launch,
+  });
+  await storeTask(key, { title: 'Hold the kickoff', status: 'done', milestoneId: kickoff });
+  await storeSubtask(key, draft, { title: 'Outline the brief', status: 'done' });
+  // The Client has two tasks, the staff Admin three, one of them shared.
+  await storeTaskAssignee(draft, client.email);
+  await storeTaskAssignee(draft, PLATFORM_ADMIN.email);
+  await storeTaskAssignee(copy, client.email);
+  await storeTaskAssignee(design, PLATFORM_ADMIN.email);
+  await storeTaskAssignee(review, PLATFORM_ADMIN.email);
+
+  // What the staff Admin sees: the tasks per status, the subtask among the done ones.
+  await signIn(page, PLATFORM_ADMIN);
+  await page.goto(`/projects/${key}`);
+  const tasks = page.getByRole('region', { name: 'Tasks', exact: true });
+  await inOrder(
+    ['3 To do', '2 In progress', '2 In review', '4 Done', '1 Cancelled'],
+    async (count) => {
+      await expect(tasks.getByRole('link', { name: count })).toBeVisible();
+    },
+  );
+
+  // The milestones: Launch's progress (a cancelled task doesn't count) and Past due, Beta's
+  // lack of tasks, and the closed one only once unfolded.
+  const milestones = page.getByRole('region', { name: 'Milestones' });
+  const launchItem = milestones.getByRole('listitem').filter({ hasText: `Launch ${suffix}` });
+  await expect(launchItem).toContainText('2 of 4 done');
+  await expect(launchItem).toContainText('Past due');
+  const betaItem = milestones.getByRole('listitem').filter({ hasText: `Beta ${suffix}` });
+  await expect(betaItem).toContainText('No tasks yet');
+  await expect(betaItem).not.toContainText('Past due');
+  const closedLink = milestones.getByRole('link', { name: `Kickoff ${suffix}` });
+  await expect(closedLink).toBeHidden();
+  await milestones.getByRole('button', { name: /^Closed milestones/ }).click();
+  await expect(closedLink).toBeVisible();
+  await expect(
+    milestones.getByRole('listitem').filter({ hasText: `Kickoff ${suffix}` }),
+  ).toContainText('1 of 1 done');
+
+  // Overdue: the five overdue longest, with a link to all six.
+  const overdue = page.getByRole('region', { name: 'Overdue' });
+  const overdueLines = overdue.getByRole('list', { name: 'Overdue tasks' }).getByRole('listitem');
+  await expect(overdueLines).toHaveCount(5);
+  await expect(overdueLines.first()).toContainText(`${draft} Draft the brief`);
+  await expect(overdueLines.last()).toContainText('Review the page');
+  await expect(overdue).not.toContainText('Check the links');
+  await expect(overdue.getByRole('link', { name: 'See all 6 overdue tasks' })).toBeVisible();
+
+  // Workload: the staff Admin first (three open tasks), with the badge on their own row, then
+  // the Client, and the tasks assigned to nobody in the foot.
+  const workload = page.getByRole('region', { name: 'Workload' });
+  const people = workload.locator('tbody').getByRole('row');
+  await expect(people).toHaveCount(2);
+  await expect(people.first()).toContainText(PLATFORM_ADMIN.name);
+  await expect(people.first()).toContainText('You');
+  await expect(people.last()).toContainText(client.name);
+  await expect(people.last()).not.toContainText('You');
+  await expect(workload.locator('tfoot')).toContainText('Not assigned');
+
+  // Sorting by name keeps the page and puts the Client (A) before the Admin (E).
+  await workload.getByRole('button', { name: /^Sort people/ }).click();
+  await page.getByRole('menuitemradio', { name: 'Name, A to Z' }).click();
+  await expect(page).toHaveURL(new RegExp(`/projects/${key}\\?`));
+  await expect(people.first()).toContainText(client.name);
+  await expect(people.last()).toContainText(PLATFORM_ADMIN.name);
+
+  // A status opens the list with those tasks only.
+  await tasks.getByRole('link', { name: '3 To do' }).click();
+  await expect(page).toHaveURL(new RegExp(`/projects/${key}/tasks\\?.*status=todo`));
+  await expect(taskRows(page, key)).toHaveCount(3);
+  await expect(taskRows(page, key).filter({ hasText: idea })).toBeVisible();
+  await expect(taskRows(page, key).filter({ hasText: design })).toHaveCount(0);
+
+  // "See all 6 overdue tasks" opens the open tasks that are overdue.
+  await page.goto(`/projects/${key}`);
+  await page
+    .getByRole('region', { name: 'Overdue' })
+    .getByRole('link', { name: 'See all 6 overdue tasks' })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/projects/${key}/tasks\\?.*due=overdue`));
+  await expect(taskRows(page, key)).toHaveCount(6);
+  await expect(taskRows(page, key).filter({ hasText: lastOverdue })).toBeVisible();
+  await expect(taskRows(page, key).filter({ hasText: idea })).toHaveCount(0);
+
+  // A milestone's name opens its tasks in every status, a done one among them.
+  await page.goto(`/projects/${key}`);
+  await page
+    .getByRole('region', { name: 'Milestones' })
+    .getByRole('link', { name: `Launch ${suffix}` })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/projects/${key}/tasks\\?.*milestone=${launch}`));
+  await expect(taskRows(page, key)).toHaveCount(5);
+  await expect(taskRows(page, key).filter({ hasText: 'Ship the logo' })).toBeVisible();
+  await expect(taskRows(page, key).filter({ hasText: 'Drop the video' })).toBeVisible();
+
+  // A person's count opens their tasks only: the Client's two to do.
+  await page.goto(`/projects/${key}`);
+  await page
+    .getByRole('region', { name: 'Workload' })
+    .getByRole('link', { name: `${client.name}: 2 tasks to do` })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/projects/${key}/tasks\\?.*status=todo`));
+  await expect(taskRows(page, key)).toHaveCount(2);
+  await expect(taskRows(page, key).filter({ hasText: draft })).toBeVisible();
+  await expect(taskRows(page, key).filter({ hasText: copy })).toBeVisible();
+
+  // The company's Watcher reads the same numbers, with names but no link to a user's page, no
+  // address, and nothing to add.
+  const watching = await signedInOnOwnBrowser(browser, watcher);
+  await watching.goto(`/projects/${key}`);
+  const main = watching.getByRole('main');
+  await expect(
+    watching
+      .getByRole('region', { name: 'Tasks', exact: true })
+      .getByRole('link', { name: '3 To do' }),
+  ).toBeVisible();
+  await expect(
+    watching
+      .getByRole('region', { name: 'Overdue' })
+      .getByRole('link', { name: 'See all 6 overdue tasks' }),
+  ).toBeVisible();
+  const watchedPeople = watching
+    .getByRole('region', { name: 'Workload' })
+    .locator('tbody')
+    .getByRole('row');
+  await expect(watchedPeople).toHaveCount(2);
+  await expect(watchedPeople.first()).toContainText(PLATFORM_ADMIN.name);
+  await expect(watchedPeople.last()).toContainText(client.name);
+  await expect(watchedPeople.first()).not.toContainText('You');
+  await expect(main.locator('a[href^="/admin/users/"]')).toHaveCount(0);
+  await expect(main).not.toContainText('@');
+  await expect(main.getByRole('link', { name: 'New task' })).toHaveCount(0);
+  await expect(main.getByRole('link', { name: 'Add a milestone' })).toHaveCount(0);
 });
