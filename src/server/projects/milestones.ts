@@ -18,11 +18,12 @@
  * {@link findProjectMilestone}, {@link milestonesByIds} and
  * {@link milestonesToChoose}, under its change's hold on the project's row
  * (`FOR SHARE`), so a milestone closed at the same moment takes turns with
- * putting a task in it.
+ * putting a task in it, and through {@link milestonesForOverview} for the
+ * project's overview, which counts each one's tasks.
  */
-import { and, asc, count, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 
-import type { DatabaseOrTransaction, DatabaseTransaction } from '@/db';
+import type { Database, DatabaseOrTransaction, DatabaseTransaction } from '@/db';
 import { projectMilestone } from '@/db/schema';
 import { firstRow } from '@/lib/defined';
 import { MAX_PROJECT_MILESTONES, MAX_PROJECT_MILESTONES_IN_ALL } from '@/lib/input-rules';
@@ -247,6 +248,52 @@ export async function milestonesToChoose(
     )
     .orderBy(...MILESTONE_ORDER);
   return rows.map(summaryOf);
+}
+
+/** A project's milestones as its overview shows them: the open ones, and the latest closed. */
+export interface OverviewMilestones {
+  /** Its open milestones, in the order the project lists them. */
+  open: MilestoneView[];
+  /** Its closed milestones, the one closed most recently first: as many as were asked for. */
+  closed: MilestoneView[];
+  /** How many closed milestones it has in all, `closed` among them. */
+  closedTotal: number;
+}
+
+/**
+ * Reads a project's milestones for its overview (`src/server/tasks/`,
+ * which counts their tasks): every open one, in the order the project lists
+ * them, and the ones closed most recently, with how many are closed in all.
+ * Everyone who reads the project reads them, so the tasks module checks who
+ * reads it first. Its queries run side by side, on the pool.
+ *
+ * @param db - Database client: the pool, never a transaction.
+ * @param projectId - The project.
+ * @param closedShown - How many closed milestones to read.
+ * @returns The milestones.
+ */
+export async function milestonesForOverview(
+  db: Database,
+  projectId: string,
+  closedShown: number,
+): Promise<OverviewMilestones> {
+  const ofProject = eq(projectMilestone.projectId, projectId);
+  const closedOnes = and(ofProject, isNotNull(projectMilestone.closedAt));
+  const [open, closed, closedTotal] = await Promise.all([
+    db
+      .select(MILESTONE_COLUMNS)
+      .from(projectMilestone)
+      .where(and(ofProject, isNull(projectMilestone.closedAt)))
+      .orderBy(...MILESTONE_ORDER),
+    db
+      .select(MILESTONE_COLUMNS)
+      .from(projectMilestone)
+      .where(closedOnes)
+      .orderBy(desc(projectMilestone.closedAt), desc(projectMilestone.id))
+      .limit(closedShown),
+    db.$count(projectMilestone, closedOnes),
+  ]);
+  return { open, closed, closedTotal };
 }
 
 /**
