@@ -1,0 +1,112 @@
+---
+title: 'Milestones and labels'
+description: 'Keeping a project’s milestones and labels on its Settings tab, putting tasks in a milestone and labelling them, filtering by them, and what closing and archiving leave in place.'
+sidebar:
+  order: 7
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import milestonesAndLabelsDark from '../../../assets/screens/projects/milestones-and-labels-dark.png';
+import milestonesAndLabelsLight from '../../../assets/screens/projects/milestones-and-labels-light.png';
+
+A project's **milestones** are the points its tasks work towards, such as "Launch". Its **labels** sort its tasks, such as "Bug" or "Needs review". This page is for the people who keep them (the project's lead and the staff Admins and Managers) and for everyone who works on the project's tasks.
+
+Milestones and labels belong to one project: another project has its own. Everyone who can read the project sees them on its tasks, the people at companies with access too.
+
+## Keep the milestones
+
+Open the project and go to its **Settings** tab. The **Milestones** card lists them, the open ones first and then the closed ones, each by due date (the ones without a due date last). Each shows whether it's **Open** or **Closed** and when it's due.
+
+<GuideScreenshot
+  light={milestonesAndLabelsLight}
+  dark={milestonesAndLabelsDark}
+  alt="The Settings tab of Website relaunch with its Milestones card, listing Content ready and Launch, both Open, and Design approved, Closed, each with its due date, its description and the buttons Edit and Close or Reopen, and its Labels card with Bug in red, Content in blue, Design in purple and Needs review in yellow, each with Edit and Archive."
+/>
+
+<Steps>
+
+1. Press **Add milestone** in the **Milestones** card.
+2. Fill in the **Name**, up to 60 characters on one line, without a web address. Two milestones may have the same name.
+3. Add a **Description** if you like: one line about what it works towards, which everyone in the project sees. It can be up to 200 characters.
+4. Choose a **Due date** if it has one.
+5. Press **Add milestone**. You see "Milestone added."
+
+</Steps>
+
+Tasks can be put in it from now on.
+
+To change a milestone, press **Edit** on its row, change the **Name**, **Description** or **Due date** and press **Save milestone**. You see "Milestone saved." Its tasks keep it, under its new name and date. When nothing changed, you see "Nothing changed."
+
+To close a milestone once its work is done, press **Close** and confirm with **Close milestone**. A closed milestone leaves the list that tasks are put in, but it stays on the tasks that have it. Press **Reopen** to open it again.
+
+## Keep the labels
+
+The **Labels** card, under the milestones on the same tab, lists the labels in use first and then the archived ones, each by name.
+
+<Steps>
+
+1. Press **Add label** in the **Labels** card.
+2. Fill in the **Name**, up to 40 characters on one line, without a web address. A project has a name once, in any capitals, an archived label's included.
+3. Pick a **Colour**: **Grey**, **Blue**, **Green**, **Yellow**, **Red** or **Purple**. It starts as grey.
+4. Press **Add label**. You see "Label added."
+
+</Steps>
+
+To change a label, press **Edit** on its row, change its **Name** or **Colour** and press **Save label**. You see "Label saved." Its tasks keep it, under its new name and colour.
+
+To stop using a label, press **Archive** and confirm with **Archive label**. An archived label is marked **Archived**. It stays on the tasks that have it, but it can't be put on more. Press **Restore** to bring it back.
+
+## Put a task in a milestone and label it
+
+Anyone who works on the project can do this for a task, from the task's page. A task is in one milestone of its project at a time, and has up to 10 labels.
+
+- A task that has neither yet: open the **Add** menu in the task's header and choose **Milestone…** or **Labels…**. The entries show only when the project has something to choose.
+- A task that has them: the **Details** card has a **Milestone** row, with its name, when it's due and **Closed** when it is, and a **Labels** row with the labels as badges. Each has a menu: **Change milestone…** and **Remove from milestone**, and **Change labels…**.
+
+In the milestone dialog, pick one in **Milestone** ("Choose a milestone") and press **Save milestone**. The list holds the project's open milestones, and the closed one the task is in. In the labels dialog, add the labels in **Labels** and press **Save labels**. The dialog only changes what you changed, so a label a colleague added meanwhile stays.
+
+If a colleague changed the task's milestone while your dialog was open, Adiutor doesn't save yours: close the dialog to see the new one, then choose again.
+
+The task's activity says each change: that it was put in a milestone, moved from one to another or removed from it, and which labels were added or removed.
+
+## Filter by them
+
+The project's [task list](/projects/lists-and-board/) has a **Milestone** menu once the project has milestones, and a **Labels** menu once it has labels. The board has the same menus and keeps the filters you chose.
+
+- **Milestone** shows the tasks in one milestone: **All**, **No milestone**, or one of the milestones, with a closed one marked "(closed)".
+- **Labels** shows the tasks that have every label you tick. You can tick up to 5 at a time ("Up to 5 labels at a time."), and **Clear labels** unticks them. An archived label is marked "(archived)".
+
+A task's row shows its milestone and labels under its title, and a card on the board shows its labels.
+
+The [overview](/projects/overview/) shows how far each open milestone is: a bar and "6 of 10 done", with **Past due** once its date has passed. Subtasks count like other tasks, and cancelled tasks don't count. A milestone with only cancelled tasks says "All its tasks are cancelled". Closed milestones are folded away under **Closed milestones**.
+
+## Example
+
+Morgan Manager leads Website relaunch. Before the launch, Morgan adds a milestone **Launch** with a due date four weeks away. Sam Support opens "Build the new home page", opens the **Add** menu and chooses **Milestone…**, picks **Launch**, and then labels the task **Design** and **Needs review** with **Labels…**. On the overview, Launch now counts the task. When "Design approved" is finished, Morgan closes it on the Settings tab. Its tasks keep it.
+
+## Who can do this
+
+|                                                    | Keep milestones and labels | Put a task in a milestone, label it                  | See them |
+| -------------------------------------------------- | -------------------------- | ---------------------------------------------------- | -------- |
+| Staff Admins and Managers                          | Yes                        | Yes, once they are among the project's staff members | Yes      |
+| The project's lead, while they work on it          | Yes                        | Yes, as someone who works on the project             | Yes      |
+| Support, as one of the project's staff members     | No                         | Yes                                                  | Yes      |
+| Companies with Work access (Admins and Clients)    | No                         | Yes                                                  | Yes      |
+| Companies with Follow access, Watchers and Finance | No                         | No                                                   | Yes      |
+
+The **Settings** tab is for whoever may keep the project, so the others don't see it: they see milestones and labels on tasks and in the filters. Nothing can be changed in an archived project, or while you're signed in as a user.
+
+## Good to know
+
+- Nothing is deleted. A closed milestone and an archived label stay on the tasks that have them and in the task's history. A task keeps an archived label until someone takes it off, and a closed milestone takes no new tasks.
+- A project has up to 50 open milestones and 200 in all, closed ones included, so closing one doesn't make room beyond the 200. A project has up to 50 labels in use and 100 in all, archived ones included.
+- Changing milestones and labels is limited to 60 changes an hour for each person.
+- Each change leaves an event in the audit log.
+
+## Related
+
+- [Tasks](/projects/tasks/)
+- [The task list, the board and My tasks](/projects/lists-and-board/)
+- [The overview](/projects/overview/)
+- [Setting up a project](/projects/setting-up-a-project/)

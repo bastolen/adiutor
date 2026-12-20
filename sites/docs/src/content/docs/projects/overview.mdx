@@ -1,0 +1,92 @@
+---
+title: 'The overview'
+description: 'The Overview tab of a project card by card: tasks per status, overdue tasks, milestones, workload, the description, people and companies.'
+sidebar:
+  order: 2
+---
+
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import overviewDark from '../../../assets/screens/projects/overview-dark.png';
+import overviewLight from '../../../assets/screens/projects/overview-light.png';
+import workloadDark from '../../../assets/screens/projects/workload-dark.png';
+import workloadLight from '../../../assets/screens/projects/workload-light.png';
+
+This page is for everyone in a project. A project's **Overview** tab opens with its numbers: where its tasks stand, what is overdue, how far its milestones are and who has the open work. The numbers are worked out each time you open the page, so they always match the [task list](/projects/lists-and-board/) they link to.
+
+Everyone who reads the project sees the same overview, a company's Watcher too. People show by name only. An archived project shows the same numbers, and nothing on the page can be changed there until it's restored.
+
+<GuideScreenshot
+  light={overviewLight}
+  dark={overviewDark}
+  alt="The Overview of Website relaunch: the Tasks card with 5 tasks to do, 4 in progress, 1 in review, 3 done and 1 cancelled, the Milestones card with Content ready and Launch, the Workload card and the About card on the left, and on the right the Overdue card with two tasks and the People and Companies cards."
+/>
+
+On a wide screen the Tasks, Milestones, Workload and About cards stand on the left and Overdue, People and Companies on the right. On a narrower screen they stack, the left cards first. A subtask counts as a task of its own on every card. Estimates and logged time aren't added up here: they stay on the tasks.
+
+## Tasks
+
+The **Tasks** card says "How many tasks are in each status. Choose a number to see those tasks." It shows a number for each of the five statuses: **To do**, **In progress**, **In review**, **Done** and **Cancelled**. Each number above 0 is a link to the task list at that status. A 0 isn't a link.
+
+A project without tasks says "No tasks yet." and offers **New task** to whoever may create one.
+
+## Overdue
+
+Once the project has an open task, the **Overdue** card shows the open tasks past their due date, "the ones overdue longest first": at most five, each with its number, title, due date, status and who it's assigned to. With more than five, **See all 7 overdue tasks** opens the task list on all of them. When there are none, it says "Nothing is overdue."
+
+"Today" is your own, in your time zone, so the card counts what the task list shows you.
+
+## Milestones
+
+The **Milestones** card says "How far along each milestone is." Each open milestone shows its name, a line about what it works towards when it has one, its due date and a progress bar with a text such as "6 of 10 done". Done counts the tasks of the milestone that are done, out of all of them but the cancelled ones; a milestone whose tasks are all cancelled says "All its tasks are cancelled", and one without tasks says "No tasks yet". A milestone whose due date has passed while it's open is marked **Past due**.
+
+A milestone's name opens the task list on its tasks in every status.
+
+Closed milestones are folded away under **Closed milestones**, with how many there are beside it. Open it to see the ten closed most recently, then "and 3 more". With no open milestone, the card says "No open milestones."
+
+A project without milestones shows no card to most people. Whoever may edit the project sees "No milestones yet" with **Add a milestone**, which opens its Settings ([Milestones and labels](/projects/milestones-and-labels/)).
+
+## Workload
+
+Once the project has an open task, the **Workload** card says "Open tasks per person. A task with several people counts for each of them." It has a graph of lying bars, one per person, split by **To do**, **In progress** and **In review**, and under it the table with the same numbers, as text for a screen reader or for anyone who prefers it.
+
+The table has a row for each **Person** with their number of tasks to do, in progress and in review, how many of them are **Overdue** and how many are **Open** in all. Each number above 0 opens the task list on those tasks, and a person's name opens the list on the open tasks assigned to them. You are marked **You**.
+
+- **Sort** orders the rows by **Open tasks** (most first, to begin with), **Overdue** or **Name**. The table has pages when there are many people.
+- Only people with an open task who still work on the project are listed, so it names nobody the task list doesn't show.
+- A task with two people counts for both of them, so the rows can add up to more than the tasks there are.
+- **Not assigned** is the last row: the open tasks nobody is assigned to, and the ones whose only people no longer work on the project.
+
+<GuideScreenshot
+  light={workloadLight}
+  dark={workloadDark}
+  alt="The Workload card of Website relaunch: a graph of lying bars with Sam Support, Avery Alpha, Casey Client, Morgan Manager and Alex Admin, split into To do, In progress and In review, and under it the table with the columns Person, To do, In progress, In review, Overdue and Open and a Not assigned row with one open task."
+/>
+
+## About
+
+The **About** card is the project's description, "What the project is about. Its tasks get numbers like WEB-1." Without one it says "No description yet." Whoever may edit the project has **Edit description** beside it, which opens the editor and **Save description**. That is the staff Admins and Managers, and the project's lead ([The lead](/projects/setting-up-a-project/#the-lead)). Nobody edits it while the project is archived.
+
+## People
+
+The **People** card lists the **Lead** (or "No lead yet.") and the **Staff members** (or "No staff members yet."). Only the staff see each staff member's role beside their name. A lead who no longer works on the project is marked **No longer works on it**; only the staff who manage the project see that, and can choose someone else.
+
+## Companies
+
+The **Companies** card lists the companies with access and the level of each, Follow or Work, or "No company has access yet." A company that is deactivated is marked **Deactivated**; only the staff see those.
+
+Names are links to the person's or the company's page only for the staff; for everyone else they are plain text.
+
+## Example
+
+You open **Website relaunch** (`WEB`) and the **Tasks** card says 5 tasks to do, 4 in progress, 1 in review, 3 done and 1 cancelled. **Overdue** lists two tasks, WEB-8 and WEB-9. In **Workload**, Sam Support has three open tasks, and **Not assigned** has one, WEB-11. Choosing that number opens the task list on it.
+
+## Good to know
+
+- Nothing here is stored: it's counted when you open the page, so a change made a moment ago is already in it.
+- Cancelled tasks are counted in the **Tasks** card, but a milestone's progress leaves them out and the **Workload** counts open tasks only.
+
+## Related
+
+- [Projects](/projects/projects/)
+- [The task list, the board and My tasks](/projects/lists-and-board/)
+- [Milestones and labels](/projects/milestones-and-labels/)

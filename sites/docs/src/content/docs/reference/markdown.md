@@ -48,6 +48,8 @@ Texts written before Markdown existed in Adiutor are shown as plain text with li
 
 ## Mentions
 
+The same editor and the same rules are used for a task's description and comments. There, **People to mention** lists the people in the task's project.
+
 Type `@` at the start of a line or after a space. A list called **People to mention** opens at the cursor. An `@` inside an email address or in code opens nothing.
 
 | What           | How it works                                                                                                                                                                     |

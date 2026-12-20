@@ -185,10 +185,10 @@ export async function hideBuildInfo(page: Page): Promise<void> {
 }
 
 /**
- * Takes pictures on one page, in both modes, into a section's folder: each shot is opened once,
- * nothing is left focused or hovered, the version line is left out (`hideBuildInfo`), then it's
- * pictured in light and in dark (the theme follows the system's mode, which the browser switches
- * without a reload).
+ * Takes pictures on one page, in both modes, into a section's folder: each shot is opened once and
+ * has loaded (no placeholder is left), nothing is left focused or hovered, the version line is left
+ * out (`hideBuildInfo`), then it's pictured in light and in dark (the theme follows the system's
+ * mode, which the browser switches without a reload).
  *
  * @param page - The page, signed in as whoever the pictures show.
  * @param section - The guide's section, the folder the pictures go in (e.g. `using`).
@@ -202,6 +202,8 @@ export async function take(page: Page, section: string, shots: Shot[]): Promise<
     });
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
     await shot.open(page);
+    // Everything has loaded: a page's heading can be there while the rest still shows placeholders.
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
     await hideBuildInfo(page);
     if (!shot.keepFocus) {
       await page.evaluate(() => {

@@ -22,6 +22,7 @@ const repository = 'https://github.com/bastolen/adiutor';
 const sections = [
   { label: 'Using Adiutor', directory: 'using' },
   { label: 'Working requests', directory: 'staff' },
+  { label: 'Projects', directory: 'projects' },
   { label: 'Settings', directory: 'settings' },
   { label: 'Self-hosting', directory: 'self-hosting' },
   { label: 'Reference', directory: 'reference' },
