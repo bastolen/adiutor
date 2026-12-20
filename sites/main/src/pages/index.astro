@@ -1,20 +1,27 @@
 ---
 /**
- * @file The home page of adiutor.dev: what Adiutor is, why it helps, what it looks like, what it
- * does today and how to run it.
+ * @file The home page of adiutor.dev: what Adiutor is, why it helps, what it looks like, its
+ * projects and tasks, what it does today and how to run it.
  */
-import Screenshot from '@adiutor-sites/shared/components/Screenshot.astro';
 import boardDark from '@adiutor-sites/shared/screens/board-dark.png';
 import boardLight from '@adiutor-sites/shared/screens/board-light.png';
 import hoursDark from '@adiutor-sites/shared/screens/hours-dark.png';
 import hoursLight from '@adiutor-sites/shared/screens/hours-light.png';
+import projectBoardDark from '@adiutor-sites/shared/screens/project-board-dark.png';
+import projectBoardLight from '@adiutor-sites/shared/screens/project-board-light.png';
+import projectOverviewDark from '@adiutor-sites/shared/screens/project-overview-dark.png';
+import projectOverviewLight from '@adiutor-sites/shared/screens/project-overview-light.png';
 import requestDark from '@adiutor-sites/shared/screens/request-dark.png';
 import requestLight from '@adiutor-sites/shared/screens/request-light.png';
+import taskDark from '@adiutor-sites/shared/screens/task-dark.png';
+import taskLight from '@adiutor-sites/shared/screens/task-light.png';
 
 import FeatureList from '../components/FeatureList.astro';
 import Hero from '../components/Hero.astro';
+import Points from '../components/Points.astro';
 import RunIt from '../components/RunIt.astro';
 import Section from '../components/Section.astro';
+import Shots from '../components/Shots.astro';
 import WhyPoints from '../components/WhyPoints.astro';
 import Base from '../layouts/Base.astro';
 
@@ -37,9 +44,53 @@ const shots = [
   {
     light: hoursLight,
     dark: hoursDark,
-    alt: 'A company’s Hours tab in Adiutor: 4 h 30 min of reserved hours left, 5 h 30 min counted since the first bundle started, and 10 h more from a bundle that starts later. Below, its bundles, each with its days and reference: one of 10 h that hasn’t started yet, and a current one of 10 h with 5 h 30 min used and 4 h 30 min left.',
+    alt: 'A company’s Hours tab in Adiutor: 4 h 30 min of reserved hours left, 8 h 30 min counted since the first bundle started, and 10 h more from a bundle that starts later. Below, its bundles, each with its days and reference: one of 10 h that hasn’t started yet, a current one of 10 h with 5 h 30 min used and 4 h 30 min left, and one of 4 h that has ended.',
     caption:
       'A company’s Hours tab: what’s left of the hours reserved for it, and each bundle with what’s used and left of it.',
+  },
+];
+
+/** What projects add, in four points. */
+const projectPoints = [
+  {
+    title: 'Shared with the companies involved',
+    text: 'Each company you give access follows the project and comments, or works along: creating tasks, assigning them and finishing them.',
+  },
+  {
+    title: 'From request to task',
+    text: 'Your staff turn a request into a task or link the two, so the question and the work it led to stay together.',
+  },
+  {
+    title: 'Big work in small steps',
+    text: 'Subtasks and checklists split a task up, and links show which task waits for which.',
+  },
+  {
+    title: 'Nobody loses track',
+    text: 'The people on a task get an email about its comments and status changes, a reminder the day before it’s due and one once it’s overdue.',
+  },
+];
+
+/** The screenshots under "Projects and tasks", each with what it shows and its caption. */
+const projectShots = [
+  {
+    light: projectOverviewLight,
+    dark: projectOverviewDark,
+    alt: 'A project’s overview in Adiutor: how many tasks are in each status, the overdue tasks, the milestones Content ready and Launch with how many of their tasks are done, and a graph of the open tasks of each person.',
+    caption:
+      'The overview: tasks per status, what’s overdue, how far each milestone is and who has how much to do.',
+  },
+  {
+    light: projectBoardLight,
+    dark: projectBoardDark,
+    alt: 'A project’s board in Adiutor: filters above lanes for To do, In progress, In review and Closed, each card showing a task’s number, title, priority, due date, labels, who it’s assigned to and a Move button.',
+    caption: 'The board: the project’s tasks in a lane per status, moved by dragging or a menu.',
+  },
+  {
+    light: taskLight,
+    dark: taskDark,
+    alt: 'A task in Adiutor, Build the new home page: its description, a checklist with two of four items done, subtasks, linked tasks and logged time. Beside it, the details: the status, who it’s assigned to, the subscribers, the priority, the due date, the milestone and the labels.',
+    caption:
+      'A task: its description, checklist, subtasks and time, with the details beside it and the conversation below.',
   },
 ];
 ---
@@ -68,20 +119,23 @@ const shots = [
     </Section>
 
     <Section id="see-it" title="See it at work">
-      {shots.map(({ light, dark, alt, caption }) => (
-        <figure class="mt-10">
-          <div class="overflow-hidden rounded-xl border border-border bg-surface">
-            <Screenshot light={light} dark={dark} alt={alt} />
-          </div>
-          <figcaption class="mt-3.5 max-w-[40rem] text-muted-foreground">{caption}</figcaption>
-        </figure>
-      ))}
+      <Shots shots={shots} />
+    </Section>
+
+    <Section id="projects" title="Projects and tasks">
+      <p class="mt-4 mb-10 max-w-[40rem] text-lg text-muted-foreground">
+        Some work is more than one question. Beside the requests, your staff plan it in projects,
+        with tasks, milestones and due dates, together with the companies it’s for.
+      </p>
+      <Points points={projectPoints} />
+      <Shots shots={projectShots} />
     </Section>
 
     <Section id="features" title="What it does today" split>
       <p slot="intro">
-        Requests with their tags, fields, ratings and emails, SLAs, logged time and reserved hours,
-        reports, search, webhooks and an API, companies, roles and sign-in security are built. The
+        Requests with their tags, fields, ratings and emails, projects with their tasks, SLAs,
+        logged time and reserved hours, reports, search, webhooks and an API, companies, roles and
+        sign-in security are built. The
         <a href="https://github.com/bastolen/adiutor/blob/main/CHANGELOG.md">changelog</a>
         lists every release.
       </p>
