@@ -88,7 +88,12 @@
  * more duplicate still to merge, ratings (turned on) on done requests of the
  * last few months, a request raised by email and a reply sent by email
  * (`scripts/seed-request-extras.ts`, decisions 0072, 0074, 0077 and 0079)
- * are added too.
+ * are added too. Projects are turned on, with four sample projects
+ * (`scripts/seed-projects.ts`, decision 0088): "Website relaunch" (WEB) with
+ * milestones, labels, fourteen tasks in every status, subtasks, a checklist,
+ * links, comments, logged time and two linked requests, "Mobile app" (APP)
+ * for Alpha, the staff-only "Intranet" (INT) and the archived "Old website"
+ * (OLD).
  *
  * With `--docs` the accounts are the same, on `@adiutor.dev` instead of
  * `@adiutor.test`, the staff is named "Adiutor" and the companies "Adiutor
@@ -147,6 +152,7 @@ import {
   seedAddress,
   TEST_SEED_NAMES,
 } from './seed-names';
+import seedProjects from './seed-projects';
 import seedRequestExtras from './seed-request-extras';
 
 /** Characters of RFC 4648 base32, for the authenticator setup key. */
@@ -1410,6 +1416,7 @@ async function main(): Promise<number> {
     await seedFields(tx);
     await seedApps(tx, people, names);
     await seedRequestExtras(tx, people, companies);
+    await seedProjects(tx, people, companies, names);
     return seedInvites(tx, companies, people, names);
   });
 
