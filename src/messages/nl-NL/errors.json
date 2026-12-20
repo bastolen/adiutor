@@ -240,6 +240,19 @@
         "folder": "De mailbox weigerde de map Processed aan te maken, waar gelezen mails naartoe gaan. Maak hem zelf aan, of controleer wat het account mag."
       }
     },
+    "signInProviders": {
+      "fromEnvironment": "De omgeving van de server bepaalt deze gegevens, dus je kunt ze hier niet wijzigen.",
+      "confirmationRequired": "Bevestig met je tweede stap dat jij het bent voordat je wijzigt hoe mensen inloggen.",
+      "secretNeeded": "Vul ook het clientgeheim in: een opgeslagen geheim blijft alleen bewaard voor dezelfde client-ID.",
+      "keepsYourMfa": "Dit is je enige tweede stap, en je rol vereist er een. Stel eerst een passkey of een authenticator-app in.",
+      "changedMeanwhile": "Het opgeslagen clientgeheim kan niet worden behouden: iemand wijzigde deze provider terwijl jij opsloeg. Probeer het opnieuw.",
+      "check": {
+        "refused": "De provider weigerde de client-ID of het clientgeheim. Controleer ze.",
+        "callback": "De provider kent het callbackadres van deze site niet. Voeg het daar toe en probeer het opnieuw.",
+        "unreachable": "De provider was niet bereikbaar, dus de gegevens zijn niet gecontroleerd. Probeer het zo opnieuw.",
+        "unexpected": "De provider gaf een onverwacht antwoord, dus de gegevens zijn niet gecontroleerd. Probeer het later opnieuw."
+      }
+    },
     "branding": {
       "typeNotAllowed": "Kies een PNG- of JPEG-afbeelding.",
       "empty": "Dat bestand is leeg.",

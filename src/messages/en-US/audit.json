@@ -56,6 +56,8 @@
       "smtp_settings_changed": "Changed the mail server",
       "incoming_mail_changed": "Changed the mailbox for replies by email",
       "incoming_mail_removed": "Turned off replies by email",
+      "sign_in_provider_changed": "Changed how people sign in with a provider",
+      "sign_in_provider_turned_off": "Turned off signing in with a provider",
       "request_type_added": "Added a request type",
       "request_type_changed": "Changed a request type",
       "request_type_archived": "Archived a request type",

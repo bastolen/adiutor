@@ -116,6 +116,11 @@ import {
   setStaffSignInAllowed,
   startImpersonation,
 } from './auth/impersonation';
+import {
+  getSignInProviderSettings,
+  saveSignInProvider,
+  turnOffSignInProvider,
+} from './auth/provider-settings';
 import { revokeOwnSession } from './auth/sessions';
 import {
   getBrandColours,
@@ -403,6 +408,9 @@ import {
 } from './webhooks';
 
 const { ctx, db, sent, storage } = setupTestContext();
+
+/** An environment that chooses no sign-in provider's credentials, so Settings decides. */
+const NO_PROVIDERS = { github: null, google: null };
 
 /**
  * Downloads an attached file, refusing as "not found" when there's none for
@@ -1047,6 +1055,23 @@ function listOperations(): Operation[] {
         ),
     ],
     ['turn off replies by email', (w) => removeIncomingMailSettings(ctx, w.actor, {})],
+    // Settings decide, and the provider isn't asked: what's checked is who may.
+    ['view sign-in providers', (w) => getSignInProviderSettings(ctx, w.actor, NO_PROVIDERS)],
+    [
+      'set up a sign-in provider',
+      (w) =>
+        saveSignInProvider(
+          ctx,
+          w.actor,
+          { provider: 'google', clientId: 'adiutor-tests', clientSecret: 'secret' },
+          NO_PROVIDERS,
+          async () => {},
+        ),
+    ],
+    [
+      'turn off a sign-in provider',
+      (w) => turnOffSignInProvider(ctx, w.actor, 'google', NO_PROVIDERS),
+    ],
     ['list request types', (w) => listRequestTypes(ctx, w.actor)],
     [
       'add request type',
@@ -2457,6 +2482,7 @@ const READS: ReadonlySet<string> = new Set([
   'view the light or dark mode',
   'view email settings',
   'view incoming mail settings',
+  'view sign-in providers',
   'list request types',
   'list tags',
   'list request fields',
@@ -2782,6 +2808,9 @@ const EXPECTED: Record<string, string> = {
   'view incoming mail settings': 'FFFFFFA',
   'choose the mailbox for replies': 'FFFFFFA',
   'turn off replies by email': 'FFFFFFA',
+  'view sign-in providers': 'FFFFFFA',
+  'set up a sign-in provider': 'FFFFFFA',
+  'turn off a sign-in provider': 'FFFFFFA',
   // Everyone who reads requests sees the types; only staff Admins change them.
   'list request types': 'AAAAAAA',
   'add request type': 'FFFFFFA',

@@ -11,6 +11,7 @@ import replyNoticeJob from './queued/reply-notice';
 import requestDeadlinesJob from './queued/request-deadlines';
 import { requestUpdateRunner, requestUpdatesBatch } from './queued/request-updates';
 import securityNoticeJob from './queued/security-notice';
+import signInProviderChangedJob from './queued/sign-in-provider-changed';
 import smtpChangedJob from './queued/smtp-changed';
 import staffAdminAddedJob from './queued/staff-admin-added';
 import { taskUpdateRunner, taskUpdatesBatch } from './queued/task-updates';
@@ -61,6 +62,7 @@ export const QUEUED_JOBS: readonly QueuedJobRunner[] = [
   staffAdminAddedJob,
   smtpChangedJob,
   incomingMailChangedJob,
+  signInProviderChangedJob,
   replyNoticeJob,
   heldMailJob,
   requestUpdateRunner,

@@ -17,6 +17,7 @@
       "staff-admin-added": "Tells the staff Admins that someone became a staff Admin.",
       "smtp-changed": "Tells the staff Admins that the mail server changed.",
       "incoming-mail-changed": "Tells the staff Admins that the mailbox for replies by email changed.",
+      "sign-in-provider-changed": "Tells the staff Admins that signing in with GitHub or Google was set up, changed or turned off.",
       "reply-notice": "Tells someone their emailed reply wasn’t added to its request, and why.",
       "held-mail": "Asks someone, at their account’s own address, whether to raise the mail they sent to the support address as a request.",
       "request-update": "Tells the people on a request, and the webhooks that want it, what happened to it.",

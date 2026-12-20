@@ -17,6 +17,7 @@
       "staff-admin-added": "Avisa a los administradores del personal de que alguien se ha convertido en administrador del personal.",
       "smtp-changed": "Avisa a los administradores del personal de que ha cambiado el servidor de correo.",
       "incoming-mail-changed": "Avisa a los administradores del personal de que ha cambiado el buzón de las respuestas por correo.",
+      "sign-in-provider-changed": "Avisa a los administradores del personal de que se ha configurado, cambiado o desactivado el inicio de sesión con GitHub o Google.",
       "reply-notice": "Avisa a alguien de que su respuesta por correo no se ha añadido a la solicitud, y de por qué.",
       "held-mail": "Pregunta a alguien, en la dirección de su cuenta, si quiere crear una solicitud con el correo que envió a la dirección de soporte.",
       "request-update": "Avisa a las personas de una solicitud, y a los webhooks que lo quieren, de lo que ha pasado con ella.",

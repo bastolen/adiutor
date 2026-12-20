@@ -40,6 +40,7 @@ export type { EmailCodeStatus } from './email-codes';
 export {
   wouldEndMfa,
   wouldRemoveRequiredMfa,
+  needsProviderForMfa,
   confirmProviderChange,
   mfaDowngradeBlocks,
 } from './sign-in-changes';

@@ -81,6 +81,7 @@ import {
   TAG_KEY_PATTERN,
   TAG_TONES,
 } from './requests';
+import { OAUTH_PROVIDERS } from './sign-in/oauth-providers';
 import { businessHoursProblem, minutesOfClockTime, SLA_COUNTINGS, WEEKDAYS } from './slas';
 import { DEFAULT_SMTP_PORTS, SMTP_FIELD_MAX_LENGTH, SMTP_SECURITIES } from './smtp';
 import {
@@ -1611,6 +1612,38 @@ export const storedSmtpSchema = z
     }),
   })
   .nullable();
+
+/**
+ * A provider's client ID or secret as typed: trimmed, of visible ASCII
+ * characters, at most `PROVIDER_FIELD_MAX_LENGTH` of them.
+ *
+ * @param message - What to say when it can't be one.
+ * @returns The schema, which also takes an empty text.
+ */
+function providerText(message: ValidationMessageKey) {
+  return z
+    .string({ error: message })
+    .trim()
+    .max(PROVIDER_FIELD_MAX_LENGTH, { error: message })
+    .regex(/^[\x21-\x7e]*$/, { error: message });
+}
+
+/**
+ * The form of a sign-in provider on the General tab of Settings. The client
+ * secret is `undefined` when it was left empty (to keep the saved one,
+ * `secretToSave`).
+ */
+export const signInProviderFormSchema = z.object({
+  provider: z.enum(OAUTH_PROVIDERS, {
+    error: 'validation.signInProvider.provider' satisfies ValidationMessageKey,
+  }),
+  clientId: providerText('validation.signInProvider.clientId').min(1, {
+    error: 'validation.signInProvider.clientId' satisfies ValidationMessageKey,
+  }),
+  clientSecret: providerText('validation.signInProvider.clientSecret').transform((value) =>
+    value === '' ? undefined : value,
+  ),
+});
 
 /**
  * A provider's credentials as Settings keeps them (`sign_in.github`), the

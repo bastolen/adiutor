@@ -14,8 +14,10 @@
  * ({@link PROVIDER_IMAGE_CLAIMS}) and picture hosts here, and in {@link MFA_PROVIDERS}
  * when its API says whether the user's account has two-factor
  * authentication; its credentials in `src/lib/env-schema.ts`, `.env.example`
- * and `src/lib/sign-in/providers.ts`; its `socialProviders` entry in
- * `src/lib/auth.ts`; its icon in `src/components/brand/provider-icons.tsx`;
+ * and `src/lib/sign-in/providers.ts`; its setting in
+ * `src/server/settings/registry.ts` and `src/server/auth/providers.ts`; its
+ * entry in `src/server/auth/auth-guards/social-providers.ts` and its check in
+ * `src/server/auth/provider-credentials-check.ts`; its icon in `src/components/brand/provider-icons.tsx`;
  * and, for an MFA provider, its check in `src/server/auth/provider-mfa.ts`.
  * Three config files list providers by hand too: `playwright.config.ts`
  * (the `webServer` env blanks its credentials), `vitest.config.mts` (the
@@ -29,6 +31,12 @@ export const OAUTH_PROVIDERS = ['github', 'google'] as const;
 
 /** An OAuth provider. */
 export type OAuthProvider = (typeof OAUTH_PROVIDERS)[number];
+
+/** What a staff Admin did to a provider's sign-in in Settings, as the staff Admins are told of it. */
+export const SIGN_IN_PROVIDER_CHANGES = ['turned_on', 'changed', 'turned_off'] as const;
+
+/** One of {@link SIGN_IN_PROVIDER_CHANGES}. */
+export type SignInProviderChangeKind = (typeof SIGN_IN_PROVIDER_CHANGES)[number];
 
 /** Display names per provider. */
 export const PROVIDER_LABELS: Record<OAuthProvider, string> = {
