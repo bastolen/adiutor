@@ -1,11 +1,11 @@
 ---
 title: 'Statuses'
-description: 'Each status of a request, how staff, Admins, Clients and Watchers read it, who may set it, and how the lists and the board group requests by status.'
+description: 'Each status of a request, how staff, Admins, Clients and Watchers read it, who may set it, and how the lists and the board group requests by status, and the five statuses of a project task.'
 sidebar:
   order: 3
 ---
 
-This page is for everyone who works with requests, at a company or on the staff. It lists the seven statuses and what each means, who may set which one, what a reply does to the status, how solutions work, how statuses pause SLA deadlines, and how the lists and the board use statuses. [Concepts and glossary](/concepts/#statuses) has the short version.
+This page is for everyone who works with requests, at a company or on the staff. It lists the seven statuses and what each means, who may set which one, what a reply does to the status, how solutions work, how statuses pause SLA deadlines, and how the lists and the board use statuses. The five statuses of a task in a [project](/projects/projects/) are at the end, under [Task statuses](#task-statuses). [Concepts and glossary](/concepts/#statuses) has the short version.
 
 ## The seven statuses
 
@@ -120,6 +120,23 @@ The board shows the same requests as the list, in a lane per status, with the li
 
 An internal request, one that the staff raise for their own work, has the same statuses and the same words for the staff, except the two that wait for a company: it never gets **Waiting for the company** or Waiting for approval, since it has no company to answer. One that already waits for the company keeps that status until the staff move it on. See [Roles and permissions](/reference/roles-and-permissions/#internal-requests) for who reads and works on them.
 
+## Task statuses
+
+A task in a project is not a request, so it has statuses of its own, five of them, the same for everyone who reads the task:
+
+| Status      | Kind   | What it means                           |
+| ----------- | ------ | --------------------------------------- |
+| To do       | Open   | Planned, and not started.               |
+| In progress | Open   | Someone is working on it.               |
+| In review   | Open   | The work is done and waits for a check. |
+| Done        | Closed | Finished.                               |
+| Cancelled   | Closed | No longer needed.                       |
+
+- Any status may follow any other: a task that's done can be opened again, and nothing has to go through a step in between. Whoever works on the project changes it, from the task's page or by moving its card on the board. Nothing changes a task's status by itself, and SLAs don't apply to tasks.
+- **Done** and **Cancelled** are the closed statuses. A closed task isn't overdue, even when its due date has passed, and people can still comment on it. Its description and comments can't be edited until it's reopened.
+- The [board](/projects/lists-and-board/#the-board) of a project has four lanes: To do, In progress, In review and a **Closed** lane, which holds Done above Cancelled. The closed lane shows the latest five of each.
+- A change of status is in the task's activity, and the people on the task are emailed about it, apart from whoever made the change.
+
 ## Related
 
 - [Following a request](/using/following-a-request/#statuses)
@@ -128,3 +145,4 @@ An internal request, one that the staff raise for their own work, has the same s
 - [Sending a solution](/staff/sending-a-solution/)
 - [Lists and board](/staff/lists-and-board/)
 - [Roles and permissions](/reference/roles-and-permissions/)
+- [Tasks](/projects/tasks/)
