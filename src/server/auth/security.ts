@@ -14,7 +14,6 @@ import {
   strongStepUpMethods,
   windowOpeningMethods,
 } from '@/lib/authz/mfa';
-import { availableProviders } from '@/lib/sign-in/providers';
 
 import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
@@ -110,18 +109,19 @@ export async function getSecurityOverview(
  * @param actor - The signed-in user.
  * @param actor.mfaState - Their sign-in setup, as loaded with them.
  * @param actor.mfaRole - Which MFA rules apply to them (see `mfaRoleOf`), or `null`.
+ * @param actor.availableProviders - The providers whose MFA counts now, as loaded with them.
  * @param options - Options.
  * @param options.forChange - Whether the confirmation is for a change to how they sign in.
  * @param options.strong - Whether it must be a strong second step whatever the role.
  * @returns The available methods.
  */
 export function getStepUpMethods(
-  actor: Pick<Actor, 'mfaState' | 'mfaRole'>,
+  actor: Pick<Actor, 'mfaState' | 'mfaRole' | 'availableProviders'>,
   { forChange = false, strong = false }: { forChange?: boolean; strong?: boolean } = {},
 ): StepUpMethods {
   if (strong) {
-    return strongStepUpMethods(actor.mfaState, availableProviders);
+    return strongStepUpMethods(actor.mfaState, actor.availableProviders);
   }
-  const methods = stepUpMethods(actor.mfaState, actor.mfaRole, availableProviders);
+  const methods = stepUpMethods(actor.mfaState, actor.mfaRole, actor.availableProviders);
   return forChange ? windowOpeningMethods(methods) : methods;
 }

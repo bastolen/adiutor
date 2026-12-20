@@ -25,7 +25,7 @@ export interface MfaState {
 
 /**
  * The providers that can prove MFA and are configured on this server (see
- * `availableProviders` in `src/lib/sign-in/providers.ts`): provider MFA only counts
+ * `loadAvailableProviders` in `src/server/auth/providers.ts`): provider MFA only counts
  * for these.
  */
 export type ProviderAvailability = readonly MfaProvider[];

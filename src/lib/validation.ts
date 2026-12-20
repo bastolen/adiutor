@@ -38,6 +38,7 @@ import {
   MIN_PASSWORD_LENGTH,
   NAME_MAX_LENGTH,
   PASSKEY_NAME_MAX_LENGTH,
+  PROVIDER_FIELD_MAX_LENGTH,
   RATING_COMMENT_MAX_LENGTH,
   REQUEST_TEXT_MAX_LENGTH,
   REQUEST_TITLE_MAX_LENGTH,
@@ -1608,6 +1609,21 @@ export const storedSmtpSchema = z
       name: z.string().min(1).max(SMTP_FIELD_MAX_LENGTH).nullable(),
       address: emailSchema,
     }),
+  })
+  .nullable();
+
+/**
+ * A provider's credentials as Settings keeps them (`sign_in.github`), the
+ * client secret encrypted (`sealSecret` in `src/server/`), so that field
+ * holds the encrypted text and may be longer.
+ */
+export const storedSignInProviderSchema = z
+  .object({
+    clientId: z.string().min(1).max(PROVIDER_FIELD_MAX_LENGTH),
+    clientSecret: z
+      .string()
+      .min(1)
+      .max(4 * PROVIDER_FIELD_MAX_LENGTH),
   })
   .nullable();
 

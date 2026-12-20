@@ -46,7 +46,6 @@ import { parseAuthSecrets } from './sign-in/auth-secrets';
 import { EMAIL_LINK_MINUTES, emailLinkUrl } from './sign-in/email-link';
 import emailLinkContinue from './sign-in/email-link-plugin';
 import { AVATAR_SOURCES } from './sign-in/pictures';
-import { providerCredentials } from './sign-in/providers';
 import requestLinkSignIn from './sign-in/request-link-plugin';
 import { hashEmailLinkToken } from './sign-in/tokens';
 
@@ -456,10 +455,13 @@ export const auth = betterAuth({
      * Runs before every Better Auth request; see `beforeAuthRequest`. For
      * the endpoints that label a new authenticator entry or passkey, it then
      * sets the label as that request's app name (`signInAppNameFor`,
-     * decision 0050), on the request's own context. Never return a context
-     * change from here: Better Auth would hand the endpoint a new context
-     * object and lose the state the guards keep under this one
-     * (`src/server/auth/request-state.ts`).
+     * decision 0050), and for those that use GitHub or Google, the providers
+     * that are on now with their credentials (`socialProvidersFor`, decision
+     * 0096; `socialProviders` isn't configured here, where a change in
+     * Settings would need a restart). Both go on the request's own
+     * context. Never return a context change from here: Better Auth would
+     * hand the endpoint a new context object and lose the state the guards
+     * keep under this one (`src/server/auth/request-state.ts`).
      */
     before: createAuthMiddleware(async (ctx) => {
       const guards = await loadAuthGuards();
@@ -467,6 +469,10 @@ export const auth = betterAuth({
       const appName = await guards.signInAppNameFor(ctx);
       if (appName) {
         ctx.context.appName = appName;
+      }
+      const socialProviders = await guards.socialProvidersFor(ctx);
+      if (socialProviders) {
+        ctx.context.socialProviders = socialProviders;
       }
     }),
     /** Runs after every Better Auth request; see `afterAuthRequest`. */
@@ -809,30 +815,6 @@ export const auth = betterAuth({
      */
     afterEmailVerification: async (user, request) =>
       (await loadAuthEvents()).onEmailVerified(user.id, request?.headers),
-  },
-
-  /**
-   * GitHub and Google sign-in, enabled when their credentials are set. New
-   * users can't sign up this way; an existing user is matched by their
-   * (provider-verified) email and the provider is linked to their account.
-   */
-  socialProviders: {
-    ...(providerCredentials.github && {
-      github: {
-        ...providerCredentials.github,
-        disableSignUp: true,
-        /** Only the redirect flow is used; no signing in with a token from the browser. */
-        disableIdTokenSignIn: true,
-      },
-    }),
-    ...(providerCredentials.google && {
-      google: {
-        ...providerCredentials.google,
-        disableSignUp: true,
-        /** Only the redirect flow is used; no signing in with a token from the browser. */
-        disableIdTokenSignIn: true,
-      },
-    }),
   },
 
   plugins: [

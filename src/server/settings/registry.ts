@@ -11,6 +11,7 @@ import { type Locale, LOCALES } from '@/lib/i18n/locales';
 import { DEFAULT_TIME_ZONE } from '@/lib/i18n/time-zones';
 import type { ImapConfig } from '@/lib/incoming-mail';
 import { DEFAULT_REQUEST_PREFIX } from '@/lib/requests';
+import type { ProviderCredentials } from '@/lib/sign-in/providers';
 import { DEFAULT_BUSINESS_HOURS } from '@/lib/slas';
 import type { SmtpConfig } from '@/lib/smtp';
 import { DEFAULT_MAX_FILE_MB, MAX_FILE_MB, type StorageConfig } from '@/lib/storage';
@@ -25,6 +26,7 @@ import {
   requestTypeSchema,
   staffNameSchema,
   storedImapSchema,
+  storedSignInProviderSchema,
   storedSmtpSchema,
   storedStorageSchema,
   timeRoundingSchema,
@@ -224,6 +226,16 @@ export const SETTINGS = {
    * emails about requests then have no reply address.
    */
   'email.imap': defineSetting(storedImapSchema, null as ImapConfig | null),
+  /**
+   * The credentials people sign in with GitHub through (decision 0096),
+   * chosen on the General tab of Settings, with the client secret encrypted
+   * (`sealSecret`). The server's environment wins over it
+   * (`GITHUB_CLIENT_ID` with `GITHUB_CLIENT_SECRET`). `null` while it's off;
+   * read only through `src/server/auth/providers.ts`.
+   */
+  'sign_in.github': defineSetting(storedSignInProviderSchema, null as ProviderCredentials | null),
+  /** The same for Google (`GOOGLE_CLIENT_ID` with `GOOGLE_CLIENT_SECRET`). */
+  'sign_in.google': defineSetting(storedSignInProviderSchema, null as ProviderCredentials | null),
 } as const;
 
 /** The key of a setting, e.g. `staff.name`. */

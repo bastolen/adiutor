@@ -47,6 +47,8 @@ const FALLBACKS: SettingValues = {
   'attachments.enabled': false,
   'email.smtp': null,
   'email.imap': null,
+  'sign_in.github': null,
+  'sign_in.google': null,
 };
 
 describe('the settings', () => {

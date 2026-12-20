@@ -13,8 +13,8 @@ import { FormSkeleton } from '@/components/ui/skeleton';
 import ClientMessages from '@/lib/i18n/client-messages';
 import { signedInPath } from '@/lib/redirect';
 import { type SearchParams, searchParam } from '@/lib/search-params';
-import { signInProviders } from '@/lib/sign-in/providers';
 import appContext from '@/server/app-context';
+import { loadSignInProviders } from '@/server/auth/providers';
 import { getOptionalActor } from '@/server/authz';
 import { isWebSetupOpen } from '@/server/setup';
 
@@ -29,9 +29,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Renders the sign-in form with the providers configured on the server.
- * Waits for the request so provider settings come from the running server's
- * environment, not the build. On a fresh install (nothing set up, no
+ * Renders the sign-in form with the providers that are on now, from the
+ * server's environment or Settings. Waits for the request, so they're the
+ * running server's, not the build's. On a fresh install (nothing set up, no
  * accounts), sends the visitor to `/setup` instead.
  *
  * Someone signed in already goes on to the requested page (`callbackURL`,
@@ -53,7 +53,7 @@ async function SignInOptions({ searchParams }: { searchParams: Promise<SearchPar
   if (await getOptionalActor()) {
     redirect(signedInPath(searchParam((await searchParams).callbackURL)));
   }
-  return <SignInForm providers={signInProviders} />;
+  return <SignInForm providers={await loadSignInProviders(appContext.db)} />;
 }
 
 /**

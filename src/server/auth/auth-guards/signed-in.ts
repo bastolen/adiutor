@@ -19,7 +19,6 @@ import {
   type SignInChange,
   wouldRemoveRequiredMfa,
 } from '@/lib/authz/mfa';
-import { availableProviders } from '@/lib/sign-in/providers';
 import {
   MFA_REQUIRED_FOR_ROLE,
   MFA_VERIFICATION_REQUIRED,
@@ -101,7 +100,7 @@ async function checkSignedInRequest(
   if (!mfa) {
     return;
   }
-  const { mfaRole, state } = mfa;
+  const { mfaRole, state, available } = mfa;
   const sessionMfa = sessionMfaOf(session.session);
   const confirmed = RENAME_PATHS.has(path)
     ? isSessionMfaVerified(sessionMfa, mfaRole)
@@ -121,7 +120,7 @@ async function checkSignedInRequest(
   // 15 minutes (renaming: at all), even when that step doesn't count as its MFA (GitHub with 2FA
   // next to a password), and with GitHub only while the account has no passkey or authenticator
   // app (`mfaConfirmedUntil`). Without one, there's nothing to protect yet.
-  const hasSecondStep = canConfirmSessions(state, mfaRole, availableProviders);
+  const hasSecondStep = canConfirmSessions(state, mfaRole, available);
   if (settingUp && hasSecondStep && !confirmed) {
     throw new APIError('FORBIDDEN', refusalBody(ctx, MFA_VERIFICATION_REQUIRED.code));
   }
@@ -138,7 +137,7 @@ async function checkSignedInRequest(
   if (path === '/two-factor/disable' && !state.twoFactorEnabled) {
     refuseTwoFactorAlreadyOff(ctx);
   }
-  if (change && wouldRemoveRequiredMfa(state, mfaRole, change, availableProviders)) {
+  if (change && wouldRemoveRequiredMfa(state, mfaRole, change, available)) {
     refuseMfaDowngrade(ctx);
   }
   if (finishesSetup && session.user.twoFactorEnabled) {

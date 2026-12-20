@@ -9,8 +9,10 @@ import { and, count, eq, inArray, isNull } from 'drizzle-orm';
 
 import type { Database, DatabaseOrTransaction } from '@/db';
 import { account, company, membership, passkey, twoFactor, user } from '@/db/schema';
-import { type MfaRole, mfaRoleOf, type MfaState } from '@/lib/authz/mfa';
+import { type MfaRole, mfaRoleOf, type MfaState, type ProviderAvailability } from '@/lib/authz/mfa';
 import { COMPANY_ADMIN_ROLE, type PlatformRole } from '@/lib/authz/roles';
+
+import { loadAvailableProviders } from './providers';
 
 /** Users' sign-in setup, and their staff roles read in the same query. */
 interface LoadedSetup {
@@ -198,23 +200,31 @@ export interface MfaContext {
   mfaRole: MfaRole | null;
   /** Their sign-in setup. */
   state: MfaState;
+  /** The providers whose MFA counts now (`loadAvailableProviders`). */
+  available: ProviderAvailability;
 }
 
 /**
- * Loads which MFA rules apply to a user and their sign-in setup.
+ * Loads which MFA rules apply to a user, their sign-in setup and the
+ * providers whose MFA counts.
  *
  * @param db - Database client.
  * @param userId - The user.
- * @returns Their MFA role and setup, or `null` for unknown users.
+ * @returns Their MFA role, setup and those providers, or `null` for unknown users.
  */
 export async function loadMfaContext(db: Database, userId: string): Promise<MfaContext | null> {
-  const [{ states, platformRoles }, admins] = await Promise.all([
+  const [{ states, platformRoles }, admins, available] = await Promise.all([
     loadSetup(db, [userId]),
     loadActiveCompanyAdminIds(db, [userId]),
+    loadAvailableProviders(db),
   ]);
   const state = states.get(userId);
   if (!state) {
     return null;
   }
-  return { mfaRole: mfaRoleOf(platformRoles.get(userId) ?? null, admins.has(userId)), state };
+  return {
+    mfaRole: mfaRoleOf(platformRoles.get(userId) ?? null, admins.has(userId)),
+    state,
+    available,
+  };
 }

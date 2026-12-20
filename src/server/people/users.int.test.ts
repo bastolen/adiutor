@@ -223,7 +223,10 @@ describe('getProviderMfaWarning', () => {
 
     turnOffGitHubSignIn();
 
-    expect(await getProviderMfaWarning(ctx, admin)).toEqual({ count: 2, providers: ['github'] });
+    expect(await getProviderMfaWarning(ctx, await staffActor(db, 'platform_admin'))).toEqual({
+      count: 2,
+      providers: ['github'],
+    });
   });
 
   it('is only for staff Admins', async () => {
@@ -232,7 +235,7 @@ describe('getProviderMfaWarning', () => {
     turnOffGitHubSignIn();
 
     expect(await getProviderMfaWarning(ctx, await staffActor(db, 'manager'))).toBeNull();
-    expect(await getProviderMfaWarning(ctx, admin)).not.toBeNull();
+    expect(await getProviderMfaWarning(ctx, await staffActor(db, 'platform_admin'))).not.toBeNull();
   });
 });
 

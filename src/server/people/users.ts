@@ -11,7 +11,6 @@ import { mfaRoleOf, mfaStatus, type MfaStatus, unavailableProviderMfa } from '@/
 import type { PlatformRole } from '@/lib/authz/roles';
 import { defined } from '@/lib/defined';
 import { MFA_PROVIDERS, type MfaProvider } from '@/lib/sign-in/oauth-providers';
-import { availableProviders } from '@/lib/sign-in/providers';
 import { type Paged, resolveTableState, type TableState } from '@/lib/tables/table-state';
 import { type PeopleSort, USERS_TABLE } from '@/lib/tables/tables';
 
@@ -23,6 +22,7 @@ import {
   loadMfaStates,
   loadUsersWithProviderMfa,
 } from '../auth/mfa-state';
+import { loadAvailableProviders } from '../auth/providers';
 import type { ServiceContext } from '../context';
 import { paginate, peopleOrder, slicePage } from '../pagination';
 import containsPattern from '../search';
@@ -95,9 +95,10 @@ async function mfaStatuses(
   rows: readonly { id: string; staffRole: PlatformRole | null }[],
 ): Promise<Map<string, MfaStatus>> {
   const ids = rows.map(({ id }) => id);
-  const [states, admins] = await Promise.all([
+  const [states, admins, available] = await Promise.all([
     loadMfaStates(db, ids),
     loadActiveCompanyAdminIds(db, ids),
+    loadAvailableProviders(db),
   ]);
   return new Map(
     rows.map((row) => [
@@ -105,7 +106,7 @@ async function mfaStatuses(
       mfaStatus(
         defined(states.get(row.id), 'the MFA state of a listed user'),
         mfaRoleOf(row.staffRole, admins.has(row.id)),
-        availableProviders,
+        available,
       ),
     ]),
   );
@@ -293,7 +294,7 @@ export async function getProviderMfaWarning(
   if (!getGlobalPermissions(actor).has('users:manage')) {
     return null;
   }
-  const missing = MFA_PROVIDERS.filter((provider) => !availableProviders.includes(provider));
+  const missing = MFA_PROVIDERS.filter((provider) => !actor.availableProviders.includes(provider));
   if (missing.length === 0) {
     return null;
   }
@@ -307,7 +308,9 @@ export async function getProviderMfaWarning(
   ]);
   const lost = userIds.map((id) => {
     const state = states.get(id);
-    return state ? unavailableProviderMfa(state, roles.get(id) ?? null, availableProviders) : [];
+    return state
+      ? unavailableProviderMfa(state, roles.get(id) ?? null, actor.availableProviders)
+      : [];
   });
   const count = lost.filter((providers) => providers.length > 0).length;
   if (count === 0) {
