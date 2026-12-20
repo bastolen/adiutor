@@ -680,6 +680,33 @@ read every sign-in link, password reset link and emailed code Adiutor sends, so:
   operator who doesn't want that sets `SMTP_URL`, which the tab then only shows, without its
   password.
 
+## GitHub and Google sign-in
+
+A staff Admin sets up signing in with GitHub and Google on the General tab of Settings, unless the
+server's environment has a provider's client ID and secret
+([decision 0096](decisions/0096-sign-in-providers-in-settings.md), `src/server/auth/provider-settings.ts`):
+
+- **Changing it needs the staff Admin's second step from the last 15 minutes**, and is in the audit
+  log (`sign_in_provider_changed`, `sign_in_provider_turned_off`, with the provider only). Every
+  active staff Admin is told by email, the one who made it too (`tellStaffAdminsOfProviderChange`,
+  queued in the change's transaction as `sign-in-provider-changed`).
+- **The client secret is sealed** (`sealSecret`), never sent back to a browser, and kept only for
+  the client ID it was saved for (`secretToSave`), and only while it's still the saved one once the
+  provider has answered, so a save can't undo someone else's turning it off.
+- **A secret that can't be decrypted** (its auth secret is gone) turns nobody's MFA off: the
+  provider still counts for the MFA rules, so an email link alone can't set up a new second step,
+  but nobody can sign in with it until a staff Admin gives the secret again or the environment does.
+- **Credentials are tried before they're saved** (`checkProviderCredentials`): a made-up code goes
+  to the provider's own token endpoint, a fixed address, without following redirects and within 8
+  seconds. A failure is named by its kind only (through `checkBeforeSaving`), and the tries are
+  limited per staff Admin (`providerChecksPerUser`).
+- **Every request reads what's on now** (`src/server/auth/providers.ts`), so turning a provider off
+  stops sign-ins that are under way too. Better Auth gets the providers for that request only
+  (`socialProvidersFor`), always without sign-up and without taking a token from the browser.
+- **Turning a provider off ends the MFA it gives**, so the card counts the people whose role
+  requires MFA and who'd have none. A staff Admin who'd lose their own is refused
+  (`needsProviderForMfa`, read again under their sign-in change lock).
+
 ## Where replies by email are read
 
 A staff Admin sets the mailbox replies by email are read from on the General tab of Settings,
