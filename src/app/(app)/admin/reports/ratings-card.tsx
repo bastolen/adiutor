@@ -6,7 +6,7 @@
  * with their comments, each linking to its request. Shown only while
  * ratings are on.
  */
-import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 import Card from '@/components/ui/card';
 import LineChart from '@/components/ui/charts/line-chart';
@@ -14,7 +14,8 @@ import { monthPoints } from '@/components/ui/charts/points';
 import type { ChartSeries } from '@/components/ui/charts/series';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import TextLink from '@/components/ui/text-link';
-import { formatDateTime, formatMonth } from '@/lib/format';
+import { formatMonth } from '@/lib/format';
+import getReaderTimes from '@/lib/i18n/request-times';
 import { MOST_STARS, requestPath } from '@/lib/requests';
 import type { RatingTotals, RequestsRatings } from '@/server/reports';
 
@@ -63,10 +64,10 @@ export default async function RequestsRatingsCard({
   ratings: RequestsRatings;
   timeZone: string;
 }) {
-  const [t, locale, readerZone] = await Promise.all([
+  const [t, locale, times] = await Promise.all([
     getTranslations('admin.reports.requests'),
     getLocale(),
-    getTimeZone(),
+    getReaderTimes(),
   ]);
   const words = {
     /**
@@ -174,7 +175,7 @@ export default async function RequestsRatingsCard({
                     {t('ratedBy', {
                       name: rating.by,
                       company: rating.companyName,
-                      when: formatDateTime(rating.ratedAt, locale, readerZone),
+                      when: times.dateTime(rating.ratedAt),
                     })}
                   </p>
                 </li>

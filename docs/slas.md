@@ -246,7 +246,7 @@ without a line: an upgrade doesn't add lines for misses from before it.
 ## The business hours
 
 One setting for all the staff, `slas.business_hours` (`src/server/settings/registry.ts`), set with **Edit**
-beside **Business hours** in the **Working time** card: an opening and a closing time, the same on every working day, and the
+beside **Business hours** in the **Working time** card: an opening and a closing time (`TimeField`, which takes a time as people type one), the same on every working day, and the
 working days (Monday to Friday unless changed; 09:00 to 17:00 until a staff Admin sets others).
 Times counted in business hours count only those hours of the working days, and times counted on
 working days count those days whole. Both follow the default time zone (`staff.default_time_zone`,

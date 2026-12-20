@@ -29,6 +29,7 @@ import {
   restoreSmtpSetting,
   setBrandColours,
   setDefaultLocale,
+  setDefaultTimeFormat,
   setDefaultTimeZone,
   setRequestPrefix,
   setStaffName,
@@ -901,6 +902,27 @@ test("an Admin changes Adiutor's default time zone", async ({ page, putBack }) =
   await expect(row).toContainText('Tokyo');
   await page.reload();
   await expect(row).toContainText('Tokyo');
+});
+
+test('an Admin changes the default time format, which every page shows at once', async ({
+  page,
+  putBack,
+}) => {
+  await signIn(page, PLATFORM_ADMIN);
+  await page.goto('/admin/settings');
+  // Put it back for the other tests, even if a step fails or the test times out.
+  putBack(() => setDefaultTimeFormat('24h'));
+  const row = settingRow(page, 'Default time format');
+  await expect(row).toContainText('24-hour');
+
+  const dialog = await openSetting(page, 'Default time format');
+  await dialog.getByRole('radio', { name: '12-hour' }).check();
+  await dialog.getByRole('button', { name: 'Save default time format' }).click();
+
+  await expect(toasts(page)).toContainText('Default time format saved.');
+  await expect(row).toContainText('12-hour');
+  await page.goto('/admin/settings/slas');
+  await expect(settingRow(page, 'Business hours')).toContainText('AM to');
 });
 
 test('an Admin turns languages off, which nobody is offered or gets until they’re on again', async ({

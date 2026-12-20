@@ -13,7 +13,7 @@ keyboard support.
 
 - **Components:** build UI from `src/components/ui/` (`Button`, `TextField`, `SelectField`,
   `Card`, `CardSection` (the parts of a card that holds several things), `SettingList` with `SettingRow`,
-  `SettingDialog`, `SettingSwitch` and `SettingView` (see [Settings](#settings)), `PageHeader`,
+  `SettingDialog`, `SettingSwitch`, `SettingChoice` and `SettingView` (see [Settings](#settings)), `PageHeader`,
   `AuthHeading`, `AuthDivider`, `Table`, `Badge`, `Alert` (optionally dismissible), `Banner` (a notice with an icon, title and actions, e.g. on the dashboard, or a list of what to look at,
   each a `CardLink` to its card on the page, which focuses the card's heading),
   `ResultAlert`, `ConfirmDialog`, `DropdownMenu`, `Sheet` (a slide-over panel), `Popover` (a small
@@ -211,6 +211,11 @@ A setting is a row that says what it is and what it's set to; its form opens in 
 - **On or off** (`SettingSwitch`, with `OnOffBadge` as the value): **Turn on** works at once, **Turn
   off** asks first and says what it does. Keyboard focus stays on the button as it turns into the
   other.
+- **A choice between two short values** that need no explanation (`SettingChoice`, like the time
+  format on the account) is a toggle on the row: two buttons with `aria-pressed` in a group named for
+  the setting. Pressing one saves it at once and loads the page afresh, with keyboard focus back on
+  the pressed side. The note says whether it was chosen or follows the default, with a way back to
+  the default. Anything with more values, or that needs a word about what it does, gets **Edit**.
 - **Set by the server's environment:** the row says so with the variable's name and has no Edit.
   **View** (`SettingView`) shows the details where there are more than fit.
 - **While it saves** the dialog can't be closed (`useStaysOpenWhile` in `modal.tsx`, which every
@@ -277,6 +282,10 @@ only once they have something (`CollapsibleSection`, decision 0088's task page):
   and the tab loaded next would share ids, and a label or a card's name would point at the wrong
   element.
   A new component that calls `useId` gets `'use client'` too.
+- **A time of day is typed in a `TimeField`,** which follows the reader's time format
+  ([Time format](i18n.md#time-format)). It's the one field that says itself what's wrong, under it
+  (`TextField`'s `error`), since only it can read what was typed; a form's other errors are an
+  `Alert`.
 - **Messages don't outlive the page:** with Cache Components, Next.js keeps the last few pages alive
   (hidden with React's `<Activity>`) instead of unmounting them, so their state survives navigation.
   Typed input should, but a "Saved" or error message, or an open dialog, shouldn't still be there when

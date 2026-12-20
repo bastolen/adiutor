@@ -1,6 +1,7 @@
 /**
  * @file Labelled text input with an optional description. Forms report
- * errors with `Alert` / `ResultAlert`, not per field.
+ * errors with `Alert` / `ResultAlert`; only a field that reads what's typed
+ * itself (`TimeField`) says under it that it can't.
  *
  * A client component because its ids come from `useId` (why: "Ids stay unique
  * across pages kept alive" in docs/design.md).
@@ -21,15 +22,19 @@ type TextFieldProps = ComponentProps<'input'> & {
   label: string;
   /** Help text below the input, read out with it. */
   description?: string;
+  /** What's wrong with what was typed, in the description's place; announced when it appears. */
+  error?: string;
 };
 
 /**
  * A text input with a visible label. The description is linked with
- * `aria-describedby`, so screen readers announce it with the field.
+ * `aria-describedby`, so screen readers announce it with the field, and so is
+ * the error that takes its place.
  */
 export default function TextField({
   label,
   description = '',
+  error = '',
   id,
   className = '',
   ...props
@@ -45,14 +50,21 @@ export default function TextField({
       </label>
       <input
         id={inputId}
-        aria-describedby={description ? descriptionId : undefined}
-        className={cn(fieldControl, 'h-10', className)}
+        aria-describedby={error || description ? descriptionId : undefined}
+        aria-invalid={error ? true : undefined}
+        className={cn(fieldControl, 'h-10 aria-invalid:border-danger', className)}
         {...props}
       />
-      {description && (
-        <p id={descriptionId} className="text-xs text-muted-foreground">
-          {description}
+      {error ? (
+        <p id={descriptionId} role="alert" className="text-xs font-medium text-danger">
+          {error}
         </p>
+      ) : (
+        description && (
+          <p id={descriptionId} className="text-xs text-muted-foreground">
+            {description}
+          </p>
+        )
       )}
     </div>
   );

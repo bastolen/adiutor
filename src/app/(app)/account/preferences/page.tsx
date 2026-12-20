@@ -2,29 +2,32 @@
  * @file The Preferences tab of the account, served at `/account/preferences`,
  * as cards of rows (decision 0083): the user's language (one of the languages
  * that are on, or Default; only when there's more than one to choose from)
- * and their time zone, then an Emails card with whether they get emails about
+ * their time zone and their time format, then an Emails card with whether they get emails about
  * requests, for the staff who work on requests, emails about new ones, and,
  * while logging time is on, for the staff who keep reserved hours and the
  * Admins of a company with a bundle, emails about reserved hours, and, for
  * the staff who work on requests, their own saved replies (decision 0074).
- * Changing the language or the time zone loads the page afresh at its card
+ * Changing one of those three loads the page afresh at its card
  * (`#language-and-time`), saying it's saved; the footers of those emails link
  * to the Emails card (`#emails`). A staff member signed in as the user sees it
  * read-only, with a note.
  */
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 
 import LanguageFlag from '@/components/language/language-flag';
 import { FollowDefaultIcon } from '@/components/language/language-options';
 import Card from '@/components/ui/card';
+import SettingChoice from '@/components/ui/setting-choice';
 import SettingRow, { SettingList } from '@/components/ui/setting-row';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import ToastOnArrival from '@/components/ui/toast-on-arrival';
 import { personalDataShown } from '@/lib/authz/impersonation';
+import { exampleTime } from '@/lib/format';
 import ClientMessages from '@/lib/i18n/client-messages';
 import { FOLLOW_DEFAULT, LOCALE_NAMES } from '@/lib/i18n/locales';
+import { clockOf, TIME_FORMATS } from '@/lib/i18n/time-formats';
 import { timeZoneOptions } from '@/lib/i18n/time-zones';
 import { mayUseSavedReplies } from '@/lib/requests';
 import type { SearchParams } from '@/lib/search-params';
@@ -35,6 +38,7 @@ import appContext from '@/server/app-context';
 import { getActor, getStaffPermissionsInCompanies } from '@/server/authz';
 import { ownHoursEmails } from '@/server/people/hours-emails';
 import { ownLanguage } from '@/server/people/own-locale';
+import { ownTimeFormat } from '@/server/people/own-time-format';
 import { ownTimeZone } from '@/server/people/own-time-zone';
 import { ownNewRequestEmails, ownRequestEmails } from '@/server/people/request-emails';
 import { ownTaskEmails } from '@/server/people/task-emails';
@@ -42,7 +46,8 @@ import { listOwnSavedReplies } from '@/server/requests';
 
 import SavedRepliesCard from '../../_requests/saved-replies-card';
 import { type AccountParams } from '../account-messages';
-import { LANGUAGE_AND_TIME_SECTION } from '../account-sections';
+import { LANGUAGE_AND_TIME_SECTION, TIME_FORMAT_SAVED_PATH } from '../account-sections';
+import { saveTimeFormatAction } from '../actions';
 import SignedInAsNote from '../signed-in-as-note';
 import EmailsCard from './emails-card';
 import LanguageDialog from './language-dialog';
@@ -60,7 +65,8 @@ export async function generateMetadata(): Promise<Metadata> {
  * Loads the user's preferences and shows them.
  *
  * @param props - Component props.
- * @param props.searchParams - Query parameters; set after saving the language or time zone, and
+ * @param props.searchParams - Query parameters; set after saving the language, time zone or
+ *   time format, and
  *   the state of the saved replies' table.
  */
 async function Preferences({
@@ -69,17 +75,29 @@ async function Preferences({
   searchParams: Promise<AccountParams & SearchParams>;
 }) {
   const actor = await getActor({ allowMissingMfa: true });
-  const [params, language, zone, requestEmails, newRequestEmails, taskEmails, hoursEmails, t] =
-    await Promise.all([
-      searchParams,
-      ownLanguage(appContext, actor),
-      ownTimeZone(appContext, actor),
-      ownRequestEmails(appContext, actor),
-      ownNewRequestEmails(appContext, actor),
-      ownTaskEmails(appContext, actor),
-      ownHoursEmails(appContext, actor),
-      getTranslations('account'),
-    ]);
+  const [
+    params,
+    language,
+    zone,
+    clock,
+    requestEmails,
+    newRequestEmails,
+    taskEmails,
+    hoursEmails,
+    t,
+    locale,
+  ] = await Promise.all([
+    searchParams,
+    ownLanguage(appContext, actor),
+    ownTimeZone(appContext, actor),
+    ownTimeFormat(appContext, actor),
+    ownRequestEmails(appContext, actor),
+    ownNewRequestEmails(appContext, actor),
+    ownTaskEmails(appContext, actor),
+    ownHoursEmails(appContext, actor),
+    getTranslations('account'),
+    getLocale(),
+  ]);
   const timeZone = zone.timeZone ?? zone.defaultTimeZone;
   const zones = timeZoneOptions(new Date(), timeZone);
   const zoneLabel = zones.find(({ value }) => value === timeZone)?.label ?? timeZone;
@@ -99,9 +117,9 @@ async function Preferences({
     <>
       {actor.signedInAs && <SignedInAsNote actor={actor} shown={personalDataShown(actor)} />}
       <Card
-        // The page loads afresh here after the language or the time zone changed.
+        // The page loads afresh here after the language, the time zone or the time format changed.
         id={LANGUAGE_AND_TIME_SECTION}
-        title={oneLanguage ? t('profile.timeZoneTitle') : t('profile.languageAndTimeTitle')}
+        title={oneLanguage ? t('profile.timeTitle') : t('profile.languageAndTimeTitle')}
         description={t('profile.languageAndTimeDescription')}
         flush
       >
@@ -110,6 +128,9 @@ async function Preferences({
         )}
         {params.timeZone === 'saved' && (
           <ToastOnArrival message={t('profile.timeZoneSaved')} param="timeZone" />
+        )}
+        {params.timeFormat === 'saved' && (
+          <ToastOnArrival message={t('profile.timeFormatSaved')} param="timeFormat" />
         )}
         <SettingList>
           {/* With only one language offered there's nothing to choose. */}
@@ -149,6 +170,29 @@ async function Preferences({
               <TimeZoneDialog timeZone={timeZone} options={zones} />
             </ClientMessages>
           </SettingRow>
+          <SettingChoice
+            name={t('profile.timeFormatTitle')}
+            field="timeFormat"
+            options={TIME_FORMATS.map((format) => ({
+              value: format,
+              label: t(`profile.timeFormats.${format}`),
+              example: exampleTime(locale, format),
+            }))}
+            current={clock.chosen ?? clockOf(clock.defaultTimeFormat, locale)}
+            chosen={clock.chosen !== null}
+            notes={{
+              followed: t('profile.timeFormatFollows'),
+              chosen: t('profile.timeFormatChosen'),
+            }}
+            reset={{
+              value: FOLLOW_DEFAULT,
+              label: t('profile.timeFormatReset'),
+              fullLabel: t('profile.timeFormatResetNamed'),
+            }}
+            action={saveTimeFormatAction}
+            loadOnSuccess={TIME_FORMAT_SAVED_PATH}
+            saved={params.timeFormat === 'saved'}
+          />
         </SettingList>
       </Card>
       <EmailsCard

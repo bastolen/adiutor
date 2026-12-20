@@ -32,7 +32,7 @@ solution the company approves. Your staff see every company's requests; each com
 - **Accessible, in light and dark.** Built to WCAG 2.2 AA, and everything works with the keyboard
   alone.
 - **Everyone's own language and time.** English, Dutch and Spanish, with every time shown in the
-  reader's own time zone.
+  reader's own time zone, on the clock they prefer.
 
 ## Features
 
@@ -135,8 +135,9 @@ solution the company approves. Your staff see every company's requests; each com
   email shows them in light and dark mode, adjusted where needed so text stays readable, or in one
   mode only; the browser tab icon is made from the logo. Every text names the staff instead of
   Adiutor, with a small "Powered by Adiutor". See [Brand](docs/design.md#brand).
-- **Languages and time zones.** Staff Admins choose the languages Adiutor offers and its default;
-  everyone can pick their own, and emails reach them in it. Times show in each person's own zone.
+- **Languages, time zones and clocks.** Staff Admins choose the languages Adiutor offers and its default;
+  everyone can pick their own, and emails reach them in it. Times show in each person's own zone, on a
+  12- or 24-hour clock: the default staff Admins choose, or their own.
   See [Languages](docs/i18n.md).
 
 ## Status
@@ -233,7 +234,7 @@ The [docs](docs/README.md) go into detail, one topic each:
 | [Email](docs/email.md)                                    | Templates, previews, Mailpit, how emails are sent                                                  |
 | [Background jobs](docs/jobs.md)                           | The tick, recurring and queued jobs, the Jobs page, commands, adding a job                         |
 | [Design, accessibility and dark mode](docs/design.md)     | Components, tables, colours, keyboard support, dark mode, brand                                    |
-| [Languages](docs/i18n.md)                                 | Choosing a language, translation catalogues, time zones, formatting, checks                        |
+| [Languages](docs/i18n.md)                                 | Choosing a language, translation catalogues, time zones, the time format, formatting, checks       |
 | [Self-hosting][guide-self-hosting] (the guide)            | Docker, a Node.js server or Vercel, first run, upgrades, jobs, mail, files, secrets, logs          |
 | [Decision records](docs/decisions/README.md)              | Why Adiutor works the way it does, one decision per page                                           |
 | [The website and the guide](sites/README.md)              | adiutor.dev and the guide: building, previewing, checking and publishing them                      |

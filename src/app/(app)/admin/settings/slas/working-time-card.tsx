@@ -10,7 +10,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import Card from '@/components/ui/card';
 import { CardSections } from '@/components/ui/card-section';
 import SettingRow, { SettingList } from '@/components/ui/setting-row';
-import { formatClockTime, formatList, formatWeekday } from '@/lib/format';
+import { formatList, formatWeekday } from '@/lib/format';
+import useReaderTimes from '@/lib/i18n/reader-times';
 import type { BusinessHours } from '@/lib/slas';
 import type { TableLinks } from '@/lib/tables/page-url';
 import type { Paged } from '@/lib/tables/table-state';
@@ -40,6 +41,7 @@ export default function WorkingTimeCard({ hours, timeZone, days, table }: Workin
   const t = useTranslations('admin.settings.slas');
   const tHours = useTranslations('slas.company');
   const locale = useLocale();
+  const times = useReaderTimes();
   return (
     <Card
       id="working-time"
@@ -55,8 +57,8 @@ export default function WorkingTimeCard({ hours, timeZone, days, table }: Workin
               hours.workingDays.map((day) => formatWeekday(day, locale)),
               locale,
             ),
-            opens: formatClockTime(hours.opensAt, locale),
-            closes: formatClockTime(hours.closesAt, locale),
+            opens: times.clockTime(hours.opensAt),
+            closes: times.clockTime(hours.closesAt),
             zone: timeZone,
           })}
         >

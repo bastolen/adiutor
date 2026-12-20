@@ -13,6 +13,7 @@ import { emailColours, emailName } from '@/components/email/theme';
 import type { Role } from '@/lib/authz/roles';
 import type { Email } from '@/lib/email';
 import { formatDateTime } from '@/lib/format';
+import type { DefaultTimeFormat } from '@/lib/i18n/time-formats';
 import translator from '@/lib/i18n/translator';
 
 import { type EmailBaseProps, type InviteTarget, PREVIEW_BASE } from './base-props';
@@ -48,6 +49,8 @@ export interface InvitationReminderEmailProps extends EmailBaseProps {
    * (`recipientTimeZone`).
    */
   timeZone: string;
+  /** How the recipient's times are written: their own choice, else the default (`recipientTimeFormat`). */
+  timeFormat: DefaultTimeFormat;
 }
 
 /**
@@ -63,6 +66,7 @@ export default function InvitationReminderEmail({
   url,
   expiresAt,
   timeZone,
+  timeFormat,
   locale,
   logoSrc = undefined,
   brand = undefined,
@@ -76,7 +80,7 @@ export default function InvitationReminderEmail({
     target,
     staff: emailName(brand),
     role: translator(locale, 'roles')(`${role}.label`),
-    expires: formatDateTime(expiresAt, locale, timeZone, { zoneName: true }),
+    expires: formatDateTime(expiresAt, locale, timeZone, timeFormat),
   };
   return (
     <EmailLayout
@@ -108,6 +112,7 @@ InvitationReminderEmail.PreviewProps = {
   url: 'https://adiutor.dev/invite/example',
   expiresAt: new Date('2026-10-25T14:05:00Z'),
   timeZone: 'Europe/Amsterdam',
+  timeFormat: '24h',
 } satisfies InvitationReminderEmailProps;
 
 /**

@@ -237,6 +237,7 @@
     },
     "requestPrefix": "Usa de una a cinco letras o cifras para el prefijo, empezando por una letra, por ejemplo AD.",
     "locale": "Elige uno de los idiomas.",
+    "timeFormat": "Elige uno de los formatos de hora.",
     "timeZone": "Elige una de las zonas horarias.",
     "webhookName": {
       "empty": "Escribe un nombre para el webhook.",

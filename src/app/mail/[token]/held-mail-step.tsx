@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
 import Alert from '@/components/ui/alert';
@@ -27,7 +27,8 @@ import AuthHeading from '@/components/ui/auth-heading';
 import Button from '@/components/ui/button';
 import IconTile from '@/components/ui/icon-tile';
 import MarkdownText from '@/components/ui/markdown/markdown-text';
-import { formatDateTime, formatFileSize } from '@/lib/format';
+import { formatFileSize } from '@/lib/format';
+import getReaderTimes from '@/lib/i18n/request-times';
 import {
   HELD_MAIL_DAYS,
   type HeldMailProblem,
@@ -278,12 +279,12 @@ function MailPreview({ view }: { view: UsableView }) {
  * @param props.params - Route parameters: the link's token.
  */
 export default async function HeldMailStep({ params }: { params: Promise<{ token: string }> }) {
-  const [{ token }, t, staff, locale, timeZone] = await Promise.all([
+  const [{ token }, t, staff, locale, times] = await Promise.all([
     params,
     getTranslations('requests.heldMail'),
     requestStaffName(),
     getLocale(),
-    getTimeZone(),
+    getReaderTimes(),
   ]);
   let view: HeldMailView;
   try {
@@ -453,7 +454,7 @@ export default async function HeldMailStep({ params }: { params: Promise<{ token
       );
     }
     default: {
-      const when = formatDateTime(view.receivedAt, locale, timeZone);
+      const when = times.dateTime(view.receivedAt);
       return (
         <div className="flex flex-col gap-6">
           <IconTile icon={view.kind === 'reply' ? MessageSquareReply : Mail} size="lg" />

@@ -740,7 +740,7 @@ describe('TaskActivity', () => {
     await user.click(screen.getByRole('button', { name: 'Edited' }));
 
     const dialog = screen.getByRole('dialog', { name: 'Earlier versions' });
-    expect(dialog).toHaveTextContent('Sam Support changed this on Dec 16, 2026, 11:00 AM.');
+    expect(dialog).toHaveTextContent('Sam Support changed this on Dec 16, 2026, 11:00.');
     expect(dialog).toHaveTextContent('On it.');
     // Every version is there: nothing says some aren't.
     expect(dialog).not.toHaveTextContent('older version');
@@ -803,7 +803,7 @@ describe('TaskActivity', () => {
       />,
     );
 
-    expect(screen.getByText('Edited')).toHaveAttribute('title', 'Edited Dec 16, 2026, 11:00 AM');
+    expect(screen.getByText('Edited')).toHaveAttribute('title', 'Edited Dec 16, 2026, 11:00');
     expect(screen.queryByRole('button', { name: 'Edited' })).not.toBeInTheDocument();
   });
 

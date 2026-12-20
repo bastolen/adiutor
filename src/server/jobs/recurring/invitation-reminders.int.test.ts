@@ -172,6 +172,26 @@ describe('invitation-reminders', () => {
     );
   });
 
+  it('writes the expiry on the invitee’s clock, else on the default one, never the sender’s', async () => {
+    const input = { companyId: testCompany.id, role: 'client', locale: 'en-US' } as const;
+    await db.update(user).set({ timeFormat: '12h' }).where(eq(user.id, companyAdmin.id));
+    await inviteByEmail(ctx, companyAdmin, { ...input, email: 'new@adiutor.test' });
+    await inviteByEmail(ctx, companyAdmin, { ...input, email: 'known@adiutor.test' });
+    // Signed up meanwhile (without joining the company), with their own clock saved.
+    const known = await createUser(db, 'known@adiutor.test');
+    await db.update(user).set({ timeFormat: '12h' }).where(eq(user.id, known));
+    await Promise.all(
+      ['new@adiutor.test', 'known@adiutor.test'].map((email) => age(email, '1 day')),
+    );
+    sent.length = 0;
+
+    await expect(remind(ctx)).resolves.toEqual({ sent: 2, failed: 0 });
+
+    const byAddress = Object.fromEntries(sent.map((email) => [email.to, email.text]));
+    expect(byAddress['new@adiutor.test']).toMatch(/, \d{2}:\d{2} UTC\./);
+    expect(byAddress['known@adiutor.test']).toMatch(/, \d{1,2}:\d{2}\s[AP]M UTC\./);
+  });
+
   it('gives the expiry in the invitee’s zone, else the sender’s, else Adiutor’s default', async () => {
     const input = { companyId: testCompany.id, role: 'client', locale: 'en-US' } as const;
     const fromKolkata = { ...companyAdmin, timeZone: 'Asia/Kolkata' };

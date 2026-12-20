@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 
 import formatDate, {
   formatCalendarDay,
-  formatClockTime,
   formatDateTime,
   formatDuration,
   formatFieldNumber,
@@ -14,9 +13,9 @@ import formatDate, {
   formatMonth,
   formatRelative,
   formatShortMonth,
-  formatTime,
   formatWeekday,
   isSameDay,
+  timeFormats,
 } from './format';
 
 const NOW = new Date('2026-10-23T12:00:00Z');
@@ -48,32 +47,60 @@ describe('formatDate', () => {
   });
 });
 
+describe('timeFormats', () => {
+  it.each([
+    // Automatic: the language's own clock.
+    ['auto', 'en-US', '2:05 PM', '12:05 AM', '12:00 PM'],
+    ['auto', 'nl-NL', '14:05', '0:05', '12:00'],
+    ['auto', 'es-ES', '14:05', '0:05', '12:00'],
+    // Midnight is 00:05, never 24:05.
+    ['24h', 'en-US', '14:05', '00:05', '12:00'],
+    ['24h', 'nl-NL', '14:05', '0:05', '12:00'],
+    ['24h', 'es-ES', '14:05', '0:05', '12:00'],
+    ['12h', 'en-US', '2:05 PM', '12:05 AM', '12:00 PM'],
+    ['12h', 'nl-NL', '2:05 p.m.', '12:05 a.m.', '12:00 p.m.'],
+    ['12h', 'es-ES', '2:05 p. m.', '12:05 a. m.', '12:00 p. m.'],
+  ] as const)(
+    '%s in %s: the afternoon, midnight and noon',
+    (timeFormat, locale, afternoon, midnight, noon) => {
+      const format = new Intl.DateTimeFormat(locale, {
+        ...timeFormats(timeFormat).time,
+        timeZone: 'UTC',
+      });
+      const shown = ['14:05', '00:05', '12:00'].map((time) =>
+        // Some languages put a no-break space inside "p. m." or before it.
+        format.format(new Date(`2026-10-23T${time}:00Z`)).replaceAll(/[\u00A0\u202F]/g, ' '),
+      );
+
+      expect(shown).toEqual([afternoon, midnight, noon]);
+    },
+  );
+});
+
 describe('formatDateTime', () => {
   it.each([
-    ['en-US', 'Oct 23, 2026, 2:05 PM'],
-    ['nl-NL', '23 okt 2026, 14:05'],
-    ['es-ES', '23 oct 2026, 14:05'],
-  ] as const)('includes the time without the zone in %s', (locale, expected) => {
-    expect(formatDateTime(new Date('2026-10-23T14:05:00Z'), locale, 'UTC')).toBe(expected);
-  });
-
-  it.each([
-    ['Europe/Amsterdam', 'Oct 23, 2026, 4:05 PM'],
-    ['America/New_York', 'Oct 23, 2026, 10:05 AM'],
-    // Half an hour off the hour.
-    ['Asia/Kolkata', 'Oct 23, 2026, 7:35 PM'],
-  ])('gives the time in %s', (timeZone, expected) => {
-    expect(formatDateTime(new Date('2026-10-23T14:05:00Z'), 'en-US', timeZone)).toBe(expected);
-  });
-
-  it.each([
-    ['en-US', 'Oct 23, 2026, 2:05 PM UTC'],
-    ['nl-NL', '23 okt 2026, 14:05 UTC'],
-    ['es-ES', '23 oct 2026, 14:05 UTC'],
-  ] as const)('names the zone when asked in %s', (locale, expected) => {
+    ['en-US', 'auto', 'Oct 23, 2026, 2:05 PM UTC'],
+    ['en-US', '24h', 'Oct 23, 2026, 14:05 UTC'],
+    ['en-US', '12h', 'Oct 23, 2026, 2:05 PM UTC'],
+    ['nl-NL', 'auto', '23 okt 2026, 14:05 UTC'],
+    ['nl-NL', '24h', '23 okt 2026, 14:05 UTC'],
+    ['nl-NL', '12h', '23 okt 2026, 2:05 p.m. UTC'],
+    ['es-ES', 'auto', '23 oct 2026, 14:05 UTC'],
+    ['es-ES', '24h', '23 oct 2026, 14:05 UTC'],
+    ['es-ES', '12h', '23 oct 2026, 2:05 p. m. UTC'],
+  ] as const)('names the zone in %s, with the time format %s', (locale, timeFormat, expected) => {
     expect(
-      formatDateTime(new Date('2026-10-23T14:05:00Z'), locale, 'UTC', { zoneName: true }),
+      formatDateTime(new Date('2026-10-23T14:05:00Z'), locale, 'UTC', timeFormat).replaceAll(
+        /[\u00A0\u202F]/g,
+        ' ',
+      ),
     ).toBe(expected);
+  });
+
+  it('gives the time in the zone', () => {
+    expect(
+      formatDateTime(new Date('2026-01-15T14:05:00Z'), 'en-US', 'America/New_York', '24h'),
+    ).toBe('Jan 15, 2026, 09:05 EST');
   });
 
   it('tells the two times of the hour that daylight saving repeats apart by their zone', () => {
@@ -81,32 +108,12 @@ describe('formatDateTime', () => {
     const summer = new Date('2026-10-25T00:30:00Z');
     const winter = new Date('2026-10-25T01:30:00Z');
 
-    expect(formatDateTime(summer, 'nl-NL', 'Europe/Amsterdam')).toBe('25 okt 2026, 2:30');
-    expect(formatDateTime(winter, 'nl-NL', 'Europe/Amsterdam')).toBe('25 okt 2026, 2:30');
-    expect(formatDateTime(summer, 'nl-NL', 'Europe/Amsterdam', { zoneName: true })).toBe(
+    expect(formatDateTime(summer, 'nl-NL', 'Europe/Amsterdam', '24h')).toBe(
       '25 okt 2026, 02:30 CEST',
     );
-    expect(formatDateTime(winter, 'nl-NL', 'Europe/Amsterdam', { zoneName: true })).toBe(
+    expect(formatDateTime(winter, 'nl-NL', 'Europe/Amsterdam', '24h')).toBe(
       '25 okt 2026, 02:30 CET',
     );
-  });
-});
-
-describe('formatTime', () => {
-  it.each([
-    ['en-US', '2:05 PM'],
-    ['nl-NL', '14:05'],
-    ['es-ES', '14:05'],
-  ] as const)('gives the time without the date in %s', (locale, expected) => {
-    expect(formatTime(new Date('2026-10-23T14:05:00Z'), locale, 'UTC')).toBe(expected);
-  });
-
-  it('gives the time in the zone, named when asked', () => {
-    const at = new Date('2026-01-15T14:05:00Z');
-
-    expect(formatTime(at, 'en-US', 'America/New_York')).toBe('9:05 AM');
-    expect(formatTime(at, 'en-US', 'America/New_York', { zoneName: true })).toBe('9:05 AM EST');
-    expect(formatTime(at, 'en-US', 'Asia/Kolkata', { zoneName: true })).toBe('7:35 PM GMT+5:30');
   });
 });
 
@@ -250,13 +257,6 @@ describe('formatMonth and formatShortMonth', () => {
     expect(formatShortMonth('2026-03', 'en-US')).toBe('Mar');
     expect(formatShortMonth('2026-03', 'nl-NL')).toBe('mrt');
     expect(formatShortMonth('2026-03', 'es-ES')).toBe('mar');
-  });
-});
-
-describe('formatClockTime', () => {
-  it('writes a time of day as the language does', () => {
-    expect(formatClockTime(540, 'en-US')).toBe('9:00 AM');
-    expect(formatClockTime(1020, 'nl-NL')).toBe('17:00');
   });
 });
 

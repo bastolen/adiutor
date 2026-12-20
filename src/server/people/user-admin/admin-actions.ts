@@ -376,7 +376,7 @@ export async function deleteUser(
 ): Promise<void> {
   assertNotSignedInAs(actor);
   assertPermission(getGlobalPermissions(actor), 'users:delete');
-  const { email, locale, timeZone } = await ctx.db.transaction(async (tx) => {
+  const { email, ...saved } = await ctx.db.transaction(async (tx) => {
     const target = await loadTarget(tx, actor, userId);
     if (normalizeEmail(confirmEmail) !== target.email.toLowerCase()) {
       throw new ServiceError('invalid', 'errors.users.confirmEmail');
@@ -384,9 +384,14 @@ export async function deleteUser(
     // Locks their row first, so nothing they create meanwhile escapes the revoke below.
     await assertNotSoleAdmin(tx, target.id, 'user');
     // Their address as it is now that the row is locked (a new statement): it can't change
-    // before the deletion commits, and the security email goes to it, in their language and zone.
+    // before the deletion commits, and the security email goes to it, in their language, zone and time format.
     const [locked] = await tx
-      .select({ email: user.email, locale: user.locale, timeZone: user.timeZone })
+      .select({
+        email: user.email,
+        locale: user.locale,
+        timeZone: user.timeZone,
+        timeFormat: user.timeFormat,
+      })
       .from(user)
       .where(eq(user.id, target.id));
     if (!locked) {
@@ -409,9 +414,9 @@ export async function deleteUser(
       tx,
     );
     await tx.delete(user).where(eq(user.id, target.id));
-    return { email: locked.email, locale: locked.locale, timeZone: locked.timeZone };
+    return locked;
   });
   // Only once the deletion has committed: a refused one sends nothing. The account is gone, so its
-  // language and zone come along.
-  await sendAccountDeletedNotice(ctx, email, locale, timeZone);
+  // language, zone and time format come along.
+  await sendAccountDeletedNotice(ctx, email, saved);
 }

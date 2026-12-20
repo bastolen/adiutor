@@ -11,9 +11,9 @@ import { useId } from 'react';
 
 import CheckboxField from '@/components/ui/checkbox-field';
 import SettingDialog from '@/components/ui/setting-dialog';
-import TextField from '@/components/ui/text-field';
+import TimeField from '@/components/ui/time-field';
 import { formatWeekday } from '@/lib/format';
-import { type BusinessHours, clockTime, WEEKDAYS } from '@/lib/slas';
+import { type BusinessHours, WEEKDAYS } from '@/lib/slas';
 
 import { setBusinessHoursAction } from './actions';
 
@@ -26,9 +26,8 @@ interface BusinessHoursDialogProps {
 }
 
 /**
- * The row's Edit button and its dialog: the opening and closing times (time
- * fields on a 24-hour clock as the browser shows them) and a checkbox per
- * day of the week, Monday first.
+ * The row's Edit button and its dialog: the opening and closing times (in
+ * the reader's time format) and a checkbox per day of the week, Monday first.
  */
 export default function BusinessHoursDialog({ hours, timeZone }: BusinessHoursDialogProps) {
   const t = useTranslations('admin.settings.slas.businessHours');
@@ -42,20 +41,8 @@ export default function BusinessHoursDialog({ hours, timeZone }: BusinessHoursDi
       saveLabel={t('save')}
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField
-          label={t('opensAt')}
-          name="opensAt"
-          type="time"
-          defaultValue={clockTime(hours.opensAt)}
-          required
-        />
-        <TextField
-          label={t('closesAt')}
-          name="closesAt"
-          type="time"
-          defaultValue={clockTime(hours.closesAt)}
-          required
-        />
+        <TimeField label={t('opensAt')} name="opensAt" defaultMinutes={hours.opensAt} />
+        <TimeField label={t('closesAt')} name="closesAt" defaultMinutes={hours.closesAt} />
       </div>
       <fieldset aria-describedby={hintId} className="flex flex-col gap-3">
         <legend className="mb-1 text-sm font-medium text-foreground">{t('workingDays')}</legend>

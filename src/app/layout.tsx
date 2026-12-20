@@ -15,6 +15,7 @@ import fontVariables from '@/lib/fonts';
 import IntlClientProvider from '@/lib/i18n/intl-client-provider';
 import { pickMessages } from '@/lib/i18n/messages';
 import { requestLanguageSettings } from '@/lib/i18n/request-locale';
+import requestTimeFormat from '@/lib/i18n/request-time-format';
 import { NONCE_HEADER } from '@/lib/request/csp';
 import { themeScript } from '@/lib/theme';
 import {
@@ -100,6 +101,7 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
     locale,
     messages,
     timeZone,
+    timeFormat,
     languages,
     brandCss,
     staffName,
@@ -110,6 +112,7 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
     getLocale(),
     getMessages(),
     getTimeZone(),
+    requestTimeFormat(),
     requestLanguageSettings(),
     pageBrandCss(),
     requestStaffName(),
@@ -139,6 +142,7 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
           locale={locale}
           messages={pickMessages(messages, ['common'])}
           timeZone={timeZone}
+          timeFormat={timeFormat}
         >
           <OfferedLanguagesProvider offered={languages.offered}>
             <StaffNameProvider name={staffName}>

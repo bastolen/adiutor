@@ -218,7 +218,6 @@ describe('DeliveriesCard', () => {
       <DeliveriesCard
         webhookId="019abcde-0000-7000-8000-000000000001"
         on
-        timeZone="UTC"
         table={TABLE}
         deliveries={{
           items: [
@@ -269,7 +268,6 @@ describe('DeliveriesCard', () => {
       <DeliveriesCard
         webhookId="019abcde-0000-7000-8000-000000000001"
         on={false}
-        timeZone="UTC"
         table={TABLE}
         deliveries={{ items: [deliveryWith({ status: 'failed' })], total: 1, page: 1, size: 25 }}
       />,
@@ -280,7 +278,6 @@ describe('DeliveriesCard', () => {
       <DeliveriesCard
         webhookId="019abcde-0000-7000-8000-000000000001"
         on
-        timeZone="UTC"
         table={TABLE}
         deliveries={{ items: [], total: 0, page: 1, size: 25 }}
       />,

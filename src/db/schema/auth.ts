@@ -38,6 +38,7 @@ export const user = pgTable('user', {
   }),
   locale: text('locale', { enum: ['en-US', 'nl-NL', 'es-ES'] }),
   timeZone: text('time_zone'),
+  timeFormat: text('time_format', { enum: ['12h', '24h'] }),
   mfaRecommendationDismissedAt: timestamp('mfa_recommendation_dismissed_at', {
     withTimezone: true,
   }),

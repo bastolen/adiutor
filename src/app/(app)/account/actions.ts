@@ -1,7 +1,7 @@
 /**
  * @file Server actions for the Profile and Preferences tabs of the account
- * (name, picture and email verification; language, time zone and emails about
- * requests). They go through Better Auth, so its rules apply. Their messages
+ * (name, picture and email verification; language, time zone, time format and
+ * emails about requests). They go through Better Auth, so its rules apply. Their messages
  * are in the request's language. The Security tab's actions are in
  * `./security/actions.ts`, and the Activity tab's in `./activity/actions.ts`.
  */
@@ -17,6 +17,8 @@ import { auth } from '@/lib/auth';
 import field from '@/lib/form-data';
 import localeCookieOptions from '@/lib/i18n/locale-cookie';
 import { LOCALE_COOKIE } from '@/lib/i18n/locales';
+import timeFormatCookieOptions from '@/lib/i18n/time-format-cookie';
+import { TIME_FORMAT_COOKIE } from '@/lib/i18n/time-formats';
 import timeZoneCookieOptions from '@/lib/i18n/time-zone-cookie';
 import { TIME_ZONE_COOKIE } from '@/lib/i18n/time-zones';
 import { nameSchema } from '@/lib/validation';
@@ -25,6 +27,7 @@ import appContext from '@/server/app-context';
 import { assertNotSignedInAs, getActor } from '@/server/authz';
 import { setOwnHoursEmails } from '@/server/people/hours-emails';
 import setOwnLocale from '@/server/people/own-locale';
+import setOwnTimeFormat from '@/server/people/own-time-format';
 import saveFirstTimeZone, { setOwnTimeZone } from '@/server/people/own-time-zone';
 import { setOwnPicture } from '@/server/people/pictures';
 import { setOwnNewRequestEmails, setOwnRequestEmails } from '@/server/people/request-emails';
@@ -81,6 +84,34 @@ export async function saveTimeZoneAction(
     const actor = await getActor({ allowMissingMfa: true });
     const timeZone = await setOwnTimeZone(appContext, actor, field(formData, 'timeZone'));
     (await cookies()).set(TIME_ZONE_COOKIE, timeZone, timeZoneCookieOptions());
+    return { ok: true };
+  });
+}
+
+/**
+ * Saves the signed-in user's time format with their account, so every page
+ * and email writes times with it, and in this browser's time format cookie.
+ * Following the default saves none and deletes the cookie. The row then loads
+ * the page afresh (`TIME_FORMAT_SAVED_PATH`), so no page kept alive shows
+ * times the old way; that page says it's saved, so the result has no message.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Field `timeFormat`: `12h`, `24h` or `FOLLOW_DEFAULT`.
+ * @returns Success, or why it failed.
+ */
+export async function saveTimeFormatAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor({ allowMissingMfa: true });
+    const timeFormat = await setOwnTimeFormat(appContext, actor, field(formData, 'timeFormat'));
+    const cookieStore = await cookies();
+    if (timeFormat) {
+      cookieStore.set(TIME_FORMAT_COOKIE, timeFormat, timeFormatCookieOptions());
+    } else {
+      cookieStore.delete(TIME_FORMAT_COOKIE);
+    }
     return { ok: true };
   });
 }

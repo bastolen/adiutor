@@ -20,6 +20,7 @@ import { firstRow } from '../../src/lib/defined';
 import { REFERENCE_ALPHABET } from '../../src/lib/error-reference';
 import type { TimeRounding } from '../../src/lib/hours';
 import { type Locale, LOCALES } from '../../src/lib/i18n/locales';
+import type { DefaultTimeFormat } from '../../src/lib/i18n/time-formats';
 import { HELD_MAIL_DAYS, heldMailPath, type LeftOutFiles } from '../../src/lib/incoming-mail';
 import { INVITATION_VALID_DAYS } from '../../src/lib/invitation-lifetimes';
 import type { ProjectLevel } from '../../src/lib/projects';
@@ -459,6 +460,25 @@ export async function savedTimeZoneOf(email: string): Promise<string | null> {
 }
 
 /**
+ * Reads the time format saved with an account (`user.time_format`).
+ *
+ * @param email - The account's address.
+ * @returns `12h` or `24h`, or `null` when they follow the default.
+ */
+export async function savedTimeFormatOf(email: string): Promise<string | null> {
+  return withTestDatabase(async (db) => {
+    const found = firstRow(
+      await db
+        .select({ timeFormat: schema.user.timeFormat })
+        .from(schema.user)
+        .where(eq(schema.user.email, email)),
+      'the account',
+    );
+    return found.timeFormat;
+  });
+}
+
+/**
  * Makes the MFA confirmation of every session of a user that many minutes
  * old (`session.mfa_verified_at`), as if they had signed in or confirmed
  * with their second step back then. Changing how they sign in needs one
@@ -702,6 +722,18 @@ export async function removeBundles(slug: string): Promise<void> {
 export async function setDefaultTimeZone(timeZone: string): Promise<void> {
   await withTestDatabase(async (db) => {
     await db.transaction((tx) => writeSettings(tx, { 'staff.default_time_zone': timeZone }));
+  });
+}
+
+/**
+ * Sets the default time format directly, e.g. to put it back after a test
+ * changed it in Settings.
+ *
+ * @param timeFormat - The format; `24h` is the default until it's changed.
+ */
+export async function setDefaultTimeFormat(timeFormat: DefaultTimeFormat): Promise<void> {
+  await withTestDatabase(async (db) => {
+    await db.transaction((tx) => writeSettings(tx, { 'staff.default_time_format': timeFormat }));
   });
 }
 

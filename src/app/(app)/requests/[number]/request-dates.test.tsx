@@ -31,7 +31,7 @@ describe('RequestDates', () => {
 
     // Without deadlines, the card's title names none.
     expect(screen.getByRole('heading', { level: 2, name: 'Dates' })).toBeInTheDocument();
-    expect(valueOf('Raised')).toHaveTextContent('Nov 13, 2026, 9:00 AM');
+    expect(valueOf('Raised')).toHaveTextContent('Nov 13, 2026, 09:00');
     expect(valueOf('Last activity')).toHaveTextContent('5 minutes ago');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
@@ -42,7 +42,7 @@ describe('RequestDates', () => {
     });
 
     const response = within(valueOf('First response')).getByText('2 hours after it was raised');
-    expect(response).toHaveAttribute('title', 'Nov 13, 2026, 11:00 AM');
+    expect(response).toHaveAttribute('title', 'Nov 13, 2026, 11:00');
     expect(response).toHaveAttribute('datetime', '2026-11-13T11:00:00.000Z');
   });
 
@@ -132,9 +132,9 @@ describe('the deadlines in RequestDates', () => {
       screen.getByRole('heading', { level: 2, name: 'Dates and deadlines' }),
     ).toBeInTheDocument();
     expect(valueOf('SLA')).toHaveTextContent('Standard');
-    expect(valueOf('Response')).toHaveTextContent('Due Nov 13, 2026, 1:00 PM');
+    expect(valueOf('Response')).toHaveTextContent('Due Nov 13, 2026, 13:00');
     expect(valueOf('Response')).not.toHaveTextContent('Due soon');
-    expect(valueOf('Resolution')).toHaveTextContent('Due soonDue Nov 13, 2026, 2:00 PM');
+    expect(valueOf('Resolution')).toHaveTextContent('Due soonDue Nov 13, 2026, 14:00');
   });
 
   it('says how much counted time a paused deadline has left or is over, and how met and missed ones went', async () => {

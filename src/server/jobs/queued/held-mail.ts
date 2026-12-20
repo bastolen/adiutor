@@ -16,6 +16,7 @@ import { loadEmailBrand } from '../../branding';
 import { activeReplyAddress, heldMailEmailFor } from '../../incoming-mail';
 import { heldMailJob } from '../../queue';
 import recipientLocale from '../../recipient-locale';
+import recipientTimeFormat from '../../recipient-time-format';
 import recipientTimeZone from '../../recipient-time-zone';
 import { handleQueuedJob } from '../define';
 
@@ -42,6 +43,7 @@ export default handleQueuedJob(
       brand: await loadEmailBrand(ctx.db),
       locale: await recipientLocale(ctx, held.locale),
       timeZone: await recipientTimeZone(ctx, held.timeZone),
+      timeFormat: await recipientTimeFormat(ctx, held.timeFormat),
       supportAddress,
       receivedAt: held.receivedAt,
       url: `${ctx.baseUrl}${heldMailPath(held.token)}`,

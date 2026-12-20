@@ -10,8 +10,7 @@
 import { useTranslations } from 'next-intl';
 
 import { hoursAndMinutes } from '@/lib/calendar';
-import { formatDateTime } from '@/lib/format';
-import type { Locale } from '@/lib/i18n/locales';
+import type { ReaderTimes } from '@/lib/i18n/reader-times';
 import type { RequestDeadlineView } from '@/server/requests';
 
 import { DeadlineBadge } from '../../_requests/request-badges';
@@ -23,17 +22,14 @@ import { DeadlineBadge } from '../../_requests/request-badges';
  *
  * @param props - Component props.
  * @param props.deadline - The deadline, as the reader gets it.
- * @param props.locale - The reader's language.
- * @param props.timeZone - The reader's time zone.
+ * @param props.times - Shows the reader's times.
  */
 export default function DeadlineValue({
   deadline,
-  locale,
-  timeZone,
+  times,
 }: {
   deadline: RequestDeadlineView;
-  locale: Locale;
-  timeZone: string;
+  times: ReaderTimes;
 }) {
   const t = useTranslations('requests.deadline');
   const tDuration = useTranslations('common.duration');
@@ -57,7 +53,7 @@ export default function DeadlineValue({
           {status !== 'on_track' && <DeadlineBadge label={{ kind, status }} short />}
           {deadline.dueAt ? (
             <time dateTime={deadline.dueAt.toISOString()}>
-              {t('due', { at: formatDateTime(deadline.dueAt, locale, timeZone) })}
+              {t('due', { at: times.dateTime(deadline.dueAt) })}
             </time>
           ) : (
             <span className="text-muted-foreground">{t('noDue')}</span>

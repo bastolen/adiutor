@@ -13,7 +13,7 @@
  */
 import { CalendarClock, Clock } from 'lucide-react';
 import { notFound } from 'next/navigation';
-import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 
 import Badge from '@/components/ui/badge';
@@ -29,9 +29,10 @@ import TextLink from '@/components/ui/text-link';
 import VersionsMark from '@/components/ui/versions-mark';
 import { hoursAndMinutes } from '@/lib/calendar';
 import cn from '@/lib/cn';
-import { formatCalendarDay, formatDateTime } from '@/lib/format';
+import { formatCalendarDay } from '@/lib/format';
 import type { BundleTerms } from '@/lib/hours';
 import ClientMessages from '@/lib/i18n/client-messages';
+import getReaderTimes from '@/lib/i18n/request-times';
 import { formatRequestNumber, requestPath } from '@/lib/requests';
 import type { SearchParams } from '@/lib/search-params';
 import { createPageUrl } from '@/lib/tables/page-url';
@@ -96,14 +97,14 @@ async function CompanyHours({
   const [{ companyId }, query] = await Promise.all([params, searchParams]);
   const { actor, company } = await requireCompanyAccess(companyId, 'hours:view');
   const requested = parseTableState(COMPANY_TIME_TABLE, query);
-  const [hours, { time, prefix }, t, tDuration, tTables, locale, timeZone] = await Promise.all([
+  const [hours, { time, prefix }, t, tDuration, tTables, locale, times] = await Promise.all([
     orNotFound(getCompanyHours(appContext, actor, { company: company.id })),
     orNotFound(listCompanyTime(appContext, actor, { company: company.id }, requested)),
     getTranslations('companies.hours'),
     getTranslations('common.duration'),
     getTranslations('tables'),
     getLocale(),
-    getTimeZone(),
+    getReaderTimes(),
   ]);
   // The staff read all of it; the company's Admins what the company sees.
   const staff = hours.audience === 'staff';
@@ -170,7 +171,7 @@ async function CompanyHours({
    */
   const usedAndLeft = (bundle: BundleView) => {
     if (bundle.removedAt !== null) {
-      return t('removedAt', { time: formatDateTime(bundle.removedAt, locale, timeZone) });
+      return t('removedAt', { time: times.dateTime(bundle.removedAt) });
     }
     if (bundle.use === null) {
       return null;
@@ -309,7 +310,7 @@ async function CompanyHours({
                         <VersionsMark
                           mark={t('changedMark')}
                           when={t('changedAt', {
-                            time: formatDateTime(latest.at, locale, timeZone),
+                            time: times.dateTime(latest.at),
                           })}
                           title={t('versionsTitle')}
                           description={t('versionsDescription')}
@@ -321,7 +322,7 @@ async function CompanyHours({
                                     {t('versionLine', {
                                       change: version.change,
                                       name: version.by || t('someone'),
-                                      time: formatDateTime(version.at, locale, timeZone),
+                                      time: times.dateTime(version.at),
                                     })}
                                     {index === 0 && !removed && (
                                       <Badge>{t('versionCurrent')}</Badge>

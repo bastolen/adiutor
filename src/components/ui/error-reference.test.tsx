@@ -19,7 +19,7 @@ describe('ErrorReference', () => {
 
     expect(screen.getByText(/send this reference to an administrator/)).toBeInTheDocument();
     expect(screen.getByText('7KQ2-M9XD')).toBeInTheDocument();
-    expect(screen.getByText('Oct 28, 2026, 6:40 PM')).toHaveAttribute('datetime', AT.toISOString());
+    expect(screen.getByText('Oct 28, 2026, 18:40')).toHaveAttribute('datetime', AT.toISOString());
   });
 
   it('copies the reference with its time', async () => {
@@ -29,7 +29,7 @@ describe('ErrorReference', () => {
     await user.click(screen.getByRole('button', { name: 'Copy reference' }));
 
     expect(await navigator.clipboard.readText()).toBe(
-      'Reference 7KQ2-M9XD (Oct 28, 2026, 6:40 PM UTC)',
+      'Reference 7KQ2-M9XD (Oct 28, 2026, 18:40 UTC)',
     );
     expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument();
   });
@@ -38,11 +38,11 @@ describe('ErrorReference', () => {
     const user = userEvent.setup();
     renderInLocale('en-US', <ErrorReference reference="7KQ2-M9XD" at={AT} />, 'America/New_York');
 
-    expect(screen.getByText('Oct 28, 2026, 2:40 PM')).toBeInTheDocument();
+    expect(screen.getByText('Oct 28, 2026, 14:40')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Copy reference' }));
 
     expect(await navigator.clipboard.readText()).toBe(
-      'Reference 7KQ2-M9XD (Oct 28, 2026, 2:40 PM EDT)',
+      'Reference 7KQ2-M9XD (Oct 28, 2026, 14:40 EDT)',
     );
   });
 });

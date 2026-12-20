@@ -13,6 +13,7 @@ import type { MfaMethod } from '@/lib/authz/mfa';
 import { firstRow } from '@/lib/defined';
 import { sendEmail } from '@/lib/email';
 import { LOCALE_COOKIE } from '@/lib/i18n/locales';
+import { TIME_FORMAT_COOKIE } from '@/lib/i18n/time-formats';
 import { TIME_ZONE_COOKIE } from '@/lib/i18n/time-zones';
 import { ACTING_AS_CHANGED_COOKIE } from '@/lib/sign-in/auth-cookies';
 
@@ -352,8 +353,8 @@ export function passwordSignIn(
 
 /**
  * The cookies a request set to tell the next page something of its own: all
- * but the language and time zone cookies, which every sign-in sets from the
- * account or removes (`rememberLanguageAndTimeZone`), and the one that tells
+ * but the language, time zone and time format cookies, which every sign-in sets
+ * from the account or removes (`rememberPreferences`), and the one that tells
  * the other tabs, which every provider sign-in sets when the browser acts as someone else now
  * (`ACTING_AS_CHANGED_COOKIE`). For tests about the other cookies.
  *
@@ -361,10 +362,8 @@ export function passwordSignIn(
  * @returns The other `setCookie` calls, in order.
  */
 export function noticeCookies(setCookie: ReturnType<typeof githubCallback>['setCookie']) {
-  return setCookie.mock.calls.filter(
-    ([name]) =>
-      name !== LOCALE_COOKIE && name !== TIME_ZONE_COOKIE && name !== ACTING_AS_CHANGED_COOKIE,
-  );
+  const others = [LOCALE_COOKIE, TIME_ZONE_COOKIE, TIME_FORMAT_COOKIE, ACTING_AS_CHANGED_COOKIE];
+  return setCookie.mock.calls.filter(([name]) => !others.includes(name));
 }
 
 /**

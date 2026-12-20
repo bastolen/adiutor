@@ -5,7 +5,8 @@
  */
 import { useLocale, useTranslations } from 'next-intl';
 
-import { formatDateTime, formatRelative } from '@/lib/format';
+import { formatRelative } from '@/lib/format';
+import useReaderTimes from '@/lib/i18n/reader-times';
 import useReaderTimeZone from '@/lib/i18n/use-reader-time-zone';
 
 /**
@@ -30,10 +31,11 @@ export default function RelativeTime({ date, spokenExact = false }: RelativeTime
   const t = useTranslations('common.relativeTime');
   const locale = useLocale();
   const timeZone = useReaderTimeZone();
+  const times = useReaderTimes();
   if (!date) {
     return <span>{t('never')}</span>;
   }
-  const exact = formatDateTime(date, locale, timeZone);
+  const exact = times.dateTime(date);
   return (
     <>
       <time dateTime={date.toISOString()} title={exact}>

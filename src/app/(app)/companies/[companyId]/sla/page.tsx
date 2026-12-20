@@ -19,7 +19,8 @@ import SettingRow, { SettingList } from '@/components/ui/setting-row';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import { readableWidth } from '@/components/ui/styles';
 import { hoursAndMinutes } from '@/lib/calendar';
-import { formatCalendarDay, formatClockTime, formatList, formatWeekday } from '@/lib/format';
+import { formatCalendarDay, formatList, formatWeekday } from '@/lib/format';
+import getReaderTimes from '@/lib/i18n/request-times';
 import { type SearchParams, searchParam } from '@/lib/search-params';
 import appContext from '@/server/app-context';
 import { requireCompanyAccess } from '@/server/authz';
@@ -76,13 +77,14 @@ async function CompanySla({
 }) {
   const [{ companyId }, query] = await Promise.all([params, searchParams]);
   const { actor, company, permissions } = await requireCompanyAccess(companyId, 'requests:view');
-  const [view, types, t, tSlas, tDuration, locale] = await Promise.all([
+  const [view, types, t, tSlas, tDuration, locale, times] = await Promise.all([
     orNotFound(getCompanySla(appContext, actor, { company: company.id })),
     listRequestTypes(appContext, actor),
     getTranslations('slas.company'),
     getTranslations('slas'),
     getTranslations('common.duration'),
     getLocale(),
+    getReaderTimes(),
   ]);
   // The report narrowed to a type only when it's one of the types.
   const reportType = types.find(({ key }) => key === searchParam(query.type))?.key ?? null;
@@ -192,8 +194,8 @@ async function CompanySla({
                     hours.workingDays.map((day) => formatWeekday(day, locale)),
                     locale,
                   ),
-                  opens: formatClockTime(hours.opensAt, locale),
-                  closes: formatClockTime(hours.closesAt, locale),
+                  opens: times.clockTime(hours.opensAt),
+                  closes: times.clockTime(hours.closesAt),
                   zone: view.timeZone,
                 })}
               </p>

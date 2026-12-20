@@ -83,7 +83,8 @@ Every template's props extend `EmailBaseProps` (`appUrl`, `locale`, `logoSrc`) f
 English (US) and the preview logo). Every builder takes the recipient's `locale` with the props:
 the text, the subject (from the same messages), dates (`formatDateTime` with the locale) and
 the document's `lang` follow it. A template that shows a time also takes the recipient's
-`timeZone` and names the zone ([Which time zone](#which-time-zone)). The text lives in the `emails` catalogue, one group per template
+`timeZone`, names the zone ([Which time zone](#which-time-zone)), and takes their `timeFormat`
+([Which time format](#which-time-format)). The text lives in the `emails` catalogue, one group per template
 (`emails.invitation.subject`, `.heading`, ...), and templates read it with
 `translator(locale, 'emails.<name>')`, so they render outside Next.js too (scripts, background jobs);
 see [Emails](i18n.md#emails). Templates share the frame and building blocks in
@@ -232,7 +233,7 @@ language, else Adiutor's default language (`pnpm db:seed` sends its invitations 
 ## Which time zone
 
 An email that shows a time (a security notice's "When", an invitation reminder's expiry) shows it in
-its recipient's zone and names the zone ("Oct 23, 2026, 4:05 PM CEST"), since the reader may be
+its recipient's zone and names the zone ("Oct 23, 2026, 16:05 CEST"), since the reader may be
 elsewhere by then: the zone they saved (`user.time_zone`); for an invitation to someone without one,
 the zone of whoever sent it (`invitation.time_zone`, the sender's zone when it was sent, or the link
 creator's for an invite link); else Adiutor's default zone (the `staff.default_time_zone` setting, UTC
@@ -243,6 +244,15 @@ invitation nobody sent (setup, the seeds) has no zone of its own.
 | ------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Security notices    | The recipient's, looked up by ID; a deleted account's is read before the deletion and passed in             |
 | Invitation reminder | The invitee's own when they have an account with a zone, else the invitation's (its sender's), else default |
+
+## Which time format
+
+The same emails, and the one about a held mail, write their times on the recipient's clock: the one
+they chose (`user.time_format`), else the default time format (the `staff.default_time_format`
+setting, 24-hour until it's changed; Automatic follows the language the email is in).
+`recipientTimeFormat` (`src/server/recipient-time-format.ts`) is that rule. The choice of whoever
+caused the email never counts, so an invitation to someone without an account uses the default. A
+deleted account's choice is read before the deletion and passed in, like its zone.
 
 ## Logo
 

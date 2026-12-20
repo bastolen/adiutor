@@ -15,6 +15,7 @@ import type { Role } from '@/lib/authz/roles';
 import type { Email } from '@/lib/email';
 import { formatDateTime } from '@/lib/format';
 import type { Locale } from '@/lib/i18n/locales';
+import type { DefaultTimeFormat } from '@/lib/i18n/time-formats';
 import translator from '@/lib/i18n/translator';
 import type { SecurityNoticeKind } from '@/lib/security-notice-kinds';
 
@@ -34,6 +35,8 @@ export interface SecurityNoticeEmailProps extends EmailBaseProps {
    * Adiutor's default (`recipientTimeZone`).
    */
   timeZone: string;
+  /** How the recipient's times are written: their own choice, else the default (`recipientTimeFormat`). */
+  timeFormat: DefaultTimeFormat;
   /** The device it was done from, in the recipient's language, e.g. "Firefox on Windows", if known. */
   device?: string | null;
   /** The IP address it was done from, if known. */
@@ -136,6 +139,7 @@ export default function SecurityNoticeEmail({
   kind,
   when,
   timeZone,
+  timeFormat,
   device = null,
   ip = null,
   provider = undefined,
@@ -172,7 +176,7 @@ export default function SecurityNoticeEmail({
       <EmailHeading colours={colours}>{t(`${kind}.heading`, values)}</EmailHeading>
       <EmailParagraph colours={colours}>{t(`${kind}.body`, values)}</EmailParagraph>
       <EmailNote colours={colours}>
-        {t('when', { when: formatDateTime(when, locale, timeZone, { zoneName: true }) })}
+        {t('when', { when: formatDateTime(when, locale, timeZone, timeFormat) })}
         {from && (
           <>
             <br />
@@ -196,6 +200,7 @@ SecurityNoticeEmail.PreviewProps = {
   kind: 'two_factor_disabled',
   when: new Date('2026-10-23T14:05:00Z'),
   timeZone: 'Europe/Amsterdam',
+  timeFormat: '24h',
   device: 'Firefox on Windows',
   ip: '203.0.113.7',
 } satisfies SecurityNoticeEmailProps;

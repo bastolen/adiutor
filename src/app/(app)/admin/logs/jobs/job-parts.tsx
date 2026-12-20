@@ -5,7 +5,7 @@
  * buttons. Text from `admin.jobs`,
  * and from `jobs` for what each job does and counts.
  */
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import Badge, { type BadgeTone } from '@/components/ui/badge';
@@ -13,7 +13,7 @@ import RowAction from '@/components/ui/row-action';
 import { Td, Th } from '@/components/ui/table';
 import TextLink from '@/components/ui/text-link';
 import type { JobRunStatus } from '@/db/schema';
-import { formatTime } from '@/lib/format';
+import useReaderTimes from '@/lib/i18n/reader-times';
 import useReaderTimeZone from '@/lib/i18n/use-reader-time-zone';
 import { isJobName, isJobSummaryKey } from '@/lib/job-names';
 import describeSchedule, { nextRunOf } from '@/lib/job-schedule';
@@ -166,7 +166,7 @@ function minuteIn(at: Date, timeZone: string): number {
 
 /**
  * A recurring job's schedule in words, in the reader's zone ("Every 5
- * minutes", "Every day at 4:15 AM"), or the cron expression, marked as UTC,
+ * minutes", "Every day at 04:15"), or the cron expression, marked as UTC,
  * when words can't say it. The hour and minute come from the schedule's next
  * run, so they're right for the reader today, daylight saving included.
  *
@@ -175,7 +175,7 @@ function minuteIn(at: Date, timeZone: string): number {
  */
 export function ScheduleText({ schedule }: { schedule: string }) {
   const t = useTranslations('admin.jobs');
-  const locale = useLocale();
+  const times = useReaderTimes();
   const timeZone = useReaderTimeZone();
   const words = describeSchedule(schedule);
   const values = { kind: words.kind, minutes: 0, minute: 0, time: '', expression: '' };
@@ -187,7 +187,7 @@ export function ScheduleText({ schedule }: { schedule: string }) {
       return <>{t('schedule', { ...values, minute })}</>;
     }
     case 'daily': {
-      const time = formatTime(nextRunOf(words, new Date()), locale, timeZone);
+      const time = times.time(nextRunOf(words, new Date()));
       return <>{t('schedule', { ...values, time })}</>;
     }
     default:

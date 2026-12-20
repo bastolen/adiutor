@@ -229,6 +229,20 @@ export async function savedLocale(db: Database, userId: string): Promise<Locale 
 }
 
 /**
+ * Reads the time format a user chose.
+ *
+ * @param db - Test database.
+ * @param userId - The user.
+ * @returns Their `user.time_format`.
+ */
+export async function savedTimeFormat(db: Database, userId: string): Promise<string | null> {
+  return firstRow(
+    await db.select({ timeFormat: user.timeFormat }).from(user).where(eq(user.id, userId)),
+    'the user',
+  ).timeFormat;
+}
+
+/**
  * Reads a user's saved time zone.
  *
  * @param db - Test database.

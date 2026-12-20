@@ -121,6 +121,22 @@ describe('the held-mail job', () => {
     expect(sent[0]?.subject).toBe('Wil je je mail als verzoek indienen?');
   });
 
+  it('writes when it arrived on their clock, else on the default one', async () => {
+    const { caseyId, heldMailId } = await aHeldMail({
+      createdAt: new Date('2026-12-01T14:05:00Z'),
+    });
+    await queueJob(db, kind, { heldMailId });
+    await sendQueuedEmails(ctx, [heldMailJob]);
+    await db.update(user).set({ timeFormat: '12h' }).where(eq(user.id, caseyId));
+    await queueJob(db, kind, { heldMailId });
+
+    await sendQueuedEmails(ctx, [heldMailJob]);
+
+    const [onDefault, onTheirs] = sent.map(({ text }) => text);
+    expect(onDefault).toContain('Dec 1, 2026, 14:05 UTC');
+    expect(onTheirs).toMatch(/Dec 1, 2026, 2:05\sPM UTC/);
+  });
+
   it('asks to add a held reply to the request it named, by its number', async () => {
     const { heldMailId, number } = await aHeldReply();
     await queueJob(db, kind, { heldMailId });

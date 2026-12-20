@@ -7,14 +7,14 @@
  * happened is in a card of its own (`request-dates.tsx`). Its text comes from
  * `requests.detail`, `requests.deadline` and `requests.fields`.
  */
-import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
 import Card from '@/components/ui/card';
 import DetailRow, { detailList } from '@/components/ui/detail-row';
 import Popover from '@/components/ui/popover';
 import TextLink from '@/components/ui/text-link';
-import { formatDateTime } from '@/lib/format';
+import getReaderTimes from '@/lib/i18n/request-times';
 import { MOST_STARS, RATING_ANCHOR } from '@/lib/requests';
 import type { RequestDetail } from '@/server/requests';
 
@@ -107,11 +107,10 @@ export default async function RequestDetails({
   editFields?: ReactNode;
   controls?: ReactNode;
 }) {
-  const [t, tDeadline, locale, timeZone] = await Promise.all([
+  const [t, tDeadline, times] = await Promise.all([
     getTranslations('requests.detail'),
     getTranslations('requests.deadline'),
-    getLocale(),
-    getTimeZone(),
+    getReaderTimes(),
   ]);
   const names = requestSideNames(detail);
   // The staff are shown every subscriber; the company its own people, so "nobody" is about them.
@@ -146,7 +145,7 @@ export default async function RequestDetails({
         </DetailRow>
         {pressing.map((deadline) => (
           <DetailRow key={deadline.kind} term={tDeadline('kind', { kind: deadline.kind })}>
-            <DeadlineValue deadline={deadline} locale={locale} timeZone={timeZone} />
+            <DeadlineValue deadline={deadline} times={times} />
           </DetailRow>
         ))}
         {(detail.rating || ratingControls) && (
@@ -164,7 +163,7 @@ export default async function RequestDetails({
                   <span className="text-xs text-muted-foreground">
                     {t('ratedBy', {
                       name: personName(detail.rating.by, names),
-                      when: formatDateTime(detail.rating.ratedAt, locale, timeZone),
+                      when: times.dateTime(detail.rating.ratedAt),
                     })}
                   </span>
                 </>
