@@ -4,18 +4,19 @@ Back to the [documentation](README.md).
 
 The staff run projects beside requests. A project has a name, a **key** of its own ("WEB") that its
 tasks are numbered with ("WEB-1"), a description in Markdown, a **lead**, its **staff members** and
-the **companies** given access, each with a **level**: Follow or Work. Projects are being built in a
-series of changes: this page covers projects, who's in them, their [tasks](#tasks), the
-[people on tasks](#people-on-a-task), [files on a task](#files-on-a-task), [My tasks](#my-tasks),
-[subtasks](#subtasks), [checklists](#checklists), [links between tasks](#links-between-tasks),
-[requests and tasks](#requests-and-tasks), [the board](#the-board),
-[emails about tasks](#emails-about-tasks) with their reminders,
-[milestones and labels](#milestones-and-labels) and [the overview](#the-overview), and grows a
-section with each part that follows. Why projects and tasks sit beside requests instead of inside
-them is in [decision 0088](decisions/0088-projects-and-tasks-beside-requests.md), why milestones and
-labels are a project's own content in [decision 0092](decisions/0092-milestones-and-labels.md), and
-why the overview is worked out when it's read in
-[decision 0094](decisions/0094-a-projects-overview-worked-out-when-its-read.md).
+the **companies** given access, each with a **level**: Follow or Work. How to use them is in the
+guide's [Projects section](https://docs.adiutor.dev/projects/projects/). This page covers how they
+work: projects, who's in them, their [tasks](#tasks), the [people on tasks](#people-on-a-task),
+[files on a task](#files-on-a-task), [My tasks](#my-tasks), [subtasks](#subtasks),
+[checklists](#checklists), [links between tasks](#links-between-tasks), [requests and
+tasks](#requests-and-tasks), [the board](#the-board), [emails about tasks](#emails-about-tasks) with
+their reminders, [milestones and labels](#milestones-and-labels), [time and
+estimates](#time-and-estimates) and [the overview](#the-overview). Why projects and tasks sit beside
+requests instead of inside them is in [decision
+0088](decisions/0088-projects-and-tasks-beside-requests.md), why milestones and labels are a
+project's own content in [decision 0092](decisions/0092-milestones-and-labels.md), and why the
+overview is worked out when it's read in [decision
+0094](decisions/0094-a-projects-overview-worked-out-when-its-read.md).
 
 ## Words
 
