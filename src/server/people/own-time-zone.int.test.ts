@@ -1,8 +1,9 @@
 /**
  * @file Integration tests for a person's own time zone: the first visit saves
- * the browser's zone only while the account has none, a zone Adiutor doesn't
- * accept is never saved, the Time zone row saves another, and nothing is
- * saved while a staff member is signed in as the user.
+ * the browser's zone only while the account has none (or one Adiutor doesn't
+ * accept), a zone Adiutor doesn't accept is never saved, the Time zone row
+ * saves another, and nothing is saved while a staff member is signed in as the
+ * user.
  */
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
@@ -11,6 +12,7 @@ import { user } from '@/db/schema';
 
 import {
   actorFor,
+  atTheSameMoment,
   createStaffSettings,
   createUser,
   saveSettings,
@@ -43,7 +45,39 @@ describe('saveFirstTimeZone', () => {
     expect(await savedTimeZone(db, jane)).toBe('Asia/Kolkata');
   });
 
-  it.each(['Mars/Olympus_Mons', 'europe/amsterdam', '', 42, null])(
+  it.each(['us/eastern', 'Mars/Olympus_Mons'])(
+    'replaces a saved %s, which Adiutor doesn’t accept',
+    async (saved) => {
+      const jane = await createUser(db, 'jane@adiutor.test');
+      await db.update(user).set({ timeZone: saved }).where(eq(user.id, jane));
+      const actor = await actorFor(db, jane);
+      expect(actor.timeZone).toBeNull();
+
+      expect(await saveFirstTimeZone(ctx, actor, 'America/New_York')).toBe('America/New_York');
+      expect(await savedTimeZone(db, jane)).toBe('America/New_York');
+    },
+  );
+
+  it.each([null, 'us/eastern'])(
+    'keeps the zone another browser saves at the same moment, over a saved %j',
+    async (saved) => {
+      const jane = await createUser(db, 'jane@adiutor.test');
+      await db.update(user).set({ timeZone: saved }).where(eq(user.id, jane));
+      const actor = await actorFor(db, jane);
+
+      // The second browser reads the old value, then waits for the first one's save.
+      const { second } = await atTheSameMoment(
+        db,
+        (tx) => tx.update(user).set({ timeZone: 'Asia/Tokyo' }).where(eq(user.id, jane)),
+        () => saveFirstTimeZone(ctx, actor, 'America/New_York'),
+      );
+
+      expect(second).toEqual({ status: 'fulfilled', value: 'Asia/Tokyo' });
+      expect(await savedTimeZone(db, jane)).toBe('Asia/Tokyo');
+    },
+  );
+
+  it.each(['Mars/Olympus_Mons', 'europe/amsterdam', 'us/eastern', '', 42, null])(
     'saves nothing for %j',
     async (zone) => {
       const jane = await createUser(db, 'jane@adiutor.test');

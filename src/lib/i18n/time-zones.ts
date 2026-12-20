@@ -28,36 +28,76 @@ const MAX_TIME_ZONE_LENGTH = 64;
 const TIME_ZONE_NAME = /^[A-Za-z0-9_+\-/]+$/;
 
 /**
- * Whether a value is a time zone Adiutor accepts: an IANA name the runtime
- * knows, or `UTC`. Everything that saves or reads a zone checks it with this.
- *
- * The runtime may know a zone by another of its names: an older one
- * (`Asia/Calcutta` for `Asia/Kolkata`, `Europe/Kiev` for `Europe/Kyiv`) or a
- * newer one, depending on its version, and a browser's may differ from the
- * server's. So a name the runtime takes as another one's alias is accepted
- * as it's spelled, and only a name it knows as written in other letter case
- * is refused (`europe/amsterdam` for `Europe/Amsterdam`), so a saved zone is
- * spelled the way the list and the browsers spell it.
+ * The runtime's own name for a zone, in whatever letter case it's asked. It
+ * may be another name than the one asked for: an older one (`Asia/Calcutta`
+ * for `Asia/Kolkata`) or the zone an alias stands for (`America/New_York` for
+ * `US/Eastern`).
  *
  * @param value - The value, e.g. from a form, a cookie or the browser.
- * @returns Whether it's a zone.
+ * @returns The runtime's name, or `null` when the value isn't a zone it knows.
  */
-export function isTimeZone(value: unknown): value is string {
+function runtimeNameOf(value: unknown): string | null {
   if (
     typeof value !== 'string' ||
     value.length > MAX_TIME_ZONE_LENGTH ||
     !TIME_ZONE_NAME.test(value)
   ) {
-    return false;
+    return null;
   }
-  let resolved: string;
   try {
-    resolved = new Intl.DateTimeFormat('en-US', { timeZone: value }).resolvedOptions().timeZone;
+    return new Intl.DateTimeFormat('en-US', { timeZone: value }).resolvedOptions().timeZone;
   } catch {
     // Not a zone the runtime knows.
+    return null;
+  }
+}
+
+/**
+ * How a zone's name is really spelled. Unlike `Intl`, `Temporal` keeps an
+ * alias and only corrects its letter case (`US/Eastern`, never
+ * `America/New_York`).
+ *
+ * @param name - The name, in any letter case.
+ * @returns The real spelling, or `null` when it isn't an IANA name or the
+ *   runtime has no `Temporal`.
+ */
+function ianaSpellingOf(name: string): string | null {
+  if (typeof Temporal === 'undefined') {
+    return null;
+  }
+  try {
+    return Temporal.Instant.fromEpochMilliseconds(0).toZonedDateTimeISO(name).timeZoneId;
+  } catch {
+    // Not a name `Temporal` knows.
+    return null;
+  }
+}
+
+/**
+ * Whether a value is a time zone Adiutor accepts: an IANA name the runtime
+ * knows, or `UTC`, in its real spelling. Everything that saves or reads a
+ * zone on the server checks it with this.
+ *
+ * The runtime may know a zone by another of its names: an older one
+ * (`Asia/Calcutta` for `Asia/Kolkata`, `Europe/Kiev` for `Europe/Kyiv`) or a
+ * newer one, depending on its version, and a browser's may differ from the
+ * server's. So an alias is accepted too. Any name counts in one spelling only
+ * (never `europe/amsterdam`), the way the list and the browsers spell it: a
+ * saved zone matches its option, and whatever is kept per zone (the
+ * formatters in `src/lib/format.ts`) stays limited to the zones there are.
+ *
+ * A runtime without `Temporal` can't tell how an alias is spelled, so there
+ * only its own names count. Node 26 has it, unless it was built without.
+ *
+ * @param value - The value, e.g. from a form, a cookie or the browser.
+ * @returns Whether it's a zone.
+ */
+export function isTimeZone(value: unknown): value is string {
+  if (typeof value !== 'string') {
     return false;
   }
-  return resolved === value || resolved.toLowerCase() !== value.toLowerCase();
+  const known = runtimeNameOf(value);
+  return known !== null && (value === known || value === ianaSpellingOf(value));
 }
 
 /**
@@ -203,11 +243,13 @@ export function timeZoneOptions(at: Date, chosen?: string): TimeZoneOption[] {
 
 /**
  * The zone this browser is set to, as the browser reports it, or `null` when
- * it reports none Adiutor accepts. Only in the browser.
+ * it reports none it knows by name. Only in the browser. How it's spelled is
+ * the browser's own, so it isn't checked here ({@link isTimeZone} can't tell
+ * in a browser without `Temporal`): the server does, when it's saved.
  *
  * @returns The zone.
  */
 export function browserTimeZone(): string | null {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  return isTimeZone(zone) ? zone : null;
+  return runtimeNameOf(zone) === null ? null : zone;
 }
