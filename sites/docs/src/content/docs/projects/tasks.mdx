@@ -1,0 +1,185 @@
+---
+title: 'Tasks'
+description: 'Creating a task and working with its page: the details, status, description, people, comments, mentions, files, activity, and the emails and reminders it sends.'
+sidebar:
+  order: 4
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import newTaskDark from '../../../assets/screens/projects/new-task-dark.png';
+import newTaskLight from '../../../assets/screens/projects/new-task-light.png';
+import taskPageDark from '../../../assets/screens/projects/task-page-dark.png';
+import taskPageLight from '../../../assets/screens/projects/task-page-light.png';
+import taskAddMenuDark from '../../../assets/screens/projects/task-add-menu-dark.png';
+import taskAddMenuLight from '../../../assets/screens/projects/task-add-menu-light.png';
+import taskDetailsDark from '../../../assets/screens/projects/task-details-dark.png';
+import taskDetailsLight from '../../../assets/screens/projects/task-details-light.png';
+import taskActivityDark from '../../../assets/screens/projects/task-activity-dark.png';
+import taskActivityLight from '../../../assets/screens/projects/task-activity-light.png';
+
+This page is for everyone who takes part in a project: the staff and the people at the companies it's shared with. It explains how to create a task, what its page holds, and how people work on it together. A task is a piece of work in a [project](/projects/projects/). It has a number made from the project's key, such as "WEB-5", and everyone who sees the project can read it.
+
+## Creating a task
+
+You create tasks when you work on the project. Open the project's **Tasks** tab and press **New task**.
+
+<Steps>
+
+1. Fill in the **Title**, up to 150 characters.
+2. Write the **Description (optional)**: what needs doing, for everyone who sees the project. Format it with the buttons, or type Markdown. If people can attach files, **Attach files** adds up to 10 to the description.
+3. Choose the **Priority**: Low, Normal or High. It starts as Normal.
+4. Fill in the **Due date (optional)** if the task has one.
+5. Press **Create task**. You see "Task created." and land on the new task's page.
+
+</Steps>
+
+The task gets the project's next number and starts in To do. Creating it adds no entry to its activity: the task says who created it and when.
+
+<GuideScreenshot
+  light={newTaskLight}
+  dark={newTaskDark}
+  alt="The New task page of the Website relaunch project, with the fields Title, Description (optional), Priority and Due date (optional) and the Create task button."
+/>
+
+You can also start a task from a [request](/projects/subtasks-checklists-and-links/#requests-and-tasks), or as a [subtask](/projects/subtasks-checklists-and-links/) of another task.
+
+## A task's page
+
+A task's page has the title and number at the top, with the **Add** menu and **Edit details** beside them, and a link back to the project's tasks (or to the parent task, for a subtask). Below are the description with the checklist, subtasks, linked tasks and logged time once the task has them, the **Details** card, the cards for requests and files, and the **Activity**.
+
+<GuideScreenshot
+  light={taskPageLight}
+  dark={taskPageDark}
+  alt="The page of WEB-5, Build the new home page, with the Add menu and Edit details at the top, the description with its checklist, subtasks, linked tasks and time under it, and the Details and Requests cards on the right."
+/>
+
+### The Add menu
+
+**Add** lists what you can put on the task. It only shows what you may add now, and leaves out what the task has room for no more.
+
+| Entry                           | What it adds                                                          |
+| ------------------------------- | --------------------------------------------------------------------- |
+| **Checklist item**              | An item on the task's checklist                                       |
+| **Subtask**                     | A new subtask, typed by its title                                     |
+| **Existing task as a subtask…** | A task of the project that already exists, as a subtask               |
+| **Linked task…**                | A link to another task of the project                                 |
+| **Milestone…**                  | The task in one of the project's milestones, shown while it's in none |
+| **Labels…**                     | Labels from the project, shown while the task has none                |
+| **Time…**                       | Time worked on the task                                               |
+
+The first four are on [Subtasks, checklists and links](/projects/subtasks-checklists-and-links/), the last three on [Milestones and labels](/projects/milestones-and-labels/) and [Time and estimates](/projects/time-and-estimates/).
+
+<GuideScreenshot
+  light={taskAddMenuLight}
+  dark={taskAddMenuDark}
+  alt="The open Add menu of a task, beside the Edit details button, with the entries Checklist item, Subtask, Existing task as a subtask…, Linked task…, Milestone…, Labels… and Time…."
+/>
+
+### Edit details
+
+**Edit details** opens a dialog with the **Title**, **Priority**, **Due date (optional)** and **Estimate (optional)**: how long the task is expected to take, in hours and minutes, up to 999 hours. Press **Save details**. You see "Details saved.", and each change shows in the activity. If someone changed one of these while the dialog was open, yours is refused: close the dialog to see the task as it is now, then edit its details again.
+
+A task is **overdue** when its due date has passed and it isn't done or cancelled. The date is the day in your own time zone.
+
+### The status
+
+The **Status** in the **Details** card is a select: pick another status and it saves at once, with "Status saved." A task goes through To do, In progress, In review, Done and Cancelled, and any status can follow any other, so a done task can be opened again. Done and Cancelled count as closed. What each status means is on [Statuses](/reference/statuses/#task-statuses).
+
+### The description
+
+The **Description** card shows who wrote it and when. Whoever works on the project can edit it with **Edit description**, and it says **Edited** after that. It can't be edited while the task is Done or Cancelled: open the task again first.
+
+Each edit keeps the text it replaced. Only the staff who read the project see these **Earlier versions**: who changed the text and when, newest first.
+
+### The Details card
+
+The **Details** card holds the task's facts. The milestone and the labels show once the task has them:
+
+- **Parent task**, for a subtask;
+- **Status**, **Assigned to** and **Subscribers**;
+- **Priority** and **Due date**;
+- **Milestone** and **Labels**, each with a menu to change or remove them;
+- **Time**, with what was logged against the estimate;
+- **Project** and **Created**.
+
+<GuideScreenshot
+  light={taskDetailsLight}
+  dark={taskDetailsDark}
+  alt="The Details card of WEB-5: the Status to choose, set to In progress, the people it's assigned to and its subscribers, each with a Change button, the priority High, the due date, the milestone Launch, the labels Design and Needs review, the time, 8 h of 12 h estimated, the project and who created it when."
+/>
+
+## People on a task
+
+A task has assignees, who do the work, and subscribers, who follow it. One person can be both.
+
+**Assigning.** Whoever works on the project presses **Change** in the **Assigned to** row, ticks the people, and presses **Save assignees**. You can assign yourself too. Only people who work on the project can be assigned: its staff members whose role works on tasks, and the Admins and Clients of a company with Work access. Someone who is only following the project, a Watcher or a company at Follow, can't be. Assigning someone subscribes them as well, and each change shows in the activity.
+
+**Subscribing yourself.** Press **Subscribe** in the **Subscribers** row, and **Unsubscribe** to stop. You see "You’re subscribed to this task." or "You’re no longer subscribed to this task." Only the people in the project can subscribe: its staff members and everyone at its companies, a Watcher too. A staff Admin or Manager who only sees the project because they manage every project subscribes once they have joined it.
+
+**Subscribing others.** Whoever works on the project presses **Change** in the **Subscribers** row, ticks the people in the project, and presses **Save subscribers**. Subscribing leaves no entry in the activity.
+
+You are subscribed automatically when you create a task, comment on it, are assigned to it or are mentioned in it. Unassigning someone leaves their subscription, and unsubscribing leaves their assignment. Leading a project subscribes nobody.
+
+Everyone who sees the project sees who is assigned and who is subscribed, by name. Someone who loses their place in the project, such as a company whose access ends, is taken off its tasks.
+
+## Comments and mentions
+
+Everyone who sees the project reads a task's comments. Whoever may comment writes one in the **Activity** card, in the box labelled **Your comment**, and presses **Add comment**. You see "Comment added." Staff members who only follow a project (Finance) and companies at Follow comment too; a Watcher only reads. You can comment on a task in any status, a closed one too.
+
+Type **@** in a comment, or in a description, to mention someone. The list offers the people in the project, and a text mentions up to 20 people. A mention subscribes the person and emails them.
+
+You edit your own comment with **Edit comment**, while the task is open. It says **Edited** afterwards, and the staff see its earlier versions as they do a description's.
+
+## Files
+
+While people can attach files in [Settings](/settings/attachments/), the new task form, the comment box and the editors of the description and a comment have **Attach files**. You can also drop or paste files. A text takes up to 10 files. How files work, which types are allowed and how big they may be is on [Files](/using/files/).
+
+A task's files show under the text they were sent with. The **Files** card in the right-hand column lists every file on the task: the description's first, then each comment's, with a link to the text each came with. Open a file to look at it in the viewer, or download it.
+
+Whoever works on the project removes any file, and the author of a comment removes the files of their own comment. **Remove** asks first. The place where a removed file was says who removed it. Adding or removing a file leaves no entry in the activity.
+
+<GuideScreenshot
+  light={taskActivityLight}
+  dark={taskActivityDark}
+  alt="The Activity card of WEB-5: the Your comment box with its Add comment button, and under it the activity, newest first, with comments by Morgan Manager and Avery Alpha, one of which mentions Sam Support, between entries about the time that was logged."
+/>
+
+## The activity
+
+The **Activity** card shows the comments and the changes to the task, newest first, each with who made it and when: status, priority, due date, title, estimate, assignees, subtasks, links, milestone, labels and logged time. A long history shows the latest 50 entries, and **Show earlier activity** adds more. Without anything yet it says "No comments or changes yet."
+
+The checklist, subscriptions, files and the links to requests leave no entry. A comment and a change count as the task's last activity; an edited text and logged time don't.
+
+## Emails and reminders
+
+The people on a task hear of it by email: a comment or a new status goes to everyone on the task except whoever made it, and being assigned, subscribed or mentioned by someone else goes to that person. Changes to the title, priority, due date, subtasks or checklist tell nobody. People on an open task are also reminded the day before its due date and once after it has passed. What the emails say is on [Emails](/reference/emails/#emails-about-tasks), and each person turns them off with **Emails about tasks** in [your account](/using/your-account/). Replying to the email doesn't work for tasks: comment on the task's page.
+
+## Example
+
+Sam Support opens WEB-11, "Check the site with a screen reader", in the Website relaunch project. It has no assignee, so Sam presses **Change** in the **Assigned to** row, ticks Sam Support and presses **Save assignees**. Then Sam changes the **Status** to In progress, and writes a comment that mentions Casey Client: "@Casey Client, can you try the contact form too?" Casey is subscribed by the mention and gets an email. The activity now has three entries: the assignment, the status change and the comment.
+
+## Who can do this
+
+| You may                                                                                                                       | If you are                                                                                                              |
+| ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Read tasks, their activity and who is on them; subscribe yourself                                                             | Anyone who sees the project, a Watcher too                                                                              |
+| Also comment, mention people, attach files and edit your own comments                                                         | Staff members of the project, and Admins and Clients at a company with Follow or Work access                            |
+| Also create tasks, change status, details and estimate, edit descriptions, assign people, change subscribers, remove any file | Staff Admins, Managers and Support who are members of the project, and Admins and Clients at a company with Work access |
+
+Staff Admins and Managers see and manage every project, and work on a project's tasks once they have joined it. The staff alone see the earlier versions of a text.
+
+## Good to know
+
+- **A closed task** can still be commented on, with files, and its checklist, subtasks and links still change. Only the description and comments can't be edited until it's opened again.
+- **An archived project** is only read: its tasks can't be changed until it's restored, and its page says so.
+- **While signed in as someone** you can only read: the task's page says "You’re signed in as …" and offers nothing to change.
+- The page title shows the task's number, such as "Task WEB-5".
+
+## Related
+
+- [Projects](/projects/projects/)
+- [The task list, the board and My tasks](/projects/lists-and-board/)
+- [Subtasks, checklists and links](/projects/subtasks-checklists-and-links/)
+- [Milestones and labels](/projects/milestones-and-labels/)
+- [Time and estimates](/projects/time-and-estimates/)

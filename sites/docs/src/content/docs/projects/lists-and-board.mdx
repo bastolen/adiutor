@@ -1,0 +1,117 @@
+---
+title: 'The task list, the board and My tasks'
+description: 'Finding tasks: the Tasks tab with its search, filters and sorting, the board with its lanes, and My tasks with the tasks assigned to you.'
+sidebar:
+  order: 5
+---
+
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import taskListDark from '../../../assets/screens/projects/task-list-dark.png';
+import taskListLight from '../../../assets/screens/projects/task-list-light.png';
+import taskBoardDark from '../../../assets/screens/projects/task-board-dark.png';
+import taskBoardLight from '../../../assets/screens/projects/task-board-light.png';
+import myTasksDark from '../../../assets/screens/projects/my-tasks-dark.png';
+import myTasksLight from '../../../assets/screens/projects/my-tasks-light.png';
+
+This page is for everyone who takes part in a project. It explains how to find the tasks you need: in a project's **Tasks** tab as a list, on its board as lanes, and across every project in **My tasks**. The tasks themselves are on [Tasks](/projects/tasks/).
+
+## The Tasks tab
+
+A project's **Tasks** tab lists its tasks. Each row shows:
+
+- the task's number and title, as a link, with "Subtask of WEB-5" beside it for a subtask;
+- its milestone and labels, under the title;
+- its status and priority;
+- its due date, marked **Overdue** when it has passed on an open task;
+- who it's assigned to, as pictures that show the names when you point at them, or a dash for nobody;
+- when it was last active.
+
+On a narrower screen some of these move under the title.
+
+<GuideScreenshot
+  light={taskListLight}
+  dark={taskListDark}
+  alt="The Tasks tab of the Website relaunch project: the status choice set to Open, the search box, the Priority, Due date, Assignee, Milestone and Labels filters and the sort order above a table of the open tasks, with their milestones, labels and due dates under their titles, and their status, priority, assignees and last activity beside them."
+/>
+
+### The status
+
+The choice above the search starts at **Open**: every task that isn't done or cancelled. Choose **Done**, **Cancelled** or **All** to see others. A lane of the board that links here chooses one status, such as In review.
+
+### Search
+
+**Search tasks** takes text or a number. A number finds the tasks whose number starts with it: "12", "#12" or "WEB-12". Words find tasks whose title contains them, or whose description or one comment holds every word. When a task is found by its description or a comment, the row says where, such as "In a comment by Sam Support:" with the words. Only the texts as they are now are searched, never what an edit replaced.
+
+### Filters
+
+Each filter is a menu under the search. They all apply at once, so each one narrows what the others leave.
+
+| Filter        | Choices                                                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **Priority**  | **All**, Low, Normal or High                                                                                                         |
+| **Due date**  | **Any**, **Overdue**, **Due in the next 7 days** (today and the week after, open tasks only) or **No due date**                      |
+| **Assignee**  | **Anyone**, **Me** (if you work on the project), **Not assigned**, or one of the people tasks are assigned to                        |
+| **Milestone** | **All**, **No milestone** or one of the project's milestones, closed ones marked. Shown once the project has milestones              |
+| **Labels**    | Tick the project's labels a task must have, all of them. Up to 5 at a time, with **Clear labels**. Shown once the project has labels |
+
+The assignee menu names only people who are assigned a task now and still work on the project. If nothing matches, the table says "No tasks match" and "Nothing matches your search or filters."
+
+### Sorting
+
+**Sort** orders the table by **Last activity** (the default, most recent first), **Created**, **Priority** or **Due date**. By due date, the soonest comes first and tasks without a date come last. The table pages through long lists.
+
+## The board
+
+The **List** and **Board** choice at the top of the tab switches between the table and the board. The board keeps your search, filters and sorting, and the table keeps them when you switch back.
+
+<GuideScreenshot
+  light={taskBoardLight}
+  dark={taskBoardDark}
+  alt="The board of the Website relaunch project with the lanes To do, In progress, In review and Closed, each with cards showing a task's number, title, priority, due date, labels and assignees, a grip to drag it by and a Move button."
+/>
+
+The board has a lane for each status: **To do**, **In progress**, **In review** and **Closed**, where Done sits above Cancelled. A lane shows how many tasks it holds beside its name, and says "No tasks" when it's empty. A card shows the number, the title, the priority and due date, the labels, and who it's assigned to.
+
+An open lane shows its first cards in the table's sorting, as many as **Cards per lane** says: 25, 50 or 100. The Closed lane shows its latest five of Done and of Cancelled. A lane with more tasks than it shows has **See all** with the count, which opens the table at that status.
+
+Whoever works on the project moves a card:
+
+- press **Move** on the card and choose a lane under **Move to**, or
+- on a tablet or computer, drag the card to another lane and let go.
+
+The task changes status at once, without asking, and you see a message such as "WEB-6 moved to Done." Any lane can follow any other. A move is a status change like any other, so it shows in the task's activity. If the board was out of date and someone changed the task first, the move is refused and the board shows the task as it is.
+
+Someone who can only read the project, such as a Watcher or a company at Follow, has no **Move** menu and can't drag cards. The same goes for an archived project, and while you're signed in as someone.
+
+## My tasks
+
+**My tasks** lists the tasks assigned to you across your projects, and is in the menu after Projects. The dashboard has a **My tasks** tile with how many open tasks are assigned to you, such as "3 open tasks are assigned to you."
+
+<GuideScreenshot
+  light={myTasksLight}
+  dark={myTasksDark}
+  alt="My tasks for Sam Support: five open tasks from the projects Website relaunch, Mobile app and Intranet, each row with the task's title, number and project, its status, priority and due date, and its last activity."
+/>
+
+It works like a project's Tasks tab: the status choice (**Open** to begin with), **Search your tasks** (which finds numbers with their key too, such as "WEB-12"), a due date filter and **Sort**. Each row also names its project, and one extra filter, **Project**, narrows to the projects where you have tasks.
+
+A task counts only while you work on its project. A project you only follow, or an archived one, leaves its tasks out, even if they were assigned to you before. Someone who works on no project, such as a Watcher, Finance, people at a company that only follows, or staff who aren't in a project, doesn't see **My tasks** in the menu or the tile; opening the page shows it empty ("No open tasks assigned to you").
+
+## Who can do this
+
+| You may                                                 | If you are                                      |
+| ------------------------------------------------------- | ----------------------------------------------- |
+| Search, filter and sort a project's tasks and its board | Anyone who sees the project                     |
+| Move cards and change status on the board               | Whoever works on the project                    |
+| Have tasks in **My tasks**                              | Whoever works on a project that is not archived |
+
+## Good to know
+
+- The board is a way of looking at the same tasks, so nothing changes about them.
+- Projects can be turned off in [Settings](/settings/general/#projects). While they are, none of these pages is there.
+
+## Related
+
+- [Tasks](/projects/tasks/)
+- [Subtasks, checklists and links](/projects/subtasks-checklists-and-links/)
+- [Milestones and labels](/projects/milestones-and-labels/)

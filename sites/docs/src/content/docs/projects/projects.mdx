@@ -1,0 +1,89 @@
+---
+title: 'Projects'
+description: 'What a project is beside requests: its key, who takes part, the Projects list, a project’s tabs, what archived means and who sees what.'
+sidebar:
+  order: 1
+---
+
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import projectsListDark from '../../../assets/screens/projects/projects-list-dark.png';
+import projectsListLight from '../../../assets/screens/projects/projects-list-light.png';
+
+This page is for everyone who takes part in a project: the staff and the people at companies. It explains what a project is, who takes part, where you find your projects and what they show.
+
+A request is something a company asks the staff for. A **project** is planned work: a piece of work the staff and companies do together, split into tasks. Projects live beside requests and never mix with them: a project has a **key** of its own, such as `WEB`, and its tasks are numbered with it, `WEB-1`, `WEB-2` and on. The key is chosen when the project is created and never changes, so `WEB-12` always means the same task. Requests keep their own numbers, such as `AD-142`, and can be linked to tasks ([Requests and tasks](/projects/subtasks-checklists-and-links/#requests-and-tasks)).
+
+Projects show only once a staff Admin has turned them on ([Projects](/settings/general/#projects)). Until then, **Projects** isn't in the menu and every project page says it can't be found.
+
+## Who takes part
+
+A project is open to the people it names, and nobody else:
+
+- **Staff members.** Staff Admins and Managers add staff to a project, and each takes part by their staff role: Admins, Managers and Support work on it, and Finance follows it.
+- **Companies.** A company is given access at a level, **Follow** or **Work**, and everyone at the company gets it, within what their company role allows.
+- **The lead.** One person who works on the project can lead it. The lead keeps what the project holds up to date (its description, milestones and labels) and nothing more ([The lead](/projects/setting-up-a-project/#the-lead)).
+- **Staff Admins and Managers** see every project, whether they're in it or not. To work on its tasks or follow them, they add themselves as staff members, like the rest of the staff.
+
+| Who                                 | What they do in the project                                          |
+| ----------------------------------- | -------------------------------------------------------------------- |
+| Admin, Manager or Support (staff)   | Work: create tasks, assign them, be assigned and change them         |
+| Finance (staff)                     | Follow: read the project and comment on its tasks                    |
+| Admin or Client at a Work company   | Work, as the staff do                                                |
+| Admin or Client at a Follow company | Follow: read the project and comment on its tasks                    |
+| Watcher at a company                | Read the project and its tasks, and follow tasks, without commenting |
+
+Someone at two companies that have access gets the higher level. People at a deactivated company lose its access until the company is reactivated, and Support and Finance who aren't staff members of a project don't see it. The full list of who may do what is in [Roles and permissions](/reference/roles-and-permissions/#projects).
+
+## The Projects list
+
+**Projects** in the menu opens the list of the projects you may see. Its header says "Work planned in tasks, with a key of its own, apart from requests." and has **New project** for staff Admins and Managers.
+
+- **Search projects** finds a project by name or key ("Name or key").
+- **Active** and **Archived** switch between the projects that are worked on and the ones that are archived. Active is where you start.
+- **Sort** orders the list by **Name** (A to Z or Z to A) or **Created** (newest first or oldest first). Name is the default.
+- The columns are **Key**, **Name**, **Lead**, **Companies** (how many have access) and **Created**. On a narrower screen the lead, the number of companies and the date move under the name. A project without a lead says "No lead".
+
+Press anywhere on a row to open the project. Before you see any project, the list says "No projects yet", and a staff Admin or Manager is offered **New project**. A search that finds nothing says "No matching projects", and an empty Archived list says "No archived projects".
+
+<GuideScreenshot
+  light={projectsListLight}
+  dark={projectsListDark}
+  alt="The Projects list with three active projects: INT Intranet, led by Alex Admin and without companies, APP Mobile app, led by Avery Alpha with one company, and WEB Website relaunch, led by Morgan Manager with two, under the New project button, the search, the sort order and the Active and Archived choice."
+/>
+
+## A project's tabs
+
+A project opens on its name and key, with the tabs **Overview**, **Tasks** and **Settings**.
+
+- **Overview** opens first: its tasks, milestones, workload, description and people, in numbers ([The overview](/projects/overview/)).
+- **Tasks** is the project's task list and its board ([Tasks](/projects/tasks/), [The task list, the board and My tasks](/projects/lists-and-board/)).
+- **Settings** shows only to staff Admins and Managers and to the project's lead. Admins and Managers set up everything there; the lead sees the description, the milestones and the labels ([Setting up a project](/projects/setting-up-a-project/)).
+
+## Archived projects
+
+A project is never deleted: it's archived. An archived project says **Archived** beside its key, and everyone who may see it can still read it, with its tasks, but nothing in it changes until a staff Admin or Manager restores it. It moves to the **Archived** list, and keeps who is in it and its lead.
+
+## Who sees what
+
+Everyone in a project reads all of it: its description, lead, staff members, the companies with access and their levels, and every task with its comments. Nothing written on a task is meant for the staff alone, so a company's Watcher reads the same tasks as the staff.
+
+- People show by name only, never by email address.
+- Only the staff see the earlier versions of an edited text, and the staff role of each staff member.
+- A request linked to a task shows only to people who may read that request.
+- Deactivated companies show only to the staff.
+- A project you may not see doesn't exist for you: its address says it can't be found.
+
+## Who can do this
+
+Staff Admins and Managers create projects and decide who is in them; the staff members and the companies with access work on them, or follow them, as above.
+
+## Good to know
+
+- While you're signed in as someone else, you read the projects they see and change nothing.
+- A project's key is never the prefix of the request numbers.
+
+## Related
+
+- [The overview](/projects/overview/)
+- [Setting up a project](/projects/setting-up-a-project/)
+- [Tasks](/projects/tasks/)

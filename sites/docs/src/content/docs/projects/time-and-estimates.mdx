@@ -1,0 +1,102 @@
+---
+title: 'Time and estimates'
+description: 'Estimating a task, logging the time worked on it, correcting and removing time, and what the task’s page and activity show.'
+sidebar:
+  order: 8
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import logTimeDark from '../../../assets/screens/projects/log-time-dark.png';
+import logTimeLight from '../../../assets/screens/projects/log-time-light.png';
+
+This page is for everyone who works on a project's tasks. It explains how to say how long a task is expected to take, how to log the time worked on it, and how to correct or remove it. Time on a task is read by everyone who reads the project.
+
+## The estimate
+
+A task may have an estimate: how long it's expected to take.
+
+<Steps>
+
+1. Open the task and press **Edit details**.
+2. Fill in the **Estimate (optional)** in **Hours** and **Minutes**, up to 999 hours. "How long the task is expected to take. The time logged shows against it."
+3. Press **Save details**.
+
+</Steps>
+
+Anyone who may change the task can set, change or clear the estimate. The task's activity says so, such as "You set the estimate to 12 h."
+
+## Where the time shows
+
+Only on the task's own page: the task list, the board and My tasks show no time.
+
+- The **Time** section, in the description card once time is logged, lists it by day, the latest day first, and says how it stands against the estimate in its heading.
+- The **Details** card has a **Time** row with the same words, also before any time is logged.
+
+The words say what's known:
+
+| Shows                            | Means                              |
+| -------------------------------- | ---------------------------------- |
+| No estimate                      | No estimate and nothing logged yet |
+| 12 h estimated                   | An estimate and nothing logged yet |
+| 8 h logged                       | Time logged and no estimate        |
+| 8 h of 12 h estimated            | Time logged against the estimate   |
+| 14 h of 12 h estimated, 2 h over | More time than the estimate        |
+
+Each entry in the **Time** section shows how long it was, who worked, the day and what was done. **Changed** marks time that was corrected after it was logged. The first five entries show, then **Show all** with their number.
+
+<GuideScreenshot
+  light={logTimeLight}
+  dark={logTimeDark}
+  alt="The Log time dialog with Who worked set to You, the day, 1 hour and 30 minutes worked, and What was done filled in as Tried the home page on two phones."
+/>
+
+## Log time
+
+<Steps>
+
+1. Open the task and choose **Time…** in the **Add** menu in the task's header. Once time is logged, you can also press **Log time** in the **Time** section.
+2. If you may log for others, choose **Who worked**: **You** to begin with, or someone else who works on the project.
+3. Check the **Day**. It starts as today, and can't be a day still to come.
+4. Fill in the **Time worked** in **Hours** and **Minutes**, from 1 minute to 24 hours.
+5. Say **What was done** in one line, up to 300 characters.
+6. Press **Log time**. You see "Time logged."
+
+</Steps>
+
+The dialog says "Log time worked on this task. Everyone who reads the project sees the time and who worked it." You can log time on a task in any status.
+
+A task holds up to 500 entries. Once it's full, **Log time** and **Time…** are gone.
+
+## Change or remove time
+
+Press the menu on an entry, then:
+
+- **Change…** to correct it. In **Change logged time**, correct the **Day**, the **Time worked** or **What was done** and press **Save changes**. You see "Time changed." Who worked can't be changed: remove the entry and log it for the right person.
+- **Remove…** to take it off. **Remove logged time?** asks first; press **Remove time**. You see "Time removed."
+
+Both show in the task's activity, such as "You corrected your time to 1 h 30 min worked on Dec 4, 2026: …", and a removed entry is no longer added up. If a colleague corrected the same entry while your dialog was open, Adiutor doesn't save yours: close the dialog to see the entry as it is now, then try again.
+
+## Who can do this
+
+|                                                           | Log their own time, and change or remove it | Log for others, change or remove anyone's | Read it |
+| --------------------------------------------------------- | ------------------------------------------- | ----------------------------------------- | ------- |
+| Support, as one of the project's staff members            | Yes                                         | No                                        | Yes     |
+| The project's lead, while they work on it                 | Yes                                         | Yes                                       | Yes     |
+| Staff Admins and Managers who are among its staff members | Yes                                         | Yes                                       | Yes     |
+| Companies with Work access (Admins and Clients)           | Yes                                         | No                                        | Yes     |
+| Companies with Follow access, Watchers and Finance        | No                                          | No                                        | Yes     |
+
+You can log for anyone who works on the project now. Someone who has left the project keeps the time they worked, and the lead or a manager can still correct or remove it. Nobody can change time in an archived project, or while signed in as a user.
+
+## Good to know
+
+- A subtask's time isn't added to its parent's: each task shows its own.
+- This is not the [time logged on requests](/staff/logging-time/). Time on a task is never rounded and never counts for or off reserved hours, and it is in no report, webhook or email. It also comes with projects, whether or not time on requests is turned on.
+- Logging time doesn't move a task's last activity, and nobody is emailed about it.
+- The overview doesn't add time up.
+
+## Related
+
+- [Tasks](/projects/tasks/)
+- [Logging time on requests](/staff/logging-time/)

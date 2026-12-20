@@ -28,6 +28,7 @@ Each folder under `src/content/docs/` is one section of the sidebar, in this ord
 | --------------- | ---------------- | ---------------------------------------------------------------------------------------------------------- |
 | `using/`        | Using Adiutor    | Everyone with an account, above all the people at a company                                                |
 | `staff/`        | Working requests | The staff: requests, companies, users, invitations, logs                                                   |
+| `projects/`     | Projects         | Everyone in a project: its overview, setting it up, tasks, the board, milestones, labels and time          |
 | `settings/`     | Settings         | Staff Admins: every tab of Settings                                                                        |
 | `self-hosting/` | Self-hosting     | Operators: installing, configuring and upgrading Adiutor                                                   |
 | `reference/`    | Reference        | Everyone: environment variables, roles, statuses, webhook events, emails, Markdown, keyboard use, security |
