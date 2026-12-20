@@ -121,7 +121,8 @@ export async function saveTimeFormatAction(
  * they're signed in (`SaveBrowserTimeZone`, in the navigation), and makes this
  * browser's time zone cookie mirror the account's zone: the one saved now, or
  * one saved before (another browser may have been first). Never overwrites a
- * saved zone. The page loads afresh afterwards when the zone it shows differs.
+ * saved zone Adiutor accepts (`saveFirstTimeZone`). The page loads afresh
+ * afterwards when the zone it shows differs.
  *
  * @param browserZone - The browser's zone, e.g. `Europe/Amsterdam`.
  * @returns The account's zone (`null` when it still has none), or why it failed.
