@@ -1098,6 +1098,40 @@
           "repliesTo": "Las respuestas van a {address}."
         }
       },
+      "signInProviders": {
+        "card": {
+          "title": "Iniciar sesión con GitHub o Google",
+          "description": "Permite que quienes tienen una cuenta aquí también inicien sesión con GitHub o Google. Se conecta solo cuando la dirección de correo es la misma."
+        },
+        "clientIdNote": "ID de cliente {clientId}",
+        "needsSecret": "Falta el secreto",
+        "secretUnreadable": "El secreto de cliente guardado ya no se puede leer, así que nadie puede iniciar sesión con {provider}. Escríbelo de nuevo.",
+        "keepsOwnMfa": "{provider} es tu único segundo paso, y tu rol lo exige. Configura una llave de acceso o una app de autenticación antes de desactivarlo.",
+        "dialogTitle": "Iniciar sesión con {provider}",
+        "dialogDescription": "Registra una app de OAuth en {provider} con la dirección de retorno de abajo y escribe después el ID y el secreto de cliente que te dé.",
+        "callback": {
+          "label": "Dirección de retorno",
+          "hints": {
+            "github": "Escríbela en GitHub como «Authorization callback URL».",
+            "google": "Escríbela en Google como URI de redireccionamiento autorizado."
+          }
+        },
+        "clientId": "ID de cliente",
+        "clientSecret": "Secreto de cliente",
+        "secretHint": "Se guarda cifrado y no se vuelve a mostrar.",
+        "secretSaved": "Hay un secreto de cliente guardado. Deja esto vacío para conservarlo mientras el ID de cliente siga siendo el mismo.",
+        "whoIsTold": "Al guardar, primero se prueban el ID y el secreto de cliente en {provider} y después se avisa a todos los administradores del personal, también a ti.",
+        "saveAndTurnOn": "Guardar y activar",
+        "save": "Probar y guardar",
+        "saved": "Guardado. Ya se puede iniciar sesión con {provider}.",
+        "turnOff": {
+          "label": "Desactivar",
+          "title": "¿Desactivar el inicio de sesión con {provider}?",
+          "description": "Nadie podrá iniciar sesión con {provider} hasta que se vuelva a configurar: se usa la contraseña, una llave de acceso o un enlace por correo. {mfa, select, yes {La autenticación en dos factores de {provider} deja de contar como segundo paso para todo el mundo. } other {}}{count, plural, =0 {} one {# persona no tiene otro segundo paso y su rol lo exige: se le pedirá que configure uno, igual que a cualquiera con acceso a su correo. } other {# personas no tienen otro segundo paso y su rol lo exige: se les pedirá que configuren uno, igual que a cualquiera con acceso a su correo. }}Las cuentas conectadas se conservan. Se avisa a todos los administradores del personal.",
+          "confirmLabel": "Desactivar {provider}",
+          "done": "Inicio de sesión con {provider} desactivado."
+        }
+      },
       "integrations": {
         "title": "Integraciones · Ajustes"
       },

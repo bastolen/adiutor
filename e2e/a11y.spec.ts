@@ -1306,7 +1306,9 @@ test.describe('in forced-colours mode', () => {
         await expect(dialog).toHaveCount(0);
       });
 
-      test('the dialogs of the mail server, incoming mail and inviting staff', async ({ page }) => {
+      test('the dialogs of the mail server, incoming mail, a sign-in provider and inviting staff', async ({
+        page,
+      }) => {
         // Only opened and closed: nothing is saved. Opening them needs a recent second step.
         await backdateMfaConfirmation(PLATFORM_ADMIN.email, 0);
         await page.goto('/admin/settings');
@@ -1320,6 +1322,13 @@ test.describe('in forced-colours mode', () => {
           // eslint-disable-next-line no-await-in-loop -- One dialog is open at a time.
           await expect(dialog).toHaveCount(0);
         }
+        // The dialog of a sign-in provider has a title of its own.
+        await page.getByRole('button', { name: 'Set up GitHub' }).click();
+        const provider = page.getByRole('dialog', { name: 'Sign in with GitHub' });
+        await expect(provider).toBeVisible();
+        await expectAccessible(page, '[role="dialog"]');
+        await page.keyboard.press('Escape');
+        await expect(provider).toHaveCount(0);
         await page.goto('/admin/settings/staff');
         await page.getByRole('button', { name: 'Invite', exact: true }).click();
         await expect(page.getByRole('dialog', { name: 'Invite by email' })).toBeVisible();

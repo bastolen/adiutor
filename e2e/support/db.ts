@@ -27,6 +27,7 @@ import type { ProjectLevel } from '../../src/lib/projects';
 import type { RequestPriority, RequestStatus } from '../../src/lib/requests';
 import { answerLinkPath, TAG_TONES } from '../../src/lib/requests';
 import { EMAIL_LINK_MINUTES, EMAIL_LINK_PATH } from '../../src/lib/sign-in/email-link';
+import type { OAuthProvider } from '../../src/lib/sign-in/oauth-providers';
 import { REQUEST_LINK_DAYS } from '../../src/lib/sign-in/request-link';
 import {
   emailLinkVerificationIdentifier,
@@ -343,6 +344,30 @@ export async function setIncomingMail(on: boolean): Promise<void> {
         },
       }),
     );
+  });
+}
+
+/**
+ * Saves a provider's sign-in credentials, as a staff Admin would in Settings
+ * once the provider accepted them (which no test asks it), or turns its
+ * sign-in off again. The provider doesn't know them, so nobody can sign in
+ * with it: its button and what Settings shows are all there is to test.
+ *
+ * @param provider - The provider.
+ * @param clientId - Its client ID, or `null` to turn its sign-in off.
+ */
+export async function setSignInProvider(
+  provider: OAuthProvider,
+  clientId: string | null,
+): Promise<void> {
+  const key = `sign_in.${provider}` as const;
+  const clientSecret = await symmetricEncrypt({ key: E2E_AUTH_SECRET, data: 'e2e-client-secret' });
+  await withTestDatabase(async (db) => {
+    if (clientId === null) {
+      await db.delete(schema.setting).where(eq(schema.setting.key, key));
+      return;
+    }
+    await db.transaction((tx) => writeSettings(tx, { [key]: { clientId, clientSecret } }));
   });
 }
 
