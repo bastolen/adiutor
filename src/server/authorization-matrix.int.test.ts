@@ -335,7 +335,14 @@ import {
   removeSavedReply,
   updateSavedReply,
 } from './requests';
-import { dismissSetupNotice, isSetupStepSet, passSetupStep, saveSetupBasics } from './setup';
+import {
+  dismissSetupNotice,
+  finishSetup,
+  isSetupStepSet,
+  passSetupStep,
+  readServerChecks,
+  saveSetupBasics,
+} from './setup';
 import { signedInAsWork } from './signed-in-as';
 import {
   addClosedDay,
@@ -353,7 +360,7 @@ import {
   setCompanySla,
   updateSla,
 } from './slas';
-import { getSmtpSettings, saveSmtpSettings } from './smtp';
+import { getSmtpSettings, saveSmtpSettings, sendTestEmail } from './smtp';
 import {
   getAttachmentSettings,
   saveAttachmentLimit,
@@ -959,6 +966,12 @@ function listOperations(): Operation[] {
     ['dismiss the setup notice', (w) => dismissSetupNotice(ctx, w.actor)],
     ['leave a setup step', (w) => passSetupStep(ctx, w.actor, 'branding')],
     ['see whether a setup step is set', (w) => isSetupStepSet(ctx, w.actor, 'branding')],
+    ['view the server check', (w) => readServerChecks(ctx, w.actor)],
+    [
+      'send a test email',
+      (w) => sendTestEmail(ctx, w.actor, { SMTP_URL: 'smtp://smtp.adiutor.test:587' }),
+    ],
+    ['finish the setup', (w) => finishSetup(ctx, w.actor)],
     ['rename staff', (w) => renameStaff(ctx, w.actor, 'Adiutor Tests')],
     [
       'set languages',
@@ -2495,6 +2508,7 @@ const OPERATIONS = new Map(listOperations());
  */
 const READS: ReadonlySet<string> = new Set([
   'see whether a setup step is set',
+  'view the server check',
   'view time settings',
   'view API setting',
   'list own API tokens',
@@ -2836,6 +2850,9 @@ const EXPECTED: Record<string, string> = {
   'dismiss the setup notice': 'FFFFFFA',
   'leave a setup step': 'FFFFFFA',
   'see whether a setup step is set': 'FFFFFFA',
+  'view the server check': 'FFFFFFA',
+  'send a test email': 'FFFFFFA',
+  'finish the setup': 'FFFFFFA',
   'rename staff': 'FFFFFFA',
   'set languages': 'FFFFFFA',
   'set default time zone': 'FFFFFFA',
