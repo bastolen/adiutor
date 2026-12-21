@@ -11,6 +11,14 @@
       "setUp": "Set up",
       "dismissFailed": "The recommendation couldn't be hidden. Try again in a moment."
     },
+    "setupNotice": {
+      "label": "Setup",
+      "title": "Finish setting up {staff}",
+      "description": "{count, plural, one {# step left: {steps}.} other {# steps left: {steps}.}}",
+      "continue": "Continue setup",
+      "dismissed": "Hidden. Open the setup guide from Settings whenever you like.",
+      "dismissFailed": "The notice couldn't be hidden. Try again in a moment."
+    },
     "providerMfaWarning": {
       "label": "Users without MFA",
       "title": "{providers} sign-in is off",

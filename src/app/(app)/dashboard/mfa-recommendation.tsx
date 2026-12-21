@@ -16,7 +16,7 @@ import Banner from '@/components/ui/banner';
 import Button from '@/components/ui/button';
 import { useTransientState } from '@/components/ui/use-transient-state';
 
-import dismissMfaRecommendationAction from './actions';
+import { dismissMfaRecommendationAction } from './actions';
 
 /**
  * A calm banner with a link to the Security page and a dismiss button. Dismiss

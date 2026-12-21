@@ -286,6 +286,7 @@
     "settings": {
       "title": "Ajustes",
       "description": "Cómo os ven los usuarios, quién forma parte del personal, cómo se numeran y clasifican las solicitudes, qué prometen vuestros SLA, cómo salen los correos y qué otros sistemas conectáis.",
+      "setupGuide": "Guía de configuración",
       "sections": "Secciones de los ajustes",
       "tabs": {
         "general": "General",

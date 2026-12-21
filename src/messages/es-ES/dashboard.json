@@ -11,6 +11,14 @@
       "setUp": "Configurar",
       "dismissFailed": "No se ha podido ocultar la recomendación. Vuelve a intentarlo en un momento."
     },
+    "setupNotice": {
+      "label": "Configuración inicial",
+      "title": "Termina de configurar {staff}",
+      "description": "{count, plural, one {Queda # paso: {steps}.} other {Quedan # pasos: {steps}.}}",
+      "continue": "Continuar la configuración",
+      "dismissed": "Oculto. Abre la guía de configuración desde Ajustes cuando quieras.",
+      "dismissFailed": "No se ha podido ocultar el aviso. Vuelve a intentarlo en un momento."
+    },
     "providerMfaWarning": {
       "label": "Usuarios sin MFA",
       "title": "El inicio de sesión con {providers} está desactivado",

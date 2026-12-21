@@ -245,6 +245,17 @@ test.describe('first run', () => {
       await visitor.close();
     });
 
+    await test.step('the setup guide opens again from Settings', async () => {
+      await page.goto('/admin/settings/staff');
+      await page.getByRole('link', { name: 'Setup guide' }).click();
+      await expect(page).toHaveURL('/setup/basics');
+      await expect(page.getByLabel('Name shown to users')).toHaveValue('Adiutor Tests');
+      await stepList(page).getByRole('link', { name: 'Two-step verification Done' }).click();
+      await expect(page).toHaveURL('/setup/security');
+      await page.getByRole('link', { name: 'Go to your dashboard' }).click();
+      await expect(page).toHaveURL('/dashboard');
+    });
+
     await stranger.close();
     await otherDevice.close();
   });

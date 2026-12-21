@@ -1,7 +1,7 @@
 /**
  * @file Tests for the heading and tabs of the Settings pages: General, Staff,
  * Requests, SLAs and Integrations, in that order, the open one marked as current,
- * with Integrations current on a webhook's page too.
+ * with Integrations current on a webhook's page too, and the setup guide beside them.
  */
 import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -35,6 +35,13 @@ describe('SettingsHeader', () => {
       ['SLAs', '/admin/settings/slas'],
       ['Integrations', '/admin/settings/integrations'],
     ]);
+  });
+
+  it('links to the setup guide on every tab', () => {
+    useSelectedLayoutSegment.mockReturnValue('staff');
+    render(<SettingsHeader />);
+
+    expect(screen.getByRole('link', { name: 'Setup guide' })).toHaveAttribute('href', '/setup');
   });
 
   it('marks General as current on the layout’s own page', () => {
