@@ -202,6 +202,10 @@
       "reason": "Recibes esto porque estás guardando un servidor de correo en la pestaña General de los ajustes.",
       "heading": "Este servidor de correo funciona",
       "body": "{staff} ha enviado este correo de prueba a través de {server} antes de guardarlo como servidor de correo. Te ha llegado, así que los correos pueden salir por él.",
+      "checking": {
+        "reason": "Recibes esto porque has pedido un correo de prueba en la guía de configuración.",
+        "body": "{staff} ha enviado este correo de prueba a través de {server}, su servidor de correo. Te ha llegado, así que los correos pueden salir por él."
+      },
       "button": "Abrir los ajustes del servidor de correo"
     },
     "jobFailing": {

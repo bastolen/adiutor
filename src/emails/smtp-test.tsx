@@ -14,9 +14,17 @@ import { type EmailBaseProps, PREVIEW_BASE } from './base-props';
 import renderEmail from './render';
 
 /**
+ * Why the test email is sent: a staff Admin is saving the mail server
+ * (Settings), or checks the one in use (the setup's server check).
+ */
+export type SmtpTestPurpose = 'saving' | 'checking';
+
+/**
  * Props for {@link SmtpTestEmail}.
  */
 export interface SmtpTestEmailProps extends EmailBaseProps {
+  /** Why it's sent: to try a mail server before it's saved, or the one in use. */
+  purpose: SmtpTestPurpose;
   /** The mail server being tried, as `host:port`. */
   server: string;
   /** Link to the mail server card of Settings. */
@@ -30,6 +38,7 @@ export interface SmtpTestEmailProps extends EmailBaseProps {
 export default function SmtpTestEmail({
   appUrl,
   server,
+  purpose,
   url,
   locale,
   logoSrc = undefined,
@@ -45,10 +54,14 @@ export default function SmtpTestEmail({
       locale={locale}
       logoSrc={logoSrc}
       brand={brand}
-      reason={t('reason', { staff })}
+      reason={purpose === 'checking' ? t('checking.reason') : t('reason', { staff })}
     >
       <EmailHeading colours={colours}>{t('heading')}</EmailHeading>
-      <EmailParagraph colours={colours}>{t('body', { server, staff })}</EmailParagraph>
+      <EmailParagraph colours={colours}>
+        {purpose === 'checking'
+          ? t('checking.body', { server, staff })
+          : t('body', { server, staff })}
+      </EmailParagraph>
       <EmailButton colours={colours} href={url}>
         {t('button')}
       </EmailButton>
@@ -60,13 +73,14 @@ export default function SmtpTestEmail({
 SmtpTestEmail.PreviewProps = {
   ...PREVIEW_BASE,
   server: 'smtp.adiutor.dev:587',
+  purpose: 'saving',
   url: 'https://adiutor.dev/admin/settings#email-settings',
 } satisfies SmtpTestEmailProps;
 
 /**
  * Builds the mail server's test email.
  *
- * @param to - Recipient address: the staff Admin who's saving the mail server.
+ * @param to - Recipient address: the staff Admin who's trying the mail server.
  * @param props - Template props.
  * @returns The email, ready to send.
  */

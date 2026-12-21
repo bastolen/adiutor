@@ -202,6 +202,10 @@
       "reason": "Je ontvangt dit omdat je een mailserver opslaat op het tabblad Algemeen van de instellingen.",
       "heading": "Deze mailserver werkt",
       "body": "{staff} stuurde deze test-e-mail via {server}, voordat die als mailserver wordt opgeslagen. Hij kwam bij je aan, dus e-mails kunnen via deze server de deur uit.",
+      "checking": {
+        "reason": "Je ontvangt dit omdat je in de installatiegids om een test-e-mail vroeg.",
+        "body": "{staff} stuurde deze test-e-mail via de mailserver {server}. Hij kwam bij je aan, dus e-mails kunnen via deze server de deur uit."
+      },
       "button": "Instellingen voor de mailserver openen"
     },
     "jobFailing": {

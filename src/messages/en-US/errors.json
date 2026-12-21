@@ -210,6 +210,7 @@
       "notSetUp": "Attaching files isn’t set up yet. Ask a staff Admin to set up where files are kept."
     },
     "email": {
+      "noMailServer": "The server has no mail server yet, or its address can't be read.",
       "serverFromEnvironment": "The server's environment chooses the mail server, so it can't be changed here.",
       "confirmationRequired": "Confirm it’s you with your second step before changing the mail server.",
       "passwordNeeded": "Give the password again: a saved one is only kept for the same server, port and username.",
