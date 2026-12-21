@@ -4,7 +4,8 @@
  * after an hour; a sent file, or one uploaded lately, stays; the files of
  * removed attachments that are still in storage are deleted; nothing
  * happens without a storage, or in a folder that isn't set up. A file's
- * preview goes with it.
+ * preview goes with it. The files of a request deleted for good go too, a
+ * few minutes after it.
  */
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -13,7 +14,7 @@ import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { heldMail, heldMailFile, requestAttachment } from '@/db/schema';
+import { deletedFile, heldMail, heldMailFile, requestAttachment, request } from '@/db/schema';
 
 import {
   createCompany,
@@ -107,7 +108,9 @@ describe('attachment-files', () => {
       createdAt: minutesAgo(30 * 24 * 60),
     });
 
-    expect(await run()).toEqual({ summary: { unsentFiles: 2, removedFiles: 0, heldFiles: 0 } });
+    expect(await run()).toEqual({
+      summary: { unsentFiles: 2, removedFiles: 0, heldFiles: 0, deletedFiles: 0 },
+    });
 
     expect((await left()).sort()).toEqual([recent, uploading, sent, onTask].sort());
     expect(await storage.get(attachmentKey(old))).toBeNull();
@@ -123,7 +126,9 @@ describe('attachment-files', () => {
     const orphan = await storeAttachment(db, storage, { uploadedBy: null });
     await storeAttachment(db, storage, { uploadedBy: gone });
 
-    expect(await run()).toEqual({ summary: { unsentFiles: 1, removedFiles: 0, heldFiles: 0 } });
+    expect(await run()).toEqual({
+      summary: { unsentFiles: 1, removedFiles: 0, heldFiles: 0, deletedFiles: 0 },
+    });
     expect(await left()).not.toContain(orphan);
   });
 
@@ -171,7 +176,9 @@ describe('attachment-files', () => {
       }
     }
 
-    expect(await run()).toEqual({ summary: { unsentFiles: 0, removedFiles: 0, heldFiles: 4 } });
+    expect(await run()).toEqual({
+      summary: { unsentFiles: 0, removedFiles: 0, heldFiles: 4, deletedFiles: 0 },
+    });
 
     const rows = await db.select({ id: heldMailFile.id }).from(heldMailFile);
     expect(rows.map(({ id }) => id).sort()).toEqual(kept.map((state) => files.get(state)).sort());
@@ -200,7 +207,9 @@ describe('attachment-files', () => {
       .set({ removedAt: minutesAgo(5), fileDeletedAt: minutesAgo(5) })
       .where(eq(requestAttachment.id, deletedAlready));
 
-    expect(await run()).toEqual({ summary: { unsentFiles: 0, removedFiles: 1, heldFiles: 0 } });
+    expect(await run()).toEqual({
+      summary: { unsentFiles: 0, removedFiles: 1, heldFiles: 0, deletedFiles: 0 },
+    });
 
     expect(await storage.get(attachmentKey(removed))).toBeNull();
     expect(await storage.get(previewKey(removed))).toBeNull();
@@ -212,7 +221,31 @@ describe('attachment-files', () => {
     expect(row?.fileDeletedAt).toBeInstanceOf(Date);
     // Its row stays: it's the mark that says who removed it.
     expect(await left()).toContain(removed);
-    expect(await run()).toEqual({ summary: { unsentFiles: 0, removedFiles: 0, heldFiles: 0 } });
+    expect(await run()).toEqual({
+      summary: { unsentFiles: 0, removedFiles: 0, heldFiles: 0, deletedFiles: 0 },
+    });
+  });
+
+  it('deletes the files of a request that was deleted for good, ten minutes after it', async () => {
+    const early = await storeAttachment(db, storage, { requestId, preview: 'drawn' });
+    const late = await storeAttachment(db, storage, { requestId, preview: 'drawn' });
+    await db.insert(deletedFile).values([
+      { attachmentId: early, createdAt: minutesAgo(11) },
+      { attachmentId: late, createdAt: minutesAgo(9) },
+    ]);
+    await db.delete(request).where(eq(request.id, requestId));
+
+    expect(await run()).toEqual({
+      summary: { unsentFiles: 0, removedFiles: 0, heldFiles: 0, deletedFiles: 1 },
+    });
+
+    expect(await storage.get(attachmentKey(early))).toBeNull();
+    expect(await storage.get(previewKey(early))).toBeNull();
+    expect(await storage.get(attachmentKey(late))).not.toBeNull();
+    // What's still to delete is still noted.
+    expect(await db.select({ id: deletedFile.attachmentId }).from(deletedFile)).toEqual([
+      { id: late },
+    ]);
   });
 
   it('does nothing in a folder that isn’t set up as Adiutor’s', async () => {
@@ -234,7 +267,7 @@ describe('attachment-files', () => {
            */
           storage: async () => unmarked,
         }),
-      ).toEqual({ summary: { unsentFiles: 0, removedFiles: 0, heldFiles: 0 } });
+      ).toEqual({ summary: { unsentFiles: 0, removedFiles: 0, heldFiles: 0, deletedFiles: 0 } });
       expect(await left()).toEqual([old]);
     } finally {
       await rm(empty, { recursive: true, force: true });
@@ -244,7 +277,7 @@ describe('attachment-files', () => {
   it('does nothing while no storage is chosen', async () => {
     await storeAttachment(db, storage, { uploadedBy: uploader, createdAt: minutesAgo(26 * 60) });
     expect(await run({ ...ctx, storage: noStorage })).toEqual({
-      summary: { unsentFiles: 0, removedFiles: 0, heldFiles: 0 },
+      summary: { unsentFiles: 0, removedFiles: 0, heldFiles: 0, deletedFiles: 0 },
     });
     expect(await left()).toHaveLength(1);
   });
