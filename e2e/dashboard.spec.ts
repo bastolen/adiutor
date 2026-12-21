@@ -102,7 +102,7 @@ test('a staff Admin is warned about users whose MFA came from a provider that is
 
   // GitHub sign-in is off in these tests, and one Manager signs in only with GitHub (2FA on).
   const warning = page.getByRole('region', { name: 'Users without MFA' });
-  await expect(warning).toContainText("GitHub sign-in isn't configured on this server");
+  await expect(warning).toContainText('GitHub sign-in is off');
   await expect(warning).toContainText('1 user whose role requires MFA has no MFA now');
   await warning.getByRole('link', { name: 'See users without MFA' }).click();
   await expect(page).toHaveURL('/admin/users?filter=without_mfa');

@@ -1,7 +1,7 @@
 /**
  * @file Users: the list of every account, for staff, and the warning about
  * accounts that lost their provider MFA because that provider's sign-in
- * isn't configured on this server.
+ * is off.
  */
 import { and, asc, eq, ilike, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 
@@ -270,13 +270,13 @@ export async function listUsers(
 export interface ProviderMfaWarning {
   /** How many active accounts, whose role requires MFA, have none because of it. */
   count: number;
-  /** The providers they relied on whose sign-in isn't configured, e.g. `['github']`. */
+  /** The providers they relied on whose sign-in is off, e.g. `['github']`. */
   providers: MfaProvider[];
 }
 
 /**
  * Finds the active accounts whose role requires MFA and whose only MFA is an
- * account of a provider that isn't configured on this server (e.g. after a
+ * account of a provider whose sign-in is off (e.g. after a
  * deploy lost GitHub's credentials, `unavailableProviderMfa`): until it's
  * back, they're asked to set up a passkey or an authenticator app, and so is
  * whoever controls their inbox. Accounts that still have MFA another way

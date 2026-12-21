@@ -13,7 +13,7 @@ describe('ProviderMfaWarning', () => {
     render(<ProviderMfaWarning warning={{ count: 3, providers: ['github'] }} />);
 
     expect(screen.getByRole('region', { name: 'Users without MFA' })).toBeInTheDocument();
-    expect(screen.getByText("GitHub sign-in isn't configured on this server")).toBeInTheDocument();
+    expect(screen.getByText('GitHub sign-in is off')).toBeInTheDocument();
     expect(
       screen.getByText(/^3 users whose role requires MFA have no MFA now/),
     ).toBeInTheDocument();
@@ -31,9 +31,7 @@ describe('ProviderMfaWarning', () => {
 
   it('words the whole warning in Dutch and Spanish', () => {
     renderInLocale('nl-NL', <ProviderMfaWarning warning={{ count: 1, providers: ['github'] }} />);
-    expect(
-      screen.getByText('Inloggen met GitHub is niet ingesteld op deze server'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Inloggen met GitHub staat uit')).toBeInTheDocument();
     expect(
       screen.getByText(/^1 gebruiker met een rol die MFA vereist heeft nu geen MFA meer/),
     ).toBeInTheDocument();
@@ -41,9 +39,7 @@ describe('ProviderMfaWarning', () => {
 
   it('words the warning in Spanish with the plural', () => {
     renderInLocale('es-ES', <ProviderMfaWarning warning={{ count: 3, providers: ['github'] }} />);
-    expect(
-      screen.getByText('El inicio de sesión con GitHub no está configurado en este servidor'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('El inicio de sesión con GitHub está desactivado')).toBeInTheDocument();
     expect(
       screen.getByText(/^3 usuarios cuyo rol requiere MFA se han quedado sin MFA/),
     ).toBeInTheDocument();
