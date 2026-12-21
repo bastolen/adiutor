@@ -42,10 +42,11 @@ interface SheetProps {
 
 /**
  * A sheet following the WAI-ARIA dialog pattern: focus moves into it, to the
- * link for the current page (`aria-current="page"`) when it has one and else
+ * link for the current page or step (`aria-current`) when it has one and else
  * to its first link or button (Radix on its own skips links, which put focus
- * on the account menu at the bottom of the navigation), and stays there, Escape, the close button or clicking outside closes it, and
- * focus returns to the trigger. The close button sits in the top right
+ * on the account menu at the bottom of the navigation), and stays there.
+ * Escape, the close button or clicking outside closes it, and focus returns
+ * to the trigger. The close button sits in the top right
  * corner, after the content in the tab order. Close it from the content too
  * where that's expected, e.g. after following a link.
  *
@@ -73,7 +74,7 @@ export default function Sheet({
               return;
             }
             const start =
-              sheet.querySelector<HTMLElement>('[aria-current="page"]') ??
+              sheet.querySelector<HTMLElement>('a[aria-current="page"], [aria-current="step"]') ??
               sheet.querySelector<HTMLElement>('a[href], button:not([disabled])');
             if (start) {
               event.preventDefault();

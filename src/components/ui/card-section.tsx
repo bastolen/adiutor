@@ -1,7 +1,7 @@
 /**
  * @file The parts of a card that holds several settings, like Settings'
  * Attachments card: each part has a heading of its own (an `h3` under the
- * card's `h2`), an optional description and its controls, and the parts are
+ * card's `h2`, or an `h2` in a card without a title), an optional description and its controls, and the parts are
  * divided by lines. Each part is a group named by its heading, so a screen
  * reader says which part a "Save" belongs to.
  *
@@ -33,6 +33,8 @@ export function CardSections({ children }: { children: ReactNode }) {
 interface CardSectionProps {
   /** The part's heading, which also names its group. */
   title: string;
+  /** The heading's level: `h2` in a card without a title of its own. */
+  headingLevel?: 'h2' | 'h3';
   /** Short explanation below the heading. */
   description?: string;
   /** Controls shown next to the heading, e.g. a button; vertically centred against it. */
@@ -52,6 +54,7 @@ interface CardSectionProps {
  */
 export default function CardSection({
   title,
+  headingLevel: Heading = 'h3',
   description = '',
   actions = null,
   footer = null,
@@ -64,9 +67,9 @@ export default function CardSection({
       <div className={cn('flex flex-col gap-4 pt-6', !flush && 'pb-6')}>
         <div className="flex flex-wrap items-center justify-between gap-4 px-6">
           <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
-            <h3 id={headingId} className="text-sm font-semibold text-foreground">
+            <Heading id={headingId} className="text-sm font-semibold text-foreground">
               {title}
-            </h3>
+            </Heading>
             {description && (
               <p className={cn('text-sm text-muted-foreground', readableWidth)}>{description}</p>
             )}

@@ -83,6 +83,12 @@ describe('PreferencesMenu', () => {
       expect(screen.getByText('Idioma')).toBeInTheDocument();
     });
 
+    it('stands in the line of controls it’s placed in when inline, not in the corner', () => {
+      render(<PreferencesMenu inline />);
+
+      expect(screen.getByRole('button', { name: /Theme/ }).className).not.toMatch(/fixed|bottom-/);
+    });
+
     it('works with the keyboard and returns focus to itself', async () => {
       const user = userEvent.setup();
       render(<PreferencesMenu />);

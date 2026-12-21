@@ -1,6 +1,7 @@
 /**
  * @file Button for choosing the theme and the language, on the pages without
- * the account menu (`AuthLayout` and `CenteredLayout`): floating in the
+ * the account menu (`AuthLayout`, `CenteredLayout` and the setup, where it's
+ * part of the sidebar instead, `inline`): floating in the
  * bottom-right corner from tablet width, and at the end of the page below
  * that, where a fixed button would cover the page's last links on a small
  * phone. Signed in, the theme is a row in the account menu and
@@ -71,9 +72,17 @@ import setLanguageAction from './language-action';
  *
  * @param props - Component props.
  * @param props.className - Where it sits below tablet width, in the page's flow (from tablet
- *   width it's fixed in the bottom-right corner).
+ *   width it's fixed in the bottom-right corner), or, `inline`, at any width.
+ * @param props.inline - Keep it in the page's flow at every width, a little smaller and without
+ *   the shadow of something that floats: for a sidebar.
  */
-export default function PreferencesMenu({ className = '' }: { className?: string }) {
+export default function PreferencesMenu({
+  className = '',
+  inline = false,
+}: {
+  className?: string;
+  inline?: boolean;
+}) {
   const t = useTranslations('common');
   const locale = useLocale();
   const offered = useOfferedLocales();
@@ -108,21 +117,26 @@ export default function PreferencesMenu({ className = '' }: { className?: string
         aria-label={label}
         aria-busy={pending || undefined}
         className={cn(
-          'flex h-11 w-fit items-center gap-3 rounded-full border border-border bg-surface px-3.5 text-foreground shadow-lg transition-colors hover:bg-muted aria-busy:cursor-wait data-[state=open]:bg-muted md:fixed md:right-4 md:bottom-4 md:z-40 md:m-0',
+          'flex w-fit items-center rounded-full border border-border bg-surface text-foreground transition-colors hover:bg-muted aria-busy:cursor-wait data-[state=open]:bg-muted',
+          inline
+            ? 'h-9 gap-2.5 px-3 shadow-xs'
+            : 'h-11 gap-3 px-3.5 shadow-lg md:fixed md:right-4 md:bottom-4 md:z-40 md:m-0',
           focusRing,
           className,
         )}
       >
-        {forced ? null : <ThemeIcon aria-hidden="true" className="size-5" />}
+        {forced ? null : <ThemeIcon aria-hidden="true" className={inline ? 'size-4' : 'size-5'} />}
         {chooses && (
           <>
             {/* The line between the two halves: the theme, then the language. */}
-            {forced ? null : <span aria-hidden="true" className="h-5 w-px bg-border" />}
+            {forced ? null : (
+              <span aria-hidden="true" className={cn('w-px bg-border', inline ? 'h-4' : 'h-5')} />
+            )}
             {pending ? <Spinner /> : <LanguageFlag locale={locale} />}
           </>
         )}
       </MenuTrigger>
-      <MenuContent side="top" align="end" className="min-w-56">
+      <MenuContent side="top" align={inline ? 'start' : 'end'} className="min-w-56">
         {forced ? null : <ThemeMenuRow preference={preference} onChange={setPreference} />}
         {chooses && (
           <>
