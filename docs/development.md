@@ -101,9 +101,11 @@ sample requests in every status, with replies and changes from both sides, and t
 requests, the staff's own (`scripts/sample-requests.ts`), some with files attached (see
 [Attachments](#attachments)), and after them a year of closed requests with the time logged on
 them, so the reports and their graphs have every month (`scripts/sample-history.ts`). Projects are
-turned on, with four sample projects and their tasks (`scripts/seed-projects.ts`): "Website
+turned on, with five sample projects and their tasks (`scripts/seed-projects.ts`): "Website
 relaunch" (`WEB`, with milestones, labels, subtasks, links and logged time), "Mobile app" (`APP`),
-the staff-only "Intranet" (`INT`) and the archived "Old website" (`OLD`).
+the staff-only "Intranet" (`INT`) and the archived "Old website" (`OLD`) and the archived "Legacy portal" (`LEG`), whose deletion is
+planned by a staff Admin and due in 10 days, beside a key (`PORT`) kept as taken by a project that
+was deleted.
 `scripts/seed-dev.ts` lists the accounts and their password. The open invitations are emailed to
 Mailpit, and the script prints the authenticator setup key, backup codes and the links that still
 work. It reads the same validated `.env` as the app (so `BETTER_AUTH_URL` must be set), and refuses

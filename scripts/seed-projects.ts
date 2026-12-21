@@ -1,9 +1,10 @@
 /**
  * @file Sample projects for local development and the documentation's
  * pictures, used by `scripts/seed-dev.ts` after the sample requests (decision
- * 0088, `docs/projects.md`): four projects (a website relaunch with
- * milestones, labels and fourteen tasks, a mobile app, a staff-only intranet
- * and an archived one), with the people on their tasks, subtasks, a checklist,
+ * 0088, `docs/projects.md`): five projects (a website relaunch with
+ * milestones, labels and fourteen tasks, a mobile app, a staff-only intranet,
+ * an archived one and an archived one whose deletion is planned, due in 10
+ * days, beside the key of one that was deleted), with the people on their tasks, subtasks, a checklist,
  * links between tasks, requests linked to tasks, comments with a mention,
  * logged time with a correction and estimates. Turns `projects.enabled` on.
  * Each row is stored as its service would have stored it, with the history
@@ -19,6 +20,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import type { DatabaseTransaction } from '../src/db';
 import * as schema from '../src/db/schema';
 import { defined, firstRow } from '../src/lib/defined';
+import { DELETION_WAIT_DAYS } from '../src/lib/deletion';
 import { labelKeyFromName } from '../src/lib/projects';
 import { storedMentionMarker } from '../src/lib/requests';
 import { otherSideOfLink, type TaskLinkKind } from '../src/lib/tasks';
@@ -28,6 +30,7 @@ import {
   SAMPLE_COMMENTS,
   SAMPLE_LINKS,
   SAMPLE_PROJECTS,
+  SAMPLE_RETIRED_PROJECT_KEYS,
   SAMPLE_SUBSCRIBERS,
   SAMPLE_TASK_TIME,
   type SampleProject,
@@ -235,6 +238,15 @@ async function storeProject(
       .returning({ id: schema.project.id }),
     'the sample project',
   );
+  if (project.deletion) {
+    const dueAt = ago(context, -project.deletion.dueInDays);
+    await tx.insert(schema.plannedDeletion).values({
+      projectId: stored.id,
+      dueAt: new Date(dueAt),
+      plannedBy: who[project.deletion.by],
+      createdAt: new Date(dueAt - DELETION_WAIT_DAYS * DAY),
+    });
+  }
   const staff = project.staff.map((name) => who[name]);
   if (staff.length > 0) {
     await tx.insert(schema.projectMember).values(
@@ -822,6 +834,9 @@ export default async function seedProjects(
       await happening.run();
     }
   }
+  await tx
+    .insert(schema.retiredProjectKey)
+    .values(SAMPLE_RETIRED_PROJECT_KEYS.map((key) => ({ key })));
   for (const [taskId, at] of context.activity) {
     // eslint-disable-next-line no-await-in-loop -- One transaction: each row after the other.
     await tx
