@@ -28,8 +28,9 @@ import { createdAt, id, oneOf, timestampTz } from './columns';
 import { company } from './companies';
 
 /**
- * A project the staff run, which staff Admins and Managers create. It's never
- * deleted: archived, it's only read, until it's restored.
+ * A project the staff run, which staff Admins and Managers create. Archived,
+ * it's only read, until it's restored. A staff Admin may plan to delete an
+ * archived one for good (`planned_deletion`, decision 0100).
  */
 export const project = pgTable(
   'project',
@@ -65,6 +66,12 @@ export const project = pgTable(
     /** Who archived it, while it's archived and their account exists. */
     archivedBy: uuid('archived_by').references(() => user.id, { onDelete: 'set null' }),
     /**
+     * When the `planned-deletions` job started deleting it for good, or `null`:
+     * from then on it's "not found" for everyone, so nobody reads a project
+     * that's half gone, and its deletion can't be cancelled.
+     */
+    deletionStartedAt: timestampTz('deletion_started_at'),
+    /**
      * The last number it gave one of its tasks, 0 before its first: a new
      * task takes the next one while the project's row is locked
      * (`createTask`), so no two tasks of a project share a number and none is
@@ -73,12 +80,17 @@ export const project = pgTable(
     lastNumber: integer('last_number').default(0).notNull(),
   },
   (table) => [
-    /** One project per key, for good: a key is never reused. */
+    /** One project per key; a deleted project's key stays taken (`retired_project_key`). */
     uniqueIndex('project_key_idx').on(table.key),
     index('project_lead_idx').on(table.leadId),
     index('project_created_by_idx').on(table.createdBy),
     index('project_archived_by_idx').on(table.archivedBy),
     oneOf('project_description_format_valid', table.descriptionFormat, REQUEST_TEXT_FORMATS),
+    /** Only an archived project is deleted. */
+    check(
+      'project_deletion_started_fits',
+      sql`${table.deletionStartedAt} is null or ${table.archivedAt} is not null`,
+    ),
     check('project_last_number_counted', sql`${table.lastNumber} >= 0`),
     check('project_key_form', sql`${table.key} ~ ${sql.raw(`'${PROJECT_KEY_PATTERN.source}'`)}`),
   ],
@@ -154,8 +166,8 @@ export const projectCompany = pgTable(
  * changes, closes and reopens. Everyone who reads the project reads its
  * milestones; a task is in one of them or none (`task.milestone_id`). A
  * milestone is never deleted: closed, it's kept with its tasks and the
- * history that names it, and can be reopened. It goes with its project,
- * which is never deleted either.
+ * history that names it, and can be reopened. It goes with its
+ * project.
  */
 export const projectMilestone = pgTable(
   'project_milestone',
@@ -190,7 +202,7 @@ export const projectMilestone = pgTable(
  * staff's tags on requests (decision 0073), but the project's own, added by
  * whoever edits it and read by everyone who reads it. A label is never
  * deleted: archived, it can't be put on a task any more, and the tasks that
- * have it keep it. It goes with its project, which is never deleted either.
+ * have it keep it. It goes with its project.
  */
 export const projectLabel = pgTable(
   'project_label',

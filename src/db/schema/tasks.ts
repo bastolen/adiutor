@@ -58,7 +58,8 @@ import { project, projectLabel, projectMilestone } from './projects';
  * A task in a project. Its number is the project's own (`project.last_number`
  * counts them out while the project's row is locked), so `ABC-1` and `DEF-1`
  * both exist; with the project's key, which never changes, it always names
- * this task. A task goes with its project, which is never deleted.
+ * this task. A staff Admin may delete one for good, and it goes with its
+ * project (decision 0100): a new table that points at a task goes with it too.
  *
  * A task may be a subtask of another task of its project (`parent_id`), one
  * level deep: a subtask has no subtasks of its own. The services keep both
@@ -78,13 +79,14 @@ export const task = pgTable(
     number: integer('number').notNull(),
     /**
      * The task it's a subtask of, in the same project; `null` for a task of
-     * its own. Tasks aren't deleted, so it's only cleared when it's taken
-     * off its parent (or the project goes with everything in it).
+     * its own. It's cleared when it's taken off its parent, or when the
+     * parent is deleted for good: the subtask stays (decision 0100).
      */
     parentId: uuid('parent_id').references((): AnyPgColumn => task.id, { onDelete: 'set null' }),
     /**
      * The milestone of its project it works towards, or `null` for none.
-     * Milestones are never deleted, only closed, so a task keeps a closed one.
+     * Milestones are only closed, and deleted only with their project, so a
+     * task keeps a closed one.
      */
     milestoneId: uuid('milestone_id').references(() => projectMilestone.id, {
       onDelete: 'restrict',
@@ -246,7 +248,7 @@ export const taskEntry = pgTable(
     /**
      * The milestone a `milestone` entry put the task in, or `null` when it
      * took the task out of one; `null` for every other kind. Milestones are
-     * never deleted, so the history always names it.
+     * only deleted with their project, so the history always names it.
      */
     milestoneId: uuid('milestone_id').references(() => projectMilestone.id, {
       onDelete: 'restrict',
@@ -260,8 +262,8 @@ export const taskEntry = pgTable(
     }),
     /**
      * The label a `labels` entry put on the task or took off; `null` for
-     * every other kind. Labels are never deleted, so the history always
-     * names it.
+     * every other kind. Labels are only deleted with their project, so
+     * the history always names it.
      */
     labelId: uuid('label_id').references(() => projectLabel.id, { onDelete: 'restrict' }),
     /**
@@ -589,7 +591,7 @@ export const taskLabel = pgTable(
     taskId: uuid('task_id')
       .notNull()
       .references(() => task.id, { onDelete: 'cascade' }),
-    /** The label, of the task's project; a label is never deleted, only archived. */
+    /** The label, of the task's project; a label is only archived, and deleted only with its project. */
     labelId: uuid('label_id')
       .notNull()
       .references(() => projectLabel.id, { onDelete: 'restrict' }),
