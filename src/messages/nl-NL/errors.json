@@ -9,6 +9,11 @@
     "companyDeactivated": "Dit bedrijf is gedeactiveerd. Activeer het eerst opnieuw.",
     "tooManyAttempts": "{minutes, plural, one {Te veel pogingen. Probeer het over # minuut opnieuw.} other {Te veel pogingen. Probeer het over # minuten opnieuw.}}",
     "grantConfirmationRequired": "Bevestig met je tweede stap dat jij het bent, voordat je iemand deze rol geeft.",
+    "deletion": {
+      "confirmationRequired": "Bevestig met je tweede stap dat jij het bent, voordat je iets definitief verwijdert.",
+      "wrongNumber": "Dat is niet het nummer van dit verzoek. Controleer het en probeer het opnieuw.",
+      "versionGone": "Deze versie was al verwijderd."
+    },
     "impersonation": {
       "self": "Je kunt niet als jezelf inloggen.",
       "staffAdmin": "Niemand kan inloggen als een beheerder van de medewerkers.",

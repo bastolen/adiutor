@@ -21,8 +21,10 @@ import type { PlatformRole } from '@/lib/authz/roles';
 import { idSchema, slugSchema } from '@/lib/validation';
 
 import { type Actor, loadActor } from './actor';
+import type { ServiceContext } from './context';
 import { forbiddenError, notFoundError, ServiceError } from './errors';
 import getStaffName from './people/staff-name';
+import { assertRateLimit, RATE_LIMITS } from './rate-limit';
 
 /**
  * The pure permission rules live in `src/lib/authz/permissions.ts`; they're
@@ -219,6 +221,29 @@ export function assertConfirmedForGrant(actor: Actor, grant: RoleGrant): void {
   if (grantNeedsConfirmation(grant) && needsRecentConfirmation(actor)) {
     throw new ServiceError('confirmation_required', 'errors.grantConfirmationRequired');
   }
+}
+
+/**
+ * Checks what every permanent deletion needs besides its permission
+ * (decision 0099): a confirmation with the actor's second step from the last
+ * 15 minutes (`needsRecentConfirmation`), and room under the limit of what
+ * one person deletes. Call it after the access checks and before the
+ * deletion's transaction.
+ *
+ * @param ctx - Service context, or just a database client.
+ * @param ctx.db - Where to count it.
+ * @param actor - The acting user, never someone a staff member is signed in as.
+ * @throws {ServiceError} `confirmation_required` with `errors.deletion.confirmationRequired`,
+ *   `rate_limited` past `RATE_LIMITS.deletionsPerUser`.
+ */
+export async function assertMayDeleteForGood(
+  ctx: Pick<ServiceContext, 'db'>,
+  actor: Actor,
+): Promise<void> {
+  if (needsRecentConfirmation(actor)) {
+    throw new ServiceError('confirmation_required', 'errors.deletion.confirmationRequired');
+  }
+  await assertRateLimit(ctx, `deletion:user:${actor.id}`, RATE_LIMITS.deletionsPerUser);
 }
 
 /**

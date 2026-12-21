@@ -25,6 +25,8 @@
       "impersonation_started": "Ingelogd als een gebruiker",
       "impersonation_ended": "Teruggegaan na inloggen als een gebruiker",
       "request_subscribers_changed": "Abonnees van een verzoek gewijzigd terwijl ingelogd als een gebruiker",
+      "request_deleted": "Een verzoek definitief verwijderd",
+      "text_version_deleted": "Een eerdere versie van een tekst definitief verwijderd",
       "account_deactivated": "Account gedeactiveerd",
       "account_reactivated": "Account opnieuw geactiveerd",
       "account_deleted": "Account verwijderd",

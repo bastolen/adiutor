@@ -50,8 +50,9 @@ const WORK: ProjectPermission[] = [
 ];
 
 describe('staff', () => {
-  it('lets staff Admins and Managers see and manage every project without working on it or following it', () => {
+  it('lets staff Admins and Managers see and manage every project without working on it or following it, and only Admins delete', () => {
     expect(permissionsOf({ platformRole: 'platform_admin' })).toEqual([
+      'project:delete',
       'project:edit',
       'project:manage',
       'project:view',
@@ -173,6 +174,12 @@ describe('an archived project', () => {
     expect(
       permissionsOf({ lead: true, companies: [{ role: 'admin', level: 'work' }] }, archived),
     ).toEqual(['project:view']);
+    // Deleting something for good stays: archiving comes before deleting a project.
+    expect(permissionsOf({ platformRole: 'platform_admin' }, archived)).toEqual([
+      'project:delete',
+      'project:manage',
+      'project:view',
+    ]);
     expect(permissionsOf({ platformRole: 'support' }, archived)).toEqual([]);
   });
 });
