@@ -22,6 +22,7 @@ import {
 import type { ServiceContext } from '../context';
 import { inviteByEmail } from '../people/invitations';
 import { RATE_LIMITS } from '../rate-limit';
+import { readLastTick } from '../tick-record';
 import {
   answerTickRequest,
   MAX_TICK_CONTINUATIONS,
@@ -30,7 +31,6 @@ import {
   TICK_CONTINUATION_HEADER,
 } from './endpoint';
 import type { JobRunResult } from './run';
-import { readLastTick } from './tick-record';
 
 const { ctx, db } = setupTestContext();
 

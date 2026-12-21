@@ -19,18 +19,15 @@ import { BlockList, isIP, type LookupFunction } from 'node:net';
 
 import { env } from '@/lib/env';
 
+import { PRIVATE_IPV4, PRIVATE_IPV6 } from '../private-networks';
+
 /** IPv4 ranges a webhook never reaches, as network and prefix length. */
 const REFUSED_IPV4: readonly (readonly [string, number])[] = [
+  ...PRIVATE_IPV4,
   ['0.0.0.0', 8], // "this network"; 0.0.0.0 reaches the server itself on Linux
-  ['10.0.0.0', 8], // private
-  ['100.64.0.0', 10], // shared address space (carrier-grade NAT)
-  ['127.0.0.0', 8], // loopback
-  ['169.254.0.0', 16], // link-local, where clouds serve their metadata (169.254.169.254)
-  ['172.16.0.0', 12], // private
   ['192.0.0.0', 24], // IETF protocol assignments
   ['192.0.2.0', 24], // documentation (TEST-NET-1)
   ['192.88.99.0', 24], // 6to4 relays, deprecated
-  ['192.168.0.0', 16], // private
   ['198.18.0.0', 15], // benchmarking
   ['198.51.100.0', 24], // documentation (TEST-NET-2)
   ['203.0.113.0', 24], // documentation (TEST-NET-3)
@@ -44,6 +41,7 @@ const REFUSED_IPV4: readonly (readonly [string, number])[] = [
  * the IPv4 they hold.
  */
 const REFUSED_IPV6: readonly (readonly [string, number])[] = [
+  ...PRIVATE_IPV6,
   ['::', 96], // unspecified (::), loopback (::1) and the deprecated IPv4-compatible form
   ['::ffff:0:0:0', 96], // IPv4-translated (SIIT), never routed on the internet
   ['64:ff9b:1::', 48], // NAT64 for local use
@@ -52,8 +50,6 @@ const REFUSED_IPV6: readonly (readonly [string, number])[] = [
   ['2001:db8::', 32], // documentation
   ['2002::', 16], // 6to4, which holds an IPv4 address
   ['3fff::', 20], // documentation
-  ['fc00::', 7], // unique local, where some clouds serve their metadata (fd00:ec2::254)
-  ['fe80::', 10], // link-local
   ['fec0::', 10], // site-local, deprecated
   ['ff00::', 8], // multicast
 ];
