@@ -222,6 +222,68 @@ jobs:
           path: playwright-report/
           retention-days: 14
 
+  # The upgrade an operator does (decision 0098): the last release fills a database with its own
+  # development seed, this code's migrations upgrade it, and the app must still show and change
+  # what's in it. The Integration tests job only applies the migrations to an empty database, where
+  # one that fails on real rows passes.
+  upgrade:
+    name: Upgrade from the last release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+        env:
+          POSTGRES_USER: adiutor
+          POSTGRES_PASSWORD: adiutor
+          POSTGRES_DB: adiutor
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U adiutor -d adiutor"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Every commit and tag: the last release is the newest tag this commit builds on.
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup
+
+      # Read only, as the accessibility job saves it.
+      - name: Restore the Next.js build cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ github.workspace }}/.next/cache
+          key: ${{ runner.os }}-nextjs-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('src/**', 'public/**', 'next.config.ts', 'tsconfig.json') }}
+          restore-keys: |
+            ${{ runner.os }}-nextjs-${{ hashFiles('pnpm-lock.yaml') }}-
+
+      - name: Build
+        run: pnpm build
+
+      # Only the browser, as in the e2e job.
+      - name: Install Playwright browser
+        run: pnpm exec playwright install chromium
+
+      - name: Upgrade the last release's data and check the app on it
+        run: pnpm test:upgrade
+
+      # The traces of the tests that failed: the database is gone with the job.
+      - name: Upload the traces
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: upgrade-traces
+          path: test-results/upgrade/
+          retention-days: 14
+          if-no-files-found: ignore
+
   # The website and the guide (sites/README.md): a pnpm workspace of their own, so this job installs
   # only theirs, never the app's. Both sites are built and checked the way they'll be served: every
   # page against its Content Security Policy, and with axe in light and dark.
@@ -279,7 +341,7 @@ jobs:
   passed:
     name: CI passed
     if: ${{ always() }}
-    needs: [checks, unit, integration, e2e, sites]
+    needs: [checks, unit, integration, e2e, upgrade, sites]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
