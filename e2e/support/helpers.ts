@@ -369,6 +369,28 @@ export async function setUpAuthenticator(page: Page, password: string): Promise<
 }
 
 /**
+ * Gives the browser a virtual authenticator, which stands in for the device's
+ * fingerprint or PIN and answers every passkey prompt at once, as a user
+ * would who confirms it.
+ *
+ * @param page - The browser page.
+ */
+export async function useVirtualAuthenticator(page: Page): Promise<void> {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('WebAuthn.enable');
+  await cdp.send('WebAuthn.addVirtualAuthenticator', {
+    options: {
+      protocol: 'ctap2',
+      transport: 'internal',
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      automaticPresenceSimulation: true,
+    },
+  });
+}
+
+/**
  * Signs out through the account menu.
  *
  * @param page - The browser page, on an app page.

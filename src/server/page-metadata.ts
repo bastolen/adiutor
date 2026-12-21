@@ -29,7 +29,7 @@ import translator, { type Namespace } from '@/lib/i18n/translator';
 import notFoundMetadata from '@/lib/not-found-metadata';
 
 import type { Actor } from './actor';
-import { findCompanyAccess, getActor, getGlobalPermissions } from './authz';
+import { type ActorOptions, findCompanyAccess, getActor, getGlobalPermissions } from './authz';
 
 /**
  * A page's title: the full key of the message that names the page, e.g.
@@ -80,15 +80,18 @@ async function titledMetadata(
  * @param exists - Whether the page's target exists (e.g. the user in the
  *   URL), asked only once the permission is there; left out for pages
  *   without one.
+ * @param options - Whom to let through, the same as the page gives `requireGlobalPermission`
+ *   (the setup's steps).
  * @returns The `generateMetadata` function.
  */
 export function globalPermissionMetadata<Props = unknown>(
   permission: Permission,
   title?: PageTitleKey,
   exists?: (actor: Actor, props: Props) => Promise<boolean>,
+  options?: ActorOptions,
 ): (props: Props) => Promise<Metadata> {
   return async (props) => {
-    const actor = await getActor();
+    const actor = await getActor(options);
     if (!getGlobalPermissions(actor).has(permission)) {
       return notFoundMetadata();
     }

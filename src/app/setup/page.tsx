@@ -1,48 +1,80 @@
 /**
- * @file First-run setup, served at `/setup` (public). Names the staff and
- * makes the person filling it in its Admin; until then, whoever reaches the
- * site first can do this. It only exists on a fresh install: once set up, or
- * once any account exists, it's a 404 (`isWebSetupOpen`).
+ * @file The guided setup's first step, served at `/setup` (public): the first
+ * Admin's account. Until it exists, whoever reaches the site first can make
+ * it. It only works on a fresh install (`isWebSetupOpen`); after that,
+ * `/setup` takes a staff Admin to the step they're at (where Settings' "Setup
+ * guide" button goes), and is a 404 for everyone else.
  */
-import { notFound } from 'next/navigation';
+import type { Metadata } from 'next';
+import { notFound, redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 
-import AuthHeading from '@/components/ui/auth-heading';
-import { FormSkeleton } from '@/components/ui/skeleton';
+import { PageSkeleton } from '@/components/ui/skeleton';
 import ClientMessages from '@/lib/i18n/client-messages';
+import notFoundMetadata from '@/lib/not-found-metadata';
+import { nextSetupPath } from '@/lib/setup';
 import appContext from '@/server/app-context';
-import { isWebSetupOpen } from '@/server/setup';
+import { getActor, getGlobalPermissions, getOptionalActor } from '@/server/authz';
+import { isWebSetupOpen, readSetupGuide, setupProgressOf } from '@/server/setup';
 
-import SetupForm from './setup-form';
+import AccountForm from './account-form';
+import SetupStepHeader from './setup-step-header';
 
 /**
- * Shows the setup form on a fresh install, or the 404 page.
+ * Metadata: "Set up Adiutor", in the request's language and without the
+ * title template (the product's name is in it already). A one-time page,
+ * kept out of search engines. Once the account exists the page is the 404
+ * page for a stranger, so it gets the 404 page's title too.
  */
-async function Setup() {
+export async function generateMetadata(): Promise<Metadata> {
   await connection();
   if (!(await isWebSetupOpen(appContext.db))) {
-    notFound();
+    return notFoundMetadata();
   }
-  const t = await getTranslations('auth');
+  const t = await getTranslations('setup');
+  return {
+    title: { absolute: t('title') },
+    robots: { index: false, follow: false },
+  };
+}
 
+/**
+ * Shows the account form on a fresh install, sends a staff Admin to their
+ * step once there's an account, and shows anyone else the 404 page.
+ */
+async function AccountStep() {
+  await connection();
+  if (!(await isWebSetupOpen(appContext.db))) {
+    if (!(await getOptionalActor())) {
+      notFound();
+    }
+    // Sends a session that hasn't had its second step to confirm first, whoever's it is. If only
+    // the others got the 404 page, a stolen password would show whether it's a staff Admin's.
+    const actor = await getActor({ allowMissingMfa: true });
+    if (!getGlobalPermissions(actor).has('staff:manage')) {
+      notFound();
+    }
+    redirect(nextSetupPath(setupProgressOf(actor, await readSetupGuide(appContext.db))));
+  }
   return (
-    <div className="flex flex-col gap-8">
-      <AuthHeading title={t('setup.heading')} description={t('setup.description')} />
-      <SetupForm />
-    </div>
+    <>
+      <SetupStepHeader step="account" />
+      <AccountForm />
+    </>
   );
 }
 
 /**
- * The setup page. The form's text comes with it (`auth`).
+ * The first step's page. The form's text comes with it (`setup.account` and
+ * `auth.fields`).
  */
 export default function SetupPage() {
   return (
-    <Suspense fallback={<FormSkeleton />}>
-      <ClientMessages namespaces={['auth']}>
-        <Setup />
+    <Suspense fallback={<PageSkeleton />}>
+      <ClientMessages namespaces={['setup.account', 'auth.fields']}>
+        <AccountStep />
       </ClientMessages>
     </Suspense>
   );

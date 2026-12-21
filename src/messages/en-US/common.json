@@ -172,7 +172,6 @@
       "emailHintInvitation": "The invitation and its reminder are sent in this language.",
       "emailHintAccount": "The welcome email and the account use this language until they choose their own.",
       "defaultLabel": "Default language",
-      "defaultHint": "For everyone who hasn't chosen a language. You can change it later.",
       "followDefault": "Default",
       "followDefaultDescription": "Follows the default language, now {language}."
     },

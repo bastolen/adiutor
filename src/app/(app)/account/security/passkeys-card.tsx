@@ -1,5 +1,6 @@
 /**
- * @file The passkeys card on the Security page.
+ * @file The passkeys card on the Security page, and in the setup's step for
+ * two-step verification (decision 0097).
  */
 'use client';
 
@@ -29,13 +30,15 @@ import type { PasskeySummary } from '@/server/auth/security';
 
 import useRefusalText from './use-refusal-text';
 
-/** The card's anchor, which the step-up page comes back to (it renders the card itself). */
-const SECTION = 'passkeys';
-
 /**
  * Props for {@link PasskeysCard}.
  */
 interface PasskeysCardProps {
+  /**
+   * The card's anchor, which the step-up page comes back to. The setup, which
+   * shows the card too, gives its own: ids stay unique across pages kept alive.
+   */
+  id?: string;
   /** The user's passkeys. */
   passkeys: PasskeySummary[];
   /** Why the only passkey can't be removed, or `null` when it can. */
@@ -135,14 +138,18 @@ function NameDialog({
  * face or PIN. Adding and removing need a recent confirmation with the second
  * step (see `useRecentConfirmation`); renaming only a confirmed session.
  */
-export default function PasskeysCard({ passkeys, removeLastBlockedReason }: PasskeysCardProps) {
+export default function PasskeysCard({
+  id = 'passkeys',
+  passkeys,
+  removeLastBlockedReason,
+}: PasskeysCardProps) {
   const t = useTranslations('account');
   const locale = useLocale();
   const timeZone = useReaderTimeZone();
   const defaultName = t('security.passkeys.defaultName');
   const router = useRouter();
-  const { askToConfirm, askToConfirmOnRefusal } = useRecentConfirmation(SECTION);
-  const refusalText = useRefusalText(SECTION);
+  const { askToConfirm, askToConfirmOnRefusal } = useRecentConfirmation(id);
+  const refusalText = useRefusalText(id);
   // Nothing changes while a staff member is signed in as the user.
   const changesOff = useSignedInAs();
   const [adding, setAdding] = useTransientState(false);
@@ -196,7 +203,7 @@ export default function PasskeysCard({ passkeys, removeLastBlockedReason }: Pass
 
   return (
     <Card
-      id={SECTION}
+      id={id}
       title={t('security.passkeys.title')}
       description={t('security.passkeys.description')}
       actions={

@@ -1,6 +1,6 @@
 /**
  * @file Layout of the public pages (sign-in, password reset, invitations,
- * invite links, setup): the form on the left and, on large screens, a brand
+ * invite links): the form on the left and, on large screens, a brand
  * panel on the right that shows what Adiutor is for.
  */
 import type { ReactNode } from 'react';

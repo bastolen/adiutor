@@ -1,6 +1,6 @@
 /**
  * @file Proxy (formerly middleware): every page requires a signed-in user,
- * except the public ones in `PUBLIC_PATHS` (sign-in, invitations, invite links,
+ * except the public ones in `PUBLIC_PATHS` and `PUBLIC_PAGES` (sign-in, invitations, invite links,
  * first-run setup, the links in emails that answer a solution or raise a held
  * mail, the brand's images, the health check and the jobs' tick).
  *
@@ -51,7 +51,6 @@ const PUBLIC_PATHS = [
   '/invite',
   '/join',
   '/mail',
-  '/setup',
   '/sign-in-error',
   '/api/auth',
   '/api/browser',
@@ -63,13 +62,25 @@ const PUBLIC_PATHS = [
 ] as const;
 
 /**
- * Checks whether a path is public: one of {@link PUBLIC_PATHS} or below it.
+ * Paths reachable without signing in on their own, not with what's below
+ * them: `/setup` makes the first Admin's account, and the guided setup's
+ * other steps are for that Admin (decision 0097), who comes back to the step
+ * they were on after signing in.
+ */
+const PUBLIC_PAGES: readonly string[] = ['/setup'];
+
+/**
+ * Checks whether a path is public: one of {@link PUBLIC_PATHS} or below it,
+ * or one of {@link PUBLIC_PAGES}.
  *
  * @param pathname - The request path.
  * @returns Whether it can be visited signed out.
  */
 export function isPublicPath(pathname: string): boolean {
-  return PUBLIC_PATHS.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  return (
+    PUBLIC_PAGES.includes(pathname) ||
+    PUBLIC_PATHS.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
+  );
 }
 
 /**

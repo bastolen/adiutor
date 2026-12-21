@@ -1,0 +1,61 @@
+{
+  "setup": {
+    "title": "Configurar Adiutor",
+    "navigation": {
+      "label": "Pasos de la configuración inicial",
+      "open": "Pasos",
+      "description": "Todos los pasos de la configuración inicial y cómo va cada uno.",
+      "close": "Cerrar los pasos",
+      "signOut": "Cerrar sesión",
+      "done": "Listo",
+      "locked": "Aún no disponible",
+      "required": "Obligatorio"
+    },
+    "position": {
+      "required": "Paso {step, number} de {total, number} · Obligatorio"
+    },
+    "steps": {
+      "account": {
+        "name": "Tu cuenta",
+        "intro": "Te damos la bienvenida a Adiutor. Quien rellene esto será el Administrador, y esta página solo funciona una vez."
+      },
+      "security": {
+        "name": "Verificación en dos pasos",
+        "pageTitle": "Verificación en dos pasos · Configuración inicial",
+        "intro": "Los Administradores inician sesión con un segundo paso. Añade una llave de acceso o una app de autenticación, lo que prefieras."
+      },
+      "basics": {
+        "name": "Datos básicos",
+        "pageTitle": "Datos básicos · Configuración inicial",
+        "intro": "El nombre que ven los usuarios, y los idiomas y las horas con los que empieza todo el mundo. Puedes cambiarlo todo más tarde en Ajustes."
+      }
+    },
+    "account": {
+      "submit": "Crear cuenta",
+      "taken": "Esta instalación se acaba de configurar. Si has sido tú, inicia sesión.",
+      "signIn": "Ir a iniciar sesión"
+    },
+    "security": {
+      "authenticator": "Después de tu contraseña, introduce un código de una app de autenticación.",
+      "continue": "Continuar",
+      "blocked": "Añade una llave de acceso o una app de autenticación para continuar."
+    },
+    "basics": {
+      "back": "Atrás",
+      "nameSection": "Nombre",
+      "name": "Nombre que ven los usuarios",
+      "nameHint": "Aparece en lugar de Adiutor en cada página y en los correos, y allí donde los usuarios ven quién les ayuda.",
+      "languagesSection": "Idiomas",
+      "offered": "Idiomas que se pueden elegir",
+      "defaultLanguageHint": "Para quien aún no haya elegido un idioma.",
+      "timesSection": "Horas",
+      "timeZone": "Zona horaria predeterminada",
+      "timeZoneHint": "Se usa hasta que el navegador de cada persona fije la suya.",
+      "timeZoneFromBrowser": "Tomada de tu navegador. Se usa hasta que el navegador de cada persona fije la suya.",
+      "timeFormat": "Formato de hora predeterminado",
+      "timeFormatHint": "Para quien no haya elegido un formato de hora en su cuenta.",
+      "submit": "Guardar y continuar",
+      "saved": "Datos básicos guardados."
+    }
+  }
+}

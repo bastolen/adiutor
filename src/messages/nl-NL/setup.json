@@ -1,0 +1,61 @@
+{
+  "setup": {
+    "title": "Adiutor instellen",
+    "navigation": {
+      "label": "Stappen van de installatie",
+      "open": "Stappen",
+      "description": "Elke stap van de installatie, en hoe het ermee staat.",
+      "close": "Stappen sluiten",
+      "signOut": "Uitloggen",
+      "done": "Klaar",
+      "locked": "Nog niet beschikbaar",
+      "required": "Verplicht"
+    },
+    "position": {
+      "required": "Stap {step, number} van {total, number} · Verplicht"
+    },
+    "steps": {
+      "account": {
+        "name": "Je account",
+        "intro": "Welkom bij Adiutor. Wie dit invult, wordt de beheerder, en deze pagina werkt maar één keer."
+      },
+      "security": {
+        "name": "Verificatie in twee stappen",
+        "pageTitle": "Verificatie in twee stappen · Installatie",
+        "intro": "Beheerders loggen in met een tweede stap. Voeg een passkey of een authenticator-app toe, wat je het prettigst vindt."
+      },
+      "basics": {
+        "name": "Basis",
+        "pageTitle": "Basis · Installatie",
+        "intro": "De naam die gebruikers zien, en de talen en tijden waarmee iedereen begint. Je kunt alles later wijzigen in Instellingen."
+      }
+    },
+    "account": {
+      "submit": "Account aanmaken",
+      "taken": "Deze installatie is zojuist ingesteld. Heb jij dat gedaan? Log dan in.",
+      "signIn": "Naar inloggen"
+    },
+    "security": {
+      "authenticator": "Vul na je wachtwoord een code uit een authenticator-app in.",
+      "continue": "Doorgaan",
+      "blocked": "Voeg een passkey of een authenticator-app toe om verder te gaan."
+    },
+    "basics": {
+      "back": "Terug",
+      "nameSection": "Naam",
+      "name": "Naam die gebruikers zien",
+      "nameHint": "Staat in plaats van Adiutor op elke pagina en in e-mails, en overal waar gebruikers zien wie hen helpt.",
+      "languagesSection": "Talen",
+      "offered": "Talen waaruit mensen kunnen kiezen",
+      "defaultLanguageHint": "Voor iedereen die nog geen taal heeft gekozen.",
+      "timesSection": "Tijden",
+      "timeZone": "Standaardtijdzone",
+      "timeZoneHint": "Wordt gebruikt tot ieders browser een eigen zone instelt.",
+      "timeZoneFromBrowser": "Overgenomen uit je browser. Wordt gebruikt tot ieders browser een eigen zone instelt.",
+      "timeFormat": "Standaardtijdnotatie",
+      "timeFormatHint": "Voor iedereen die in het eigen account geen tijdnotatie heeft gekozen.",
+      "submit": "Opslaan en doorgaan",
+      "saved": "Basis opgeslagen."
+    }
+  }
+}
