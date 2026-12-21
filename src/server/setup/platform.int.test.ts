@@ -15,10 +15,11 @@ import {
   saveSettings,
   setupTestContext,
   auditEvents,
-} from '../../tests/integration/helpers';
-import { hitRateLimit } from './rate-limit';
-import { addSetting, readSettings } from './settings';
-import { isSetUp, isWebSetupOpen, setUpPlatform } from './setup';
+} from '../../../tests/integration/helpers';
+import { hitRateLimit } from '../rate-limit';
+import { addSetting, readSettings } from '../settings';
+import { readSetupGuide } from './guide';
+import { isSetUp, isWebSetupOpen, setUpPlatform } from './platform';
 
 const { db } = setupTestContext();
 
@@ -45,6 +46,7 @@ describe('setUpPlatform', () => {
     const stored = await db.select({ key: setting.key }).from(setting).orderBy(setting.key);
     expect(stored.map(({ key }) => key)).toEqual([
       'setup.completed_at',
+      'setup.guide',
       'staff.default_locale',
       'staff.default_time_zone',
       'staff.name',
@@ -71,6 +73,19 @@ describe('setUpPlatform', () => {
         password: input.password,
       }),
     ).toBe(true);
+  });
+
+  it('leaves the name to the Basics step when none is given', async () => {
+    await setUpPlatform({ db }, { ...input, staffName: undefined });
+
+    expect(await readSettings(db, ['staff.name'])).toEqual({ 'staff.name': 'Adiutor' });
+    expect(await db.select().from(setting).where(eq(setting.key, 'staff.name'))).toEqual([]);
+  });
+
+  it('starts the guided setup, with its basics left', async () => {
+    await setUpPlatform({ db }, input);
+
+    expect(await readSetupGuide(db)).toEqual({ steps: {}, finishedAt: null });
   });
 
   it('records the new Admin’s account, by and about them', async () => {
@@ -313,6 +328,28 @@ describe('the command line', () => {
         },
       },
     ]);
+  });
+
+  it('starts the guided setup for a new Admin with the basics it was given done', async () => {
+    await setUpPlatform({ db }, input, { allowExistingAccount: true });
+
+    expect(await readSetupGuide(db)).toEqual({ steps: { basics: 'done' }, finishedAt: null });
+  });
+
+  it('starts none for an existing account, whose installation was in use', async () => {
+    await createUser(db, 'setup@adiutor.test');
+    await setUpPlatform({ db }, input, { allowExistingAccount: true });
+
+    expect(await readSetupGuide(db)).toBeNull();
+  });
+
+  it('ends a guide whose basics were left when it recovers a lost setup', async () => {
+    await setUpPlatform({ db }, input);
+    await db.delete(setting).where(eq(setting.key, 'setup.completed_at'));
+
+    await setUpPlatform({ db }, input, { allowExistingAccount: true });
+
+    expect(await readSetupGuide(db)).toEqual({ steps: { basics: 'done' }, finishedAt: null });
   });
 
   it('recovers a lost setup while accounts exist', async () => {

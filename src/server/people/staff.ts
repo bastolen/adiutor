@@ -6,6 +6,7 @@
  */
 import { asc, eq, inArray, isNotNull, or } from 'drizzle-orm';
 
+import type { DatabaseTransaction } from '@/db';
 import { user } from '@/db/schema';
 import { isStaffRoleRaise, wouldLeaveNoAdmin } from '@/lib/authz/guards';
 import { PLATFORM_ADMIN_ROLE, type PlatformRole } from '@/lib/authz/roles';
@@ -41,7 +42,7 @@ import { endProjectMemberships, lockProjectKeys, projectHasKey } from '../projec
 import { queueDeadlineSweep } from '../queue';
 import { assertRoleChangeLimit } from '../rate-limit';
 import { unassignFrom, unsubscribeFrom } from '../requests';
-import { readSettings, writeSettings } from '../settings';
+import { readSettings, type SettingChange, type SettingsBefore, writeSettings } from '../settings';
 import { tidyTaskPeople } from '../tasks';
 import { revokeInvitationsTo, revokeInvitesWithoutManager } from './invitations';
 import { loadPictures } from './pictures';
@@ -142,6 +143,77 @@ export async function setRequestPrefix(
 }
 
 /**
+ * Reads the languages a form sent: the default, and the ones to offer, which
+ * always include it.
+ *
+ * @param input - Form input.
+ * @param input.defaultLocale - The default language, as the form sent it.
+ * @param input.offered - The languages to offer, as the form sent them.
+ * @returns The default and the languages to offer, in the order of `LOCALES`.
+ * @throws {ZodError} When the default or an offered language isn't one of the languages.
+ */
+export function parseLanguages(input: { defaultLocale: unknown; offered: unknown }): {
+  defaultLocale: Locale;
+  offeredLocales: Locale[];
+} {
+  const { defaultLocale, offered } = languageSettingsSchema.parse(input);
+  return {
+    defaultLocale,
+    offeredLocales: LOCALES.filter(
+      (locale) => locale === defaultLocale || offered.includes(locale),
+    ),
+  };
+}
+
+/** The settings {@link writeStaffBasics} writes: the Basics card's, but for projects and the theme. */
+export type StaffBasics = Pick<
+  SettingChange,
+  | 'staff.name'
+  | 'staff.default_locale'
+  | 'staff.offered_locales'
+  | 'staff.default_time_zone'
+  | 'staff.default_time_format'
+>;
+
+/**
+ * Writes some of the staff's basics with what goes with each, in the caller's
+ * transaction: a new name is recorded in the audit log, and a new time zone
+ * has the open requests' SLA times counted again. The one place both Settings
+ * (a setting at a time) and the setup's Basics step (all at once) write them.
+ * It checks nothing about the actor: its callers do.
+ *
+ * @param ctx - Service context.
+ * @param tx - The change's transaction.
+ * @param actor - Who makes the change, for the audit log.
+ * @param basics - The values to write, already checked.
+ */
+export async function writeStaffBasics(
+  ctx: ServiceContext,
+  tx: DatabaseTransaction,
+  actor: Actor,
+  basics: StaffBasics,
+): Promise<void> {
+  const before: Partial<SettingsBefore<Required<StaffBasics>>> = await writeSettings(tx, basics);
+  const name = basics['staff.name'];
+  if (name !== undefined && before['staff.name'] !== name) {
+    await recordEvent(
+      ctx,
+      {
+        action: 'staff_renamed',
+        actorUserId: actor.id,
+        details: { staff: true, from: before['staff.name'] ?? null, to: name },
+      },
+      tx,
+    );
+  }
+  const zone = basics['staff.default_time_zone'];
+  // SLA times are counted in this zone: open requests follow a new one (decision 0061).
+  if (zone !== undefined && before['staff.default_time_zone'] !== zone) {
+    await queueDeadlineSweep(tx, { companyId: null, slaId: null });
+  }
+}
+
+/**
  * Sets Adiutor's languages (decision 0029): its default language (the
  * language of everyone who hasn't chosen one, and of emails to people
  * without a saved language outside a request) and the languages it offers.
@@ -166,12 +238,9 @@ export async function setLanguages(
 ): Promise<{ defaultLocale: Locale; offeredLocales: Locale[] }> {
   assertNotSignedInAs(actor);
   assertPermission(getGlobalPermissions(actor), 'staff:manage');
-  const { defaultLocale, offered } = languageSettingsSchema.parse(input);
-  const offeredLocales = LOCALES.filter(
-    (locale) => locale === defaultLocale || offered.includes(locale),
-  );
+  const { defaultLocale, offeredLocales } = parseLanguages(input);
   await ctx.db.transaction((tx) =>
-    writeSettings(tx, {
+    writeStaffBasics(ctx, tx, actor, {
       'staff.default_locale': defaultLocale,
       'staff.offered_locales': offeredLocales,
     }),
@@ -200,13 +269,9 @@ export async function setDefaultTimeZone(
   assertNotSignedInAs(actor);
   assertPermission(getGlobalPermissions(actor), 'staff:manage');
   const defaultTimeZone = timeZoneSchema.parse(zone);
-  await ctx.db.transaction(async (tx) => {
-    const before = await writeSettings(tx, { 'staff.default_time_zone': defaultTimeZone });
-    // SLA times are counted in this zone: open requests follow a new one (decision 0061).
-    if (before['staff.default_time_zone'] !== defaultTimeZone) {
-      await queueDeadlineSweep(tx, { companyId: null, slaId: null });
-    }
-  });
+  await ctx.db.transaction((tx) =>
+    writeStaffBasics(ctx, tx, actor, { 'staff.default_time_zone': defaultTimeZone }),
+  );
   return defaultTimeZone;
 }
 
@@ -231,7 +296,7 @@ export async function setDefaultTimeFormat(
   assertPermission(getGlobalPermissions(actor), 'staff:manage');
   const defaultTimeFormat = defaultTimeFormatSchema.parse(timeFormat);
   await ctx.db.transaction((tx) =>
-    writeSettings(tx, { 'staff.default_time_format': defaultTimeFormat }),
+    writeStaffBasics(ctx, tx, actor, { 'staff.default_time_format': defaultTimeFormat }),
   );
   return defaultTimeFormat;
 }
@@ -239,7 +304,7 @@ export async function setDefaultTimeFormat(
 /**
  * Renames the staff. The name is shown to users and in invitations. The
  * audit event names the name it replaced, or none when there was none (the
- * app showed "Adiutor").
+ * app showed "Adiutor"). Saving the name it has already records nothing.
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `staff:manage`.
@@ -253,18 +318,7 @@ export async function renameStaff(
   assertNotSignedInAs(actor);
   assertPermission(getGlobalPermissions(actor), 'staff:manage');
   const name = staffNameSchema.parse(rawName);
-  await ctx.db.transaction(async (tx) => {
-    const { 'staff.name': from } = await writeSettings(tx, { 'staff.name': name });
-    await recordEvent(
-      ctx,
-      {
-        action: 'staff_renamed',
-        actorUserId: actor.id,
-        details: { staff: true, from, to: name },
-      },
-      tx,
-    );
-  });
+  await ctx.db.transaction((tx) => writeStaffBasics(ctx, tx, actor, { 'staff.name': name }));
 }
 
 /**

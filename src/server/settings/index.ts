@@ -17,5 +17,5 @@ export type {
   SettingValue,
   SettingValues,
 } from './registry';
-export { addSetting, incrementSetting, readSettings, writeSettings } from './store';
+export { addSetting, incrementSetting, readSettings, updateSetting, writeSettings } from './store';
 export type { SettingsBefore } from './store';

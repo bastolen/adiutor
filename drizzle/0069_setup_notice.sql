@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "setup_notice_dismissed_at" timestamp with time zone;

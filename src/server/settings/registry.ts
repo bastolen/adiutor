@@ -12,6 +12,7 @@ import { FIRST_DEFAULT_TIME_FORMAT } from '@/lib/i18n/time-formats';
 import { DEFAULT_TIME_ZONE } from '@/lib/i18n/time-zones';
 import type { ImapConfig } from '@/lib/incoming-mail';
 import { DEFAULT_REQUEST_PREFIX } from '@/lib/requests';
+import { type SetupGuide, STORED_STEP_KEYS } from '@/lib/setup';
 import type { ProviderCredentials } from '@/lib/sign-in/providers';
 import { DEFAULT_BUSINESS_HOURS } from '@/lib/slas';
 import type { SmtpConfig } from '@/lib/smtp';
@@ -40,6 +41,12 @@ import {
  * (`toISOString`, in UTC) when it's read, which becomes a `Date` again.
  */
 const momentSchema = z.union([z.date(), z.iso.datetime().transform((text) => new Date(text))]);
+
+/** How far the guided setup is (`SetupGuide` in `src/lib/setup`). */
+const setupGuideSchema = z.object({
+  steps: z.partialRecord(z.enum(STORED_STEP_KEYS), z.literal('done')),
+  finishedAt: momentSchema.nullable(),
+});
 
 /**
  * Declares a setting.
@@ -195,10 +202,17 @@ export const SETTINGS = {
   'jobs.last_tick': defineSetting(momentSchema, null),
   /**
    * When the first-run setup was done: while it's `null`, Adiutor isn't set
-   * up and only setup may run (`isSetUp` in `src/server/setup.ts`). Written
+   * up and only setup may run (`isSetUp` in `src/server/setup/`). Written
    * once, by setup (`addSetting`).
    */
   'setup.completed_at': defineSetting(momentSchema, null),
+  /**
+   * How far the guided setup is (decision 0097): which stored steps are
+   * done, and when it was finished. Started by setup when it makes the first
+   * Admin's account; `null` on an installation set up before there was a
+   * guide, which is never sent to it.
+   */
+  'setup.guide': defineSetting(setupGuideSchema, null as SetupGuide | null),
   /**
    * Where attached files are kept, chosen on the Requests tab of Settings
    * (decision 0044), with its secrets encrypted (`sealStorage`). The server's

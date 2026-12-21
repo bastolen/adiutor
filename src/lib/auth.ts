@@ -558,6 +558,13 @@ export const auth = betterAuth({
        */
       mfaRecommendationDismissedAt: { type: 'date', required: false, input: false },
       /**
+       * When a staff Admin dismissed the dashboard's "Finish setting up"
+       * (decision 0097), so it stays hidden for them on every device. Empty
+       * until then; never set through Better Auth's endpoints
+       * (`dismissSetupNotice`).
+       */
+      setupNoticeDismissedAt: { type: 'date', required: false, input: false },
+      /**
        * Whether staff may sign in as the user ("Sign in as"); on unless the
        * user turned it off on their Security page.
        * (`setStaffSignInAllowed`).
