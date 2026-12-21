@@ -106,7 +106,7 @@ function SetupPanel({
       number: index + 1,
       label: tSteps(`${step.key}.name`),
       href: step.href,
-      done: step.state === 'done',
+      status: step.state === 'done' ? 'done' : 'left',
       current,
       // The step shown is said to be current, which is enough while it isn't done.
       state: current && step.state !== 'done' ? '' : stateOf(step),

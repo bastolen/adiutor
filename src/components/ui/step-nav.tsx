@@ -4,7 +4,7 @@
  * only draws what it's given: which steps there are and how each stands is
  * decided by its caller.
  */
-import { Check } from 'lucide-react';
+import { Check, Minus } from 'lucide-react';
 import Link from 'next/link';
 
 import cn from '@/lib/cn';
@@ -21,12 +21,12 @@ export interface StepNavItem {
   label: string;
   /** Its page, or `null` when it can't be opened: it's plain text then. */
   href: string | null;
-  /** Whether it's done. */
-  done: boolean;
+  /** How it stands: done, skipped, or left to do. */
+  status: 'done' | 'skipped' | 'left';
   /** Whether its page is the one shown. */
   current: boolean;
   /**
-   * How it stands in a word ("Done"), for screen readers and on hover, since
+   * How it stands in a word ("Done", "Skipped"), for screen readers and on hover, since
    * its mark is a picture; empty when the mark says nothing more than its
    * number.
    */
@@ -48,19 +48,33 @@ const markClasses =
   'flex size-5 shrink-0 items-center justify-center rounded-full text-[0.6875rem] leading-none font-semibold tabular-nums';
 
 /**
- * The circle in front of a step's name: a check when it's done, else its
- * number, filled for the current step. The current step keeps its number
- * when it's done, so it still stands out as current. Decorative: the step's
+ * The circle in front of a step's name: a check when it's done, a dash in a
+ * dashed circle when it was skipped, else its number, filled for the current
+ * step. The current step keeps its number whatever its status, so it still
+ * stands out as current. Decorative: the step's
  * link says it's current, and its state is in words beside it.
  *
  * @param props - Component props.
  * @param props.step - The step.
  */
 function StepMark({ step }: { step: StepNavItem }) {
-  if (step.done && !step.current) {
+  if (step.status === 'done' && !step.current) {
     return (
       <span aria-hidden="true" className={cn(markClasses, 'bg-success-soft text-success')}>
         <Check className="size-3.5" />
+      </span>
+    );
+  }
+  if (step.status === 'skipped' && !step.current) {
+    return (
+      <span
+        aria-hidden="true"
+        className={cn(
+          markClasses,
+          'border border-dashed border-border-strong text-muted-foreground',
+        )}
+      >
+        <Minus className="size-3" />
       </span>
     );
   }

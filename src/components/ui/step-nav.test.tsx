@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import StepNav, { type StepNavGroup } from './step-nav';
 
-/** Two groups: a done step and the current one, then one that can't be opened. */
+/** Two groups: a done step and the current one, then one that can't be opened and a skipped one. */
 const GROUPS: StepNavGroup[] = [
   {
     key: 'first',
@@ -19,11 +19,19 @@ const GROUPS: StepNavGroup[] = [
         number: 1,
         label: 'One',
         href: '/one',
-        done: true,
+        status: 'done',
         current: false,
         state: 'Done',
       },
-      { key: 'two', number: 2, label: 'Two', href: '/two', done: false, current: true, state: '' },
+      {
+        key: 'two',
+        number: 2,
+        label: 'Two',
+        href: '/two',
+        status: 'left',
+        current: true,
+        state: '',
+      },
     ],
   },
   {
@@ -35,9 +43,18 @@ const GROUPS: StepNavGroup[] = [
         number: 3,
         label: 'Three',
         href: null,
-        done: false,
+        status: 'left',
         current: false,
         state: 'Not available yet',
+      },
+      {
+        key: 'four',
+        number: 4,
+        label: 'Four',
+        href: '/four',
+        status: 'skipped',
+        current: false,
+        state: 'Skipped',
       },
     ],
   },
@@ -50,7 +67,9 @@ describe('StepNav', () => {
     expect(screen.getByRole('navigation', { name: 'Steps' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'One Done' })).toHaveAttribute('href', '/one');
     expect(screen.getByRole('link', { name: 'Two' })).toHaveAttribute('aria-current', 'step');
-    expect(screen.getAllByRole('link')).toHaveLength(2);
+    expect(screen.getAllByRole('link')).toHaveLength(3);
+    // A picture of how it stands instead of its number.
+    expect(screen.getByRole('link', { name: 'Four Skipped' })).not.toHaveTextContent('4');
     expect(screen.getByText('Three').parentElement).toHaveTextContent('Three Not available yet');
   });
 
