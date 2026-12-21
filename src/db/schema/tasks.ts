@@ -362,8 +362,14 @@ export const taskTextVersion = pgTable(
       .references(() => task.id, { onDelete: 'cascade' }),
     /** The comment it's a version of; `null` for the task's description. */
     entryId: uuid('entry_id').references(() => taskEntry.id, { onDelete: 'cascade' }),
-    /** The text as it was before the edit. */
+    /** The text as it was before the edit; empty once the version was deleted. */
     body: text('body').notNull(),
+    /**
+     * When a staff Admin deleted the version's text for good (decision 0099).
+     * The row stays: the count of a text's versions is what an edit is checked
+     * against, so it never goes down.
+     */
+    deletedAt: timestampTz('deleted_at'),
     /** The format `body` is written in, so it's never read as another format. */
     bodyFormat: text('body_format', { enum: REQUEST_TEXT_FORMATS }).notNull(),
     /** Who edited it away, while their account exists. */
@@ -377,6 +383,8 @@ export const taskTextVersion = pgTable(
     index('task_text_version_entry_idx').on(table.entryId),
     index('task_text_version_edited_by_idx').on(table.editedBy),
     oneOf('task_text_version_body_format_valid', table.bodyFormat, REQUEST_TEXT_FORMATS),
+    /** A deleted version keeps no text. */
+    check('task_text_version_deleted_fits', sql`${table.deletedAt} is null or ${table.body} = ''`),
   ],
 );
 

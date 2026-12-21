@@ -99,6 +99,7 @@ describe('database rules', () => {
     'request_status_valid',
     'request_text_version_body_format_valid',
     'request_text_version_edited_by_side_valid',
+    'request_time_deleted_from_valid',
     'request_type_starting_priority_valid',
     'request_via_valid',
     'saved_reply_body_format_valid',

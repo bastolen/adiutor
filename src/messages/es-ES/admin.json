@@ -797,6 +797,7 @@
           "attempts": "Intentos",
           "actions": "Acciones",
           "test": "Prueba",
+          "deletedRequest": "Una solicitud eliminada",
           "attemptCount": "{count, plural, one {# intento} other {# intentos}}",
           "nextAttempt": "Siguiente intento: {time}",
           "status": {
@@ -1406,6 +1407,7 @@
           "companyUrlName": "Nombre en la URL de la empresa",
           "request": "Solicitud",
           "requestTitle": "Título",
+          "deletedRequest": "Una solicitud eliminada",
           "type": "Tipo",
           "workedBy": "Trabajado por",
           "typedMinutes": "Minutos escritos",

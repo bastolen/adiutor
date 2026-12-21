@@ -13,6 +13,17 @@
  */
 export const TIME_ROUNDINGS = [1, 5, 10, 15, 30] as const;
 
+/**
+ * What a request that was deleted for good was, on the time kept from it
+ * (decision 0099): a company's, or an internal one. Kept apart from the
+ * company itself, which can be deleted too, so its time never passes for
+ * time on internal requests.
+ */
+export const DELETED_TIME_SOURCES = ['company', 'internal'] as const;
+
+/** What a deleted request was, on the time kept from it. */
+export type DeletedTimeSource = (typeof DELETED_TIME_SOURCES)[number];
+
 /** One rounding (see {@link TIME_ROUNDINGS}). */
 export type TimeRounding = (typeof TIME_ROUNDINGS)[number];
 

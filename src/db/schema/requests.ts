@@ -746,8 +746,14 @@ export const requestTextVersion = pgTable(
       .references(() => request.id, { onDelete: 'cascade' }),
     /** The reply it's a version of; `null` for the request's description. */
     entryId: uuid('entry_id').references(() => requestEntry.id, { onDelete: 'cascade' }),
-    /** The text as it was before the edit. */
+    /** The text as it was before the edit; empty once the version was deleted. */
     body: text('body').notNull(),
+    /**
+     * When a staff Admin deleted the version's text for good (decision 0099).
+     * The row stays: the count of a text's versions is what an edit is checked
+     * against, so it never goes down.
+     */
+    deletedAt: timestampTz('deleted_at'),
     /** The format `body` is written in, so it's never read as another format. */
     bodyFormat: text('body_format', { enum: REQUEST_TEXT_FORMATS }).notNull(),
     /** Who edited it away, while their account exists. */
@@ -773,6 +779,11 @@ export const requestTextVersion = pgTable(
     index('request_text_version_edited_by_idx').on(table.editedBy),
     index('request_text_version_signed_in_as_staff_idx').on(table.signedInAsStaffId),
     oneOf('request_text_version_body_format_valid', table.bodyFormat, REQUEST_TEXT_FORMATS),
+    /** A deleted version keeps no text. */
+    check(
+      'request_text_version_deleted_fits',
+      sql`${table.deletedAt} is null or ${table.body} = ''`,
+    ),
     oneOf('request_text_version_edited_by_side_valid', table.editedBySide, REQUEST_SIDES),
     /** A staff member is named only for an edit made while signed in as someone. */
     check(

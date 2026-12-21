@@ -56,5 +56,7 @@ export {
   TIME_MAX_HOURS,
   TIME_MAX_MINUTES,
   TIME_ROUNDINGS,
+  DELETED_TIME_SOURCES,
+  type DeletedTimeSource,
   type TimeRounding,
 } from './values';

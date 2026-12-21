@@ -237,8 +237,10 @@ describe('DeliveriesCard', () => {
               lastStatus: null,
             }),
             deliveryWith({ id: 'd3', test: true, events: [], request: null }),
+            // Its request was deleted for good: there's nothing left to send.
+            deliveryWith({ id: 'd4', status: 'failed', request: null }),
           ],
-          total: 3,
+          total: 4,
           page: 1,
           size: 25,
         }}
@@ -258,6 +260,9 @@ describe('DeliveriesCard', () => {
     expect(
       within(rows[1] ?? document.body).getByRole('button', { name: /^Send the delivery of/ }),
     ).toBeInTheDocument();
+    expect(rows[3]).toHaveTextContent('A deleted request');
+    expect(within(rows[3] ?? document.body).queryByRole('button')).not.toBeInTheDocument();
+    expect(rows[2]).not.toHaveTextContent('A deleted request');
     expect(rows[2]).toHaveTextContent('Test');
     expect(rows[2]).toHaveTextContent('Answered 200.');
     expect(within(rows[2] ?? document.body).queryByRole('button')).not.toBeInTheDocument();

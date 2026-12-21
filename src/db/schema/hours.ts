@@ -31,6 +31,7 @@ import {
   BUNDLE_CHANGES,
   BUNDLE_LATEST_DAY,
   BUNDLE_MAX_MINUTES,
+  DELETED_TIME_SOURCES,
   HOURS_LEVELS,
   TIME_EARLIEST_DAY,
   TIME_MAX_MINUTES,
@@ -38,7 +39,7 @@ import {
 } from '../../lib/hours';
 import { BUNDLE_NOTE_MAX_LENGTH, BUNDLE_REFERENCE_MAX_LENGTH } from '../../lib/input-rules';
 import { user } from './auth';
-import { createdAt, id, timestampTz } from './columns';
+import { createdAt, id, oneOf, timestampTz } from './columns';
 import { company } from './companies';
 import { request, requestEntry } from './requests';
 
@@ -116,15 +117,26 @@ function timeChecks(
  * `src/server/requests/`, each change with a `time` entry in the request's
  * history and the entry as it is after it in `request_time_version`. A
  * removed entry keeps its row (`removed_at`), so its history still says what
- * it was; it counts for nothing. The rows go with the request.
+ * it was; it counts for nothing.
+ *
+ * Deleting a request for good (decision 0099) keeps the time that wasn't
+ * removed, so a company's balance and the hours report stay as they were:
+ * the row loses its request and what was done, and says where it came from
+ * (`deletedFrom`, `companyId`).
  */
 export const requestTime = pgTable(
   'request_time',
   {
     id: id(),
-    requestId: uuid('request_id')
-      .notNull()
-      .references(() => request.id, { onDelete: 'cascade' }),
+    /** The request; `null` once it was deleted for good. */
+    requestId: uuid('request_id').references(() => request.id, { onDelete: 'cascade' }),
+    /** What the deleted request was (`DELETED_TIME_SOURCES`); `null` while there's a request. */
+    deletedFrom: text('deleted_from', { enum: DELETED_TIME_SOURCES }),
+    /**
+     * The deleted request's company, while that exists; `null` while there's
+     * a request, whose company counts then, and for an internal one.
+     */
+    companyId: uuid('company_id').references(() => company.id, { onDelete: 'set null' }),
     ...timeValues(),
     /** Its version: 1 when it's logged, one more with every change. */
     version: integer('version').default(1).notNull(),
@@ -137,12 +149,25 @@ export const requestTime = pgTable(
     /** A request's time by day, newest first; also serves the request foreign key. */
     index('request_time_request_idx').on(table.requestId, table.workedOn, table.id),
     index('request_time_user_idx').on(table.userId),
+    /** A company's time from deleted requests; also serves the company foreign key. */
+    index('request_time_company_idx').on(table.companyId),
     /** The time logged in a stretch of days, for the reports and the balances. */
     index('request_time_worked_on_idx')
       .on(table.workedOn)
       .where(sql`${table.removedAt} is null`),
     ...timeChecks('request_time', table),
     check('request_time_version_range', sql`${table.version} >= 1`),
+    oneOf('request_time_deleted_from_valid', table.deletedFrom, DELETED_TIME_SOURCES),
+    /** Time without a request says what it came from, and time with one doesn't. */
+    check(
+      'request_time_deleted_from_fits',
+      sql`(${table.requestId} is null) = (${table.deletedFrom} is not null)`,
+    ),
+    /** Only time from a deleted company request names the company itself. */
+    check(
+      'request_time_company_fits',
+      sql`${table.companyId} is null or coalesce(${table.deletedFrom} = 'company', false)`,
+    ),
   ],
 );
 

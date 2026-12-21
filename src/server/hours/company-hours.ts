@@ -41,7 +41,7 @@ import { orderTerms, paginate } from '../pagination';
 import getRequestPrefix from '../people/request-prefix';
 import { readSettings } from '../settings';
 import type { BundleValues } from './bundles';
-import { seenByCompany } from './company-time';
+import { seenByCompany, timeOfCompany } from './company-time';
 import { readHoursSettings } from './settings';
 
 /** A version of a bundle, as its "Changed" mark lists them. */
@@ -140,10 +140,10 @@ export interface CompanyTimeRow {
   id: string;
   /** The day it was worked, `YYYY-MM-DD`. */
   day: string;
-  /** The request's number. */
-  requestNumber: number;
-  /** The request's title. */
-  requestTitle: string;
+  /** The request's number; `null` once the request was deleted for good (decision 0099). */
+  requestNumber: number | null;
+  /** The request's title; `null` once it was deleted. */
+  requestTitle: string | null;
   /** Who worked it, or `null` once their account is gone. */
   worker: string | null;
   /**
@@ -160,7 +160,7 @@ export interface CompanyTimeRow {
    * staff; always `false` for the company's Admins, who see "Not counted".
    */
   shown: boolean;
-  /** What was done. */
+  /** What was done; empty once the request was deleted. */
   description: string;
 }
 
@@ -179,8 +179,8 @@ export async function readToday(db: DatabaseOrTransaction): Promise<string> {
 }
 
 /**
- * Reads a company's counted time per day: the time on its requests that
- * counts and isn't removed, as it's rounded.
+ * Reads a company's counted time per day: the time on its requests, those
+ * deleted since included, that counts and isn't removed, as it's rounded.
  *
  * @param db - The database.
  * @param companyId - The company's ID.
@@ -193,13 +193,8 @@ export async function readUsage(db: DatabaseOrTransaction, companyId: string): P
       minutes: sql<number>`sum(${requestTime.roundedMinutes})::int`.mapWith(Number),
     })
     .from(requestTime)
-    .innerJoin(request, eq(request.id, requestTime.requestId))
     .where(
-      and(
-        eq(request.companyId, companyId),
-        eq(requestTime.counts, true),
-        isNull(requestTime.removedAt),
-      ),
+      and(timeOfCompany(companyId), eq(requestTime.counts, true), isNull(requestTime.removedAt)),
     )
     .groupBy(requestTime.workedOn)
     .orderBy(asc(requestTime.workedOn));
@@ -247,10 +242,9 @@ async function readSeenEntries(
       entries: sql<number>`count(*)::int`.mapWith(Number),
     })
     .from(requestTime)
-    .innerJoin(request, eq(request.id, requestTime.requestId))
     .where(
       and(
-        eq(request.companyId, companyId),
+        timeOfCompany(companyId),
         or(eq(requestTime.counts, true), eq(requestTime.shown, true)),
         isNull(requestTime.removedAt),
       ),
@@ -292,10 +286,9 @@ async function readMonthsTime(
         ),
     })
     .from(requestTime)
-    .innerJoin(request, eq(request.id, requestTime.requestId))
     .where(
       and(
-        eq(request.companyId, companyId),
+        timeOfCompany(companyId),
         staff
           ? isNull(requestTime.removedAt)
           : and(seenByCompany(companyId), eq(requestTime.counts, true)),
@@ -504,7 +497,7 @@ export async function listCompanyTime(
   const { access, staff } = await hoursToRead(ctx, actor, ref.company);
   const state = resolveTableState(COMPANY_TIME_TABLE, options);
   const ofCompany = and(
-    eq(request.companyId, access.company.id),
+    timeOfCompany(access.company.id),
     staff ? isNull(requestTime.removedAt) : seenByCompany(access.company.id),
   );
   const worker = alias(user, 'worker');
@@ -515,7 +508,6 @@ export async function listCompanyTime(
         ctx.db
           .select({ count: sql<number>`count(*)::int`.mapWith(Number) })
           .from(requestTime)
-          .innerJoin(request, eq(request.id, requestTime.requestId))
           .where(ofCompany)
           .then((rows) => rows[0]?.count ?? 0),
       (limit, offset) =>
@@ -538,7 +530,8 @@ export async function listCompanyTime(
             description: requestTime.description,
           })
           .from(requestTime)
-          .innerJoin(request, eq(request.id, requestTime.requestId))
+          // None for time on a request that was deleted for good.
+          .leftJoin(request, eq(request.id, requestTime.requestId))
           .leftJoin(worker, eq(worker.id, requestTime.userId))
           .where(ofCompany)
           .orderBy(...orderTerms(state.dir, requestTime.workedOn, requestTime.id))
