@@ -12,7 +12,7 @@ import providerLight from '../../../assets/screens/settings/sign-in-provider-lig
 
 This page is for staff Admins and operators who let people sign in with GitHub or Google. It covers creating the app at each provider, entering its client ID and secret in **Settings** or in the server's environment, how GitHub's two-step verification counts as MFA, and turning a provider off.
 
-Both are optional. Each shows up on the sign-in page once it's set up, as a **Continue with GitHub** or **Continue with Google** button. Without them, people sign in with a password, a passkey or an email link.
+Both are optional. Each shows up on the sign-in page once it's set up, as a **Continue with GitHub** or **Continue with Google** button. Without them, people sign in with a password, a passkey or an email link. A new installation can also set them up in the setup, in its step **Email and sign-in**, with the same dialogs.
 
 Nobody gets an account by signing in with a provider: accounts come from invitations only. A provider only gives people with an account another way in. When someone signs in with a provider account that isn't connected yet, Adiutor connects it to the account with the same email address, if the provider says it verified that address. People can also connect and disconnect GitHub and Google themselves under **Connected accounts** on their Security page. A connection made at sign-in is told to its owner by email, and on an account with a second step it stays unconfirmed until the owner presses **Confirm**. See [Account security](/using/account-security/) and [Signing in](/using/signing-in/).
 
