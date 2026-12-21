@@ -4,7 +4,8 @@
  * Requests (`requests-section.ts`): Projects, and My tasks after it. Projects
  * shows while projects are on, for the staff who manage projects and
  * everyone who sees a project that's worked on (`showsProjects`); My tasks
- * for whoever works on one, who may be assigned its tasks (`showsMyTasks`).
+ * for whoever works on one, who may be assigned its tasks (`showsMyTasks`),
+ * its tile only while open tasks are assigned to them.
  * Their text is in `navigation.items` and `dashboard.shortcuts`.
  */
 import { FolderKanban, ListTodo } from 'lucide-react';

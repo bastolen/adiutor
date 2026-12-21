@@ -43,6 +43,7 @@ export {
 } from './notices';
 export {
   getHoursReport,
+  hasHoursToReport,
   type HoursBalanceRow,
   type HoursReport,
   type HoursRow,

@@ -1,6 +1,7 @@
 /**
  * @file Integration tests for registering, listing, renaming and
- * (de)activating companies, and the audit events of the last two.
+ * (de)activating companies, the audit events of the last two, and whether
+ * someone gets the Companies section.
  */
 import { eq, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -25,7 +26,13 @@ import {
 import { getCompanyAccess } from '../access';
 import type { Actor } from '../actor';
 import { RATE_LIMITS } from '../rate-limit';
-import { listCompanies, registerCompany, setCompanyActive, updateCompany } from './companies';
+import {
+  listCompanies,
+  registerCompany,
+  setCompanyActive,
+  showsCompanies,
+  updateCompany,
+} from './companies';
 import { listPendingInvitations } from './invitations';
 
 const { ctx, db, sent } = setupTestContext();
@@ -521,5 +528,28 @@ describe('updateCompany', () => {
     );
     expect(later.from).toEqual(earlier.to);
     expect((await getCompanyAccess(db, manager, testCompany.id)).company.name).toBe(later.to.name);
+  });
+});
+
+describe('showsCompanies', () => {
+  it('shows the section to the staff who register companies before there is one', async () => {
+    expect(await showsCompanies(ctx, manager)).toBe(true);
+    expect(await showsCompanies(ctx, await staffActor(db, 'platform_admin'))).toBe(true);
+  });
+
+  it.each(['finance', 'support'] as const)(
+    'shows it to %s once there is a company, a deactivated one too',
+    async (role) => {
+      const staff = await staffActor(db, role);
+      expect(await showsCompanies(ctx, staff)).toBe(false);
+
+      await createCompany(db, { deactivated: true });
+      expect(await showsCompanies(ctx, staff)).toBe(true);
+    },
+  );
+
+  it('never shows it to company users', async () => {
+    const { id } = await createCompany(db);
+    expect(await showsCompanies(ctx, await memberActor(db, id, 'admin'))).toBe(false);
   });
 });

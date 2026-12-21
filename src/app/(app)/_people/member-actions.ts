@@ -41,6 +41,8 @@ async function leaveIfMembersPageLost(actor: Actor, companyId: string): Promise<
   if (permissions.has('members:view')) {
     return;
   }
+  // Before the redirect, which alone would keep the menu as it was: they may have lost items.
+  refresh();
   redirect(
     permissions.has('company:view')
       ? withAccessNotice(`/companies/${companyId}`, 'company-stepped-down')

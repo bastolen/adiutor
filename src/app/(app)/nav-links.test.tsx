@@ -1,6 +1,6 @@
 /**
- * @file Tests for the navigation links: Dashboard and Requests for everyone,
- * Projects and My tasks after them for who gets them, then the user's staff
+ * @file Tests for the navigation links: Dashboard for everyone, Requests,
+ * Projects and My tasks after it for who gets them, then the user's staff
  * sections (which sections each role gets is tested in
  * `staff-sections.test.ts`); Requests stays current on a request's page,
  * Projects on a task's page while My tasks is current only on its own, and
@@ -25,7 +25,7 @@ describe('NavLinks', () => {
   });
 
   it('links to the dashboard and the requests, then each section', () => {
-    render(<NavLinks sections={['users', 'companies', 'settings', 'logs']} />);
+    render(<NavLinks requests sections={['users', 'companies', 'settings', 'logs']} />);
 
     expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
       '/dashboard',
@@ -38,14 +38,14 @@ describe('NavLinks', () => {
   });
 
   it('leaves out the sections the user may not see', () => {
-    render(<NavLinks sections={['users', 'companies', 'logs']} />);
+    render(<NavLinks requests sections={['users', 'companies', 'logs']} />);
 
     expect(screen.getByRole('link', { name: 'Logs' })).toHaveAttribute('href', '/admin/logs');
     expect(screen.queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument();
   });
 
   it('gives company users, who have no staff sections, the dashboard and the requests', () => {
-    render(<NavLinks sections={[]} />);
+    render(<NavLinks requests sections={[]} />);
 
     expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
       'Dashboard',
@@ -53,11 +53,17 @@ describe('NavLinks', () => {
     ]);
   });
 
+  it('leaves out Requests for someone who can neither raise one nor see one', () => {
+    render(<NavLinks sections={[]} />);
+
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Dashboard']);
+  });
+
   it('shows Projects right after Requests, only when asked to', () => {
-    const { rerender } = render(<NavLinks sections={['users']} />);
+    const { rerender } = render(<NavLinks requests sections={['users']} />);
     expect(screen.queryByRole('link', { name: 'Projects' })).not.toBeInTheDocument();
 
-    rerender(<NavLinks sections={['users']} projects />);
+    rerender(<NavLinks requests sections={['users']} projects />);
     expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
       '/dashboard',
       '/requests',
@@ -71,23 +77,23 @@ describe('NavLinks', () => {
 
   it('marks Projects as current on a project, the form for a new one and a task', () => {
     usePathname.mockReturnValue('/projects/WR');
-    const { rerender } = render(<NavLinks sections={[]} projects />);
+    const { rerender } = render(<NavLinks requests sections={[]} projects />);
     expect(screen.getByRole('link', { name: 'Projects' })).toHaveAttribute('aria-current', 'page');
 
     usePathname.mockReturnValue('/projects/new');
-    rerender(<NavLinks sections={[]} projects />);
+    rerender(<NavLinks requests sections={[]} projects />);
     expect(screen.getByRole('link', { name: 'Projects' })).toHaveAttribute('aria-current', 'page');
     // A task's page belongs to its project.
     usePathname.mockReturnValue('/tasks/WR-12');
-    rerender(<NavLinks sections={[]} projects />);
+    rerender(<NavLinks requests sections={[]} projects />);
     expect(screen.getByRole('link', { name: 'Projects' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('shows My tasks right after Projects, only when asked to', () => {
-    const { rerender } = render(<NavLinks sections={['users']} projects />);
+    const { rerender } = render(<NavLinks requests sections={['users']} projects />);
     expect(screen.queryByRole('link', { name: 'My tasks' })).not.toBeInTheDocument();
 
-    rerender(<NavLinks sections={['users']} projects myTasks />);
+    rerender(<NavLinks requests sections={['users']} projects myTasks />);
     expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
       '/dashboard',
       '/requests',
@@ -106,7 +112,7 @@ describe('NavLinks', () => {
     ['/projects/WR/tasks', 'Projects'],
   ])('marks only the right one of Projects and My tasks as current on %s', (path, current) => {
     usePathname.mockReturnValue(path);
-    render(<NavLinks sections={[]} projects myTasks />);
+    render(<NavLinks requests sections={[]} projects myTasks />);
 
     ['Projects', 'My tasks'].forEach((name) => {
       const link = screen.getByRole('link', { name });
@@ -120,25 +126,25 @@ describe('NavLinks', () => {
 
   it('keeps Projects from being current on My tasks without the My tasks link', () => {
     usePathname.mockReturnValue('/tasks');
-    render(<NavLinks sections={[]} projects />);
+    render(<NavLinks requests sections={[]} projects />);
 
     expect(screen.getByRole('link', { name: 'Projects' })).not.toHaveAttribute('aria-current');
   });
 
   it('marks Requests as current on a request and on the form for a new one', () => {
     usePathname.mockReturnValue('/requests/142');
-    const { rerender } = render(<NavLinks sections={[]} />);
+    const { rerender } = render(<NavLinks requests sections={[]} />);
     expect(screen.getByRole('link', { name: 'Requests' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute('aria-current');
 
     usePathname.mockReturnValue('/requests/new');
-    rerender(<NavLinks sections={[]} />);
+    rerender(<NavLinks requests sections={[]} />);
     expect(screen.getByRole('link', { name: 'Requests' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('marks Logs as current on its Errors tab too', () => {
     usePathname.mockReturnValue('/admin/logs/errors');
-    render(<NavLinks sections={['users', 'companies', 'settings', 'logs']} />);
+    render(<NavLinks requests sections={['users', 'companies', 'settings', 'logs']} />);
 
     expect(screen.getByRole('link', { name: 'Logs' })).toHaveAttribute('aria-current', 'page');
   });

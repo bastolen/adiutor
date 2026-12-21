@@ -3,7 +3,8 @@
  * them. Listing them, showing them as a board, reading one with its conversation, raising one,
  * replying to it, changing its status, correcting its details, editing its
  * texts, assigning it to staff members, subscribing to it, what an email
- * about it may tell someone on it, and how each reader reads its activity.
+ * about it may tell someone on it, how each reader reads its activity, and
+ * whether someone gets the Requests section of the navigation.
  *
  * Who sees what: the staff see every company's requests, a company's members
  * their own company's while it's active, and a request someone may not see
@@ -24,6 +25,7 @@ export {
   listRequestCompanies,
   listRequests,
 } from './list';
+export { default as showsRequests } from './navigation';
 export { listBoard } from './board';
 export type { BoardCard, BoardLane, ListBoardOptions } from './board';
 export type { ListRequestsOptions, RequestCompany, RequestListItem, SearchFound } from './list';
