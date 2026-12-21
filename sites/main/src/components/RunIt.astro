@@ -38,6 +38,10 @@ const needs = [
   'An https:// address, with a reverse proxy in front',
   'An SMTP server for email',
 ];
+
+/** What setting up is like, for the operator: in the browser, and mostly optional. */
+const setup =
+  'Set up in the browser, step by step. Only your account, two-step verification and the basics are required: the rest can wait.';
 ---
 
 <div>
@@ -66,6 +70,7 @@ const needs = [
       <li>{need}</li>
     ))}
   </ul>
+  <p class="mt-4 text-muted-foreground">{setup}</p>
   <div class="mt-8 flex flex-wrap gap-3">
     <Button href="https://docs.adiutor.dev/self-hosting/overview/">Read the deploy guide</Button>
     <Button href="https://github.com/bastolen/adiutor" variant="secondary">

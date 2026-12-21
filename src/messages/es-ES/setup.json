@@ -6,7 +6,6 @@
       "open": "Pasos",
       "description": "Todos los pasos de la configuración inicial y cómo va cada uno.",
       "close": "Cerrar los pasos",
-      "signOut": "Cerrar sesión",
       "done": "Listo",
       "locked": "Aún no disponible",
       "required": "Obligatorio",

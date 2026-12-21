@@ -19,8 +19,7 @@ import {
 import type { Actor } from '../actor';
 import { storageFor } from '../storage';
 import { TICK_LATE_MINUTES } from '../tick-record';
-import { FIRST_TICK_MINUTES, readServerChecks } from './checks';
-import type { SetupEnvironment } from './step-contents';
+import { FIRST_TICK_MINUTES, readServerChecks, type SetupEnvironment } from './checks';
 
 const { ctx, db, sent } = setupTestContext();
 

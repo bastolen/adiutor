@@ -57,8 +57,18 @@ export function isOptionalStep(value: string): value is OptionalStepKey {
   return OPTIONAL_STEP_KEYS.some((key) => key === value);
 }
 
-/** How a step was left that can be skipped: with something in it set, or with nothing. */
+/** How a step was left that can be skipped: with "Continue", or with "Skip for now". */
 export type PassedStepState = 'done' | 'skipped';
+
+/**
+ * Whether a value is one of the ways to leave a step that can be skipped.
+ *
+ * @param value - The value, e.g. of the button that was pressed.
+ * @returns Whether it is.
+ */
+export function isPassedStepState(value: string): value is PassedStepState {
+  return value === 'done' || value === 'skipped';
+}
 
 /**
  * How far the guided setup is, as the `setup.guide` setting stores it. Of the

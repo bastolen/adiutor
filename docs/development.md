@@ -8,7 +8,8 @@ migrations, test data, starting over, debugging, and every script. Back to the
 
 Open <http://localhost:3000>. On the first run it goes to `/setup`, where you create your Admin
 account, add a passkey or an authenticator app, and choose the name users see, the languages and the
-times (see [First run](companies-and-roles.md#first-run)). After that, sign in at `/auth`.
+times. The five steps after that can be skipped, and the last step checks the server (see
+[First run](companies-and-roles.md#first-run)). After that, sign in at `/auth`.
 
 Next.js's development indicator (the round "N") is turned off in `next.config.ts`
 (`devIndicators: false`), because in every corner it covers one of the app's controls. Compile and
@@ -140,16 +141,16 @@ default seed, so run it on a scratch database.
 
 `pnpm sites:screenshots` takes those pictures: the README's and the website's
 (`e2e/screenshots/website.spec.ts`) and the guide's, a spec per section (`using.spec.ts` for "Using
-Adiutor", `staff.spec.ts` for "Working requests"), with what they share in `shots.ts`, all run by
-`playwright.screenshots.config.ts`. It creates and migrates a database of its own, `adiutor_docs`,
-on the server `DATABASE_URL` names, seeds it with `--docs`, draws the files' previews
-(`pnpm jobs:run attachment-previews`), starts the production build against it on `127.0.0.1:3200`
-(building first unless the e2e build is current) and writes each picture in light and dark, at
-twice the screen's pixels: the README's and the website's to `sites/shared/screens/` (the README
-shows the request and the board, the website a company's Hours tab too), and the guide's to
-`sites/docs/src/assets/screens/<section>/`. A spec that changes the seeded data (sending a
-solution, signing in as a user) is named `*.changes.spec.ts` and runs after all the others, so no
-other picture shows its change.
+Adiutor", `staff.spec.ts` for "Working requests") and one for the setup (`setup.changes.spec.ts`),
+with what they share in `shots.ts`, all run by `playwright.screenshots.config.ts`. It creates and
+migrates a database of its own, `adiutor_docs`, on the server `DATABASE_URL` names, seeds it with
+`--docs`, draws the files' previews (`pnpm jobs:run attachment-previews`), starts the production
+build against it on `127.0.0.1:3200` (building first unless the e2e build is current) and writes
+each picture in light and dark, at twice the screen's pixels: the README's and the website's to
+`sites/shared/screens/` (the README shows the request and the board, the website a company's Hours
+tab too), and the guide's to `sites/docs/src/assets/screens/<section>/`. A spec that changes the
+seeded data (sending a solution, signing in as a user) is named `*.changes.spec.ts` and runs after
+all the others, so no other picture shows its change.
 
 To retake one spec's pictures alone, name its project: `pnpm sites:screenshots --project=pictures
 staff.spec`, or for a spec that changes data `pnpm sites:screenshots --project=pictures-after-changes

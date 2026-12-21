@@ -141,30 +141,44 @@ docker compose stop app jobs
 docker compose exec -T db dropdb -U adiutor adiutor
 docker compose exec -T db createdb -U adiutor adiutor
 docker compose exec -T db pg_restore -U adiutor -d adiutor < adiutor.dump
+docker compose run --rm -T --no-deps app tar -C /data/attachments -xf - < attachments.tar
 docker compose up -d
 ```
 
-Restore the files from the same moment before the last step.
+The line with `tar` puts the attached files back, from the copy made with the dump ([Backups](#backups)). It's for files in the `attachments` volume. Kept somewhere else, restore them there, from the same moment. Files that were attached after the backup stay in the volume, where nothing refers to them any more; they do no harm. With a database of your own instead of the `db` service, restore its backup its own way, in place of the three lines with `db`.
 
 On Vercel, rolling back to an earlier deployment doesn't undo a migration either: the database keeps the newer schema. See [Rolling back](/self-hosting/vercel/#rolling-back).
 
 ## Backups
 
-Back up two things, at the same time, and keep them together:
+Back up two things, at the same time, and keep them together. The commands are for the Compose file, run in its folder.
 
-- **The database.** With `pg_dump`, for example from the Compose database service:
+- **The database.** With `pg_dump`, from the Compose database service:
 
   ```bash
+  umask 077
   docker compose exec -T db pg_dump -U adiutor -Fc adiutor > adiutor.dump
   ```
 
-  The `-T` matters: without it, Compose gives the command a terminal, which can damage the dump on its way to the file.
+  `umask 077` makes the files this terminal writes from then on readable only by you. The `-T` matters: without it, Compose gives the command a terminal, which can damage the dump on its way to the file.
 
-  With a hosted database, use its own backups, and take one before each upgrade.
+  With a database of your own instead of the `db` service, use its own backups, or `pg_dump` with its address, and take one before each upgrade.
 
-- **The attached files**, wherever they're kept: the folder, the bucket or the SFTP folder. A file is found through its row in the database, so a database and its files only make sense as a pair. See [Backups and moving storage](/self-hosting/file-storage/#backups-and-moving-storage).
+- **The attached files**, wherever they're kept: the folder, the bucket or the SFTP folder. With the Compose file they're in the `attachments` volume, and this copies them out, into one file next to the dump:
 
-Restore both together: the database from the dump, and the files from the same moment. Test a restore somewhere else before you need it.
+  ```bash
+  docker compose exec -T app tar -C /data/attachments -cf - . > attachments.tar
+  ```
+
+  A file is found through its row in the database, so a database and its files only make sense as a pair. See [Backups and moving storage](/self-hosting/file-storage/#backups-and-moving-storage).
+
+Copy the database first and the files right after it. A file attached in between is then only extra in the copy. Only a file that's deleted in between is missing from it. For two copies of exactly the same moment, as before an upgrade, stop Adiutor while you make them: `docker compose stop app jobs` first and `docker compose up -d` after, with `docker compose run --rm -T --no-deps app` in place of `docker compose exec -T app` in the line with `tar`.
+
+Both copies hold what people wrote and attached, so keep them where only you can read them, and not only on the server itself.
+
+Restore both together, as in [Rolling back](#rolling-back). That also works on a new server with the same `compose.yaml` and `.env`: start the database with `docker compose up -d db`, wait until `docker compose ps` shows it as healthy, then follow the same steps. The `.env` file belongs in the backup too, kept apart from the copies: without its `BETTER_AUTH_SECRET`, what Adiutor encrypted, such as the mail server's password and people's authenticator apps, can't be read any more.
+
+Test a restore somewhere else before you need it. End it with `docker compose up -d app` instead of `docker compose up -d`: the `jobs` service would send the emails that were still waiting to real people, and read the real mailbox for replies.
 
 ## Example
 

@@ -385,13 +385,17 @@ A step's controls sit in a card with an ID of its own (`setup-…`) and a `retur
 with the second step comes back to the setup's card. The cards are shared with Settings
 (`RequestBasicsCard`, `ThemeRow`, `ProjectsRow`, `BusinessHoursRow`, `ApiRow`).
 
-One button goes on: **Skip for now** (secondary) while nothing in the step is set, **Continue** once
-something is. The server decides (`isSetupStepSet`, `src/server/setup/step-contents.ts`; what the
-environment sets counts too), and `passSetupStep` stores `done` or `skipped` in the `setup.guide`
-setting, and nothing on an installation without a guided setup (`null`). The step list marks a
-skipped step with a dash in a dashed circle. After Basics the setup goes to the first step that's
-left, else the dashboard; after People it goes to the server check. **Finish later**, beside the
-heading of an optional step and of the server check (at the foot of the Steps sheet on small screens), goes to the dashboard.
+**Continue** goes on and makes the step done, also with every default kept. **Skip for now**
+(secondary) stands beside it while nothing in the step is set. The server decides what's set
+(`isSetupStepSet`, `src/server/setup/step-contents.ts`): only what's saved in Adiutor, never what
+the environment sets, since the install script's Compose file sets the file storage before anyone
+opened the step. **Set up this folder** on its own doesn't count either: it marks the folder and
+saves no setting. `passSetupStep` stores `done` or `skipped` in the `setup.guide` setting (a step
+skipped on a page opened before something was set is done), and nothing on an installation without a
+guided setup (`null`). The step list marks a skipped step with a dash in a dashed circle. After
+Basics the setup goes to the first step that's left, else the dashboard; after People it goes to the
+server check. **Finish later**, beside the heading of an optional step and of the server check (at
+the foot of the Steps sheet on small screens), goes to the dashboard.
 
 The last step finishes the setup:
 
@@ -408,7 +412,7 @@ The last step finishes the setup:
    limit with the mail servers tried in Settings.
 
 **Finish setup** works whatever the check says. `finishSetup` stores `finishedAt` for everyone, and
-each optional step that isn't done as its own button would have, so one that was skipped but set up
+each optional step that isn't done as **Skip for now** would have, so one that was skipped but set up
 since counts as done; the dashboard then stops asking.
 `/setup/done` says so, with the steps that were skipped; before the setup is finished it leads to
 the step that's next. The last step isn't stored on its own: it's done once `finishedAt` is set.

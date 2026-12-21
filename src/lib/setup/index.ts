@@ -17,6 +17,7 @@ export {
   areRequiredStepsDone,
   isBasicsMissing,
   isOptionalStep,
+  isPassedStepState,
   leftSetupPath,
   nextSetupPath,
   OPTIONAL_STEP_KEYS,

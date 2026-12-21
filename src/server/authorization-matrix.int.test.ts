@@ -967,7 +967,7 @@ function listOperations(): Operation[] {
         }),
     ],
     ['dismiss the setup notice', (w) => dismissSetupNotice(ctx, w.actor)],
-    ['leave a setup step', (w) => passSetupStep(ctx, w.actor, 'branding')],
+    ['leave a setup step', (w) => passSetupStep(ctx, w.actor, 'branding', 'done')],
     ['see whether a setup step is set', (w) => isSetupStepSet(ctx, w.actor, 'branding')],
     ['view the server check', (w) => readServerChecks(ctx, w.actor)],
     [

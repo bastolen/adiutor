@@ -1,9 +1,10 @@
 /**
  * @file Whether anything in a step of the guided setup that can be skipped is
- * set (decision 0097). It decides whether the step's button says "Skip for
- * now" or "Continue", and whether the step is stored as skipped or done, so
- * the two never disagree. What the server's environment sets counts too:
- * there's nothing left to choose then.
+ * set (decision 0097). It decides whether "Skip for now" is offered beside
+ * "Continue", and whether a step nobody continued from is stored as skipped
+ * or done, so the two never disagree. Only what's saved in Adiutor counts:
+ * the server's environment often sets something before anyone opened the
+ * step (the install script's storage), which is nobody's choice to keep.
  *
  * Each step asks the database for one yes or no, whatever the installation
  * holds by now: the steps can be opened again years later.
@@ -25,21 +26,13 @@ import {
   user,
   webhook,
 } from '@/db/schema';
-import { env } from '@/lib/env';
 import type { OptionalStepKey } from '@/lib/setup';
-import { type StorageEnvironment, storageFromEnvironment } from '@/lib/storage';
 
 import { assertPermission, getGlobalPermissions } from '../access';
 import type { Actor } from '../actor';
-import { loadSignInProviders } from '../auth/providers';
 import type { ServiceContext } from '../context';
-import { activeReplyAddress, type IncomingMailEnvironment } from '../incoming-mail';
 import { areRequestTypesAsBuiltIn } from '../requests';
 import { readSettings, type SettingKey, SETTINGS } from '../settings';
-import type { SmtpEnvironment } from '../smtp';
-
-/** What of the server's environment the steps' settings can come from. */
-export type SetupEnvironment = SmtpEnvironment & IncomingMailEnvironment & StorageEnvironment;
 
 /** What a step's check looks at. */
 interface Looking {
@@ -47,8 +40,6 @@ interface Looking {
   db: Database;
   /** Who looks: the person the People step already has. */
   actorId: string;
-  /** The server's environment. */
-  environment: SetupEnvironment;
 }
 
 /**
@@ -83,25 +74,17 @@ const ANY = { any: sql`1` };
 /**
  * A mail server, a mailbox for replies, or a provider to sign in with.
  *
- * @param looking - The database, who looks and the server's environment.
+ * @param looking - The database, and who looks.
  * @returns Whether there is.
  */
-async function hasEmail(looking: Looking): Promise<boolean> {
-  const { db, environment } = looking;
-  const [mailServer, replyAddress, providers] = await Promise.all([
-    isAnyChanged(db, ['email.smtp']),
-    activeReplyAddress(db, environment),
-    loadSignInProviders(db),
-  ]);
-  return (
-    Boolean(environment.SMTP_URL) || mailServer || replyAddress !== null || providers.length > 0
-  );
+function hasEmail(looking: Looking): Promise<boolean> {
+  return isAnyChanged(looking.db, ['email.smtp', 'email.imap', 'sign_in.github', 'sign_in.google']);
 }
 
 /**
  * A colour, one mode for every page, a logo or an icon.
  *
- * @param looking - The database, who looks and the server's environment.
+ * @param looking - The database, and who looks.
  * @returns Whether there is.
  */
 async function hasBranding(looking: Looking): Promise<boolean> {
@@ -116,36 +99,32 @@ async function hasBranding(looking: Looking): Promise<boolean> {
 /**
  * Anything on the step's two cards: requests with projects, and attachments.
  *
- * @param looking - The database, who looks and the server's environment.
+ * @param looking - The database, and who looks.
  * @returns Whether there is.
  */
-async function hasRequestSettings(looking: Looking): Promise<boolean> {
-  const { db, environment } = looking;
-  return (
-    storageFromEnvironment(environment).state === 'set' ||
-    isAnyChanged(db, [
-      'requests.prefix',
-      'requests.email_type',
-      'hours.enabled',
-      'hours.rounding',
-      'hours.low_minutes',
-      'hours.email_low',
-      'hours.email_used_up',
-      'hours.email_expiring',
-      'hours.email_added',
-      'ratings.enabled',
-      'projects.enabled',
-      'attachments.enabled',
-      'attachments.storage',
-      'attachments.max_file_mb',
-    ])
-  );
+function hasRequestSettings(looking: Looking): Promise<boolean> {
+  return isAnyChanged(looking.db, [
+    'requests.prefix',
+    'requests.email_type',
+    'hours.enabled',
+    'hours.rounding',
+    'hours.low_minutes',
+    'hours.email_low',
+    'hours.email_used_up',
+    'hours.email_expiring',
+    'hours.email_added',
+    'ratings.enabled',
+    'projects.enabled',
+    'attachments.enabled',
+    'attachments.storage',
+    'attachments.max_file_mb',
+  ]);
 }
 
 /**
  * Anything in the step's lists, archived too, changed business hours, or the API on.
  *
- * @param looking - The database, who looks and the server's environment.
+ * @param looking - The database, and who looks.
  * @returns Whether there is.
  */
 async function hasExtras(looking: Looking): Promise<boolean> {
@@ -170,7 +149,7 @@ async function hasExtras(looking: Looking): Promise<boolean> {
  * Someone else on the staff, an invitation or invite link that was neither used nor withdrawn (an
  * expired one too: inviting was done, and Settings still lists the invitation), or a company.
  *
- * @param looking - The database, who looks and the server's environment.
+ * @param looking - The database, and who looks.
  * @returns Whether there is.
  */
 function hasPeople(looking: Looking): Promise<boolean> {
@@ -225,7 +204,6 @@ const CONTENTS: Record<OptionalStepKey, (looking: Looking) => Promise<boolean>> 
  * @param ctx - Service context.
  * @param actor - The acting user; needs `staff:manage`.
  * @param step - The step.
- * @param environment - The server's environment.
  * @returns Whether something is.
  * @throws {ServiceError} `forbidden`.
  */
@@ -233,8 +211,7 @@ export default async function isSetupStepSet(
   ctx: ServiceContext,
   actor: Actor,
   step: OptionalStepKey,
-  environment: SetupEnvironment = env,
 ): Promise<boolean> {
   assertPermission(getGlobalPermissions(actor), 'staff:manage');
-  return CONTENTS[step]({ db: ctx.db, actorId: actor.id, environment });
+  return CONTENTS[step]({ db: ctx.db, actorId: actor.id });
 }
