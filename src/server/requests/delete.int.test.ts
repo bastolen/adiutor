@@ -41,6 +41,7 @@ import {
   storeTag,
   storeTime,
   storeWebhook,
+  tablesWith,
 } from '../../../tests/integration/helpers';
 import { exportTime, getCompanyHours, getHoursReport, listCompanyTime } from '../hours';
 import { RATE_LIMITS } from '../rate-limit';
@@ -67,30 +68,6 @@ import { removeTime } from './time';
 
 /** What's written everywhere on the request that's deleted, to look for afterwards. */
 const SECRET = 'swordfish';
-
-/**
- * The tables that hold a text anywhere in one of their rows: every table
- * there is, so one that's added later is looked through too.
- *
- * @param text - What to look for.
- * @returns The names of the tables that hold it.
- */
-async function tablesWith(text: string): Promise<string[]> {
-  const { rows: tables } = await db.execute<{ name: string }>(
-    sql`select tablename as name from pg_tables where schemaname = 'public' order by tablename`,
-  );
-  const found: string[] = [];
-  for (const { name } of tables) {
-    // eslint-disable-next-line no-await-in-loop -- one table after the other
-    const { rows } = await db.execute<{ there: boolean }>(
-      sql`select exists (select 1 from ${sql.identifier(name)} as held where held::text ilike ${`%${text}%`}) as there`,
-    );
-    if (rows[0]?.there) {
-      found.push(name);
-    }
-  }
-  return found;
-}
 
 /**
  * What a company's reserved hours and the hours report say, for comparing
@@ -185,7 +162,7 @@ describe('deleteRequest', () => {
       },
     ]);
     // The rows that queue the emails hold IDs only; they're skipped once the request is gone.
-    expect(await tablesWith(SECRET)).toEqual([
+    expect(await tablesWith(db, SECRET)).toEqual([
       'api_idempotency',
       'held_mail',
       'request',
@@ -204,9 +181,9 @@ describe('deleteRequest', () => {
       }),
     ).resolves.toEqual({ number: doomed.number });
 
-    expect(await tablesWith(SECRET)).toEqual([]);
+    expect(await tablesWith(db, SECRET)).toEqual([]);
     // Only the jobs that were waiting already still name it, by its ID, and find nothing.
-    expect(await tablesWith(doomed.id)).toEqual(['queued_job']);
+    expect(await tablesWith(db, doomed.id)).toEqual(['queued_job']);
     expect(await storedRequest(doomed.id)).toBeUndefined();
     await expect(getRequest(ctx, admin, String(doomed.number))).rejects.toMatchObject({
       code: 'not_found',
@@ -496,7 +473,7 @@ describe('deleteRequest', () => {
     );
 
     expect(second.status).toBe('fulfilled');
-    expect(await tablesWith(SECRET)).toEqual([]);
+    expect(await tablesWith(db, SECRET)).toEqual([]);
     // Time stored a moment before still counts, and the file is noted, so neither is lost.
     expect(await db.$count(requestTime, eq(requestTime.companyId, company.id))).toBe(2);
     expect(await db.$count(deletedFile)).toBe(1);

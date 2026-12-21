@@ -72,6 +72,7 @@ export {
   type TaskTimeView,
   type TaskView,
 } from './detail';
+export { default as deleteTask, eraseNextTasks } from './delete';
 export { default as deleteTaskTextVersion } from './delete-version';
 export { editTaskComment, editTaskDescription, type TaskEditResult } from './edits';
 export { changeTaskLabels, type TaskLabelsChangeResult, type TaskLabelView } from './labels';

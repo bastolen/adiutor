@@ -12,7 +12,12 @@
     "deletion": {
       "confirmationRequired": "Confirma que eres tú con tu segundo paso antes de eliminar algo definitivamente.",
       "wrongNumber": "Ese no es el número de esta solicitud. Compruébalo y vuelve a intentarlo.",
-      "versionGone": "Esta versión ya se había eliminado."
+      "versionGone": "Esta versión ya se había eliminado.",
+      "wrongTaskNumber": "Ese no es el número de esta tarea. Compruébalo y vuelve a intentarlo.",
+      "wrongKey": "Esa no es la clave de este proyecto. Compruébala y vuelve a intentarlo.",
+      "archiveFirst": "Archiva el proyecto antes de eliminarlo.",
+      "alreadyPlanned": "La eliminación de este proyecto ya está programada.",
+      "restorePlanned": "Este proyecto se va a eliminar. Un administrador del personal tiene que cancelarlo antes de que se pueda restaurar."
     },
     "impersonation": {
       "self": "No puedes iniciar sesión como tú mismo.",

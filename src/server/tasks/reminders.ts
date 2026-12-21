@@ -127,6 +127,15 @@ async function noteReminders(
   reminders: readonly { userId: string; kind: TaskReminderKind }[],
 ): Promise<number> {
   return ctx.db.transaction(async (tx) => {
+    // Held until the reminders are stored: a staff Admin may delete the task meanwhile.
+    const [there] = await tx
+      .select({ id: task.id })
+      .from(task)
+      .where(eq(task.id, found.id))
+      .for('key share');
+    if (!there) {
+      return 0;
+    }
     const noted = await tx
       .insert(taskReminder)
       .values(
