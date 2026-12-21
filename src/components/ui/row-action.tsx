@@ -5,7 +5,9 @@
  * even when the action removes the row. On a page that may send the user to
  * confirm it's them, it also sends where to come back to (`ReturnToField`),
  * e.g. for "Resend", whose action asks only once the service refuses, and
- * with `confirmFirst` it sends them there before the action starts.
+ * with `confirmFirst` it sends them there before the action starts. Inside a
+ * dialog (an earlier version's "Delete"), an error stays next to the button,
+ * without a toast.
  */
 'use client';
 
@@ -18,6 +20,7 @@ import cn from '@/lib/cn';
 import Button, { type ButtonProps } from './button';
 import ConfirmDialog from './confirm-dialog';
 import { focusIsLost } from './focus-fallback';
+import { useInsideDialog } from './inside-dialog';
 import { useChangeButtonState } from './signed-in-as';
 import { useToast } from './toast';
 import useFocusAfterSuccess from './use-focus-after-success';
@@ -118,6 +121,8 @@ export default function RowAction({
 }: RowActionProps) {
   const { askToConfirm } = useRecentConfirmation();
   const showToast = useToast();
+  // In a dialog, an error's toast would be a layer above it and take the first Escape.
+  const insideDialog = useInsideDialog();
   const buttonState = useChangeButtonState({
     disabled,
     focusableWhenDisabled,
@@ -143,14 +148,14 @@ export default function RowAction({
       const next = await action(previous, formData);
       if (showToast) {
         const message = next.ok ? (doneMessage ?? next.message) : next.message;
-        if (message) {
+        if (message && (next.ok || !insideDialog)) {
           showToast(message, { tone: next.ok ? 'success' : 'error' });
         }
         succeededRef.current = next.ok;
       }
       return next;
     },
-    [action, doneMessage, showToast, succeededRef],
+    [action, doneMessage, insideDialog, showToast, succeededRef],
   );
   const [result, formAction, pending, onSubmit] = useTransientActionState(run, null);
 
