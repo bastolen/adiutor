@@ -30,7 +30,8 @@
       "view": "Bekijken",
       "viewNamed": "{name} bekijken",
       "done": "Klaar",
-      "saving": "Opslaan…"
+      "saving": "Opslaan…",
+      "copy": "Kopiëren"
     },
     "onOff": {
       "on": "Aan",
@@ -285,6 +286,7 @@
       "putBack": "{reference} blijft waar het was.",
       "cardsPerLane": "Kaarten per kolom",
       "cardsPerLaneOption": "{size, number} kaarten per kolom"
-    }
+    },
+    "readGuide": "Lees de handleiding"
   }
 }
