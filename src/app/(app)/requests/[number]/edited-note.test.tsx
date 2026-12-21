@@ -62,6 +62,8 @@ describe('EditedNote', () => {
       editedAt: new Date('2026-11-14T10:30:00Z'),
       versions: [
         {
+          id: 'version-64',
+          deleted: false,
           text: 'Second.',
           format: 'markdown',
           editedBy: {
@@ -74,6 +76,8 @@ describe('EditedNote', () => {
           at: new Date('2026-11-14T10:30:00Z'),
         },
         {
+          id: 'version-76',
+          deleted: false,
           text: 'First.',
           format: 'plain',
           editedBy: { userId: null, name: null, side: 'company', isViewer: false, picture: null },
@@ -105,6 +109,8 @@ describe('EditedNote', () => {
       editedAt: new Date('2026-11-14T10:30:00Z'),
       versions: [
         {
+          id: 'version-107',
+          deleted: false,
           text: 'Second.',
           format: 'markdown',
           editedBy: { userId: null, name: null, side: 'company', isViewer: false, picture: null },
@@ -136,6 +142,8 @@ describe('EditedNote', () => {
       editedSignedInAs: { staffName: 'Ann Staff', editedBy: { ...editedBy, picture: null } },
       versions: [
         {
+          id: 'version-138',
+          deleted: false,
           text: 'First.',
           format: 'markdown',
           editedBy: { ...editedBy, picture: null },

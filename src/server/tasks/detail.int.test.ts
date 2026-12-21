@@ -119,7 +119,9 @@ describe('getTask', () => {
     const forStaff = await getTask(ctx, world.manager, ref);
     expect(forStaff.description.versions).toEqual([
       {
+        id: expect.any(String),
         text: 'The old one.',
+        deleted: false,
         format: 'markdown',
         editedBy: expect.objectContaining({ userId: world.staff.id, staff: true }),
         at: expect.any(Date),

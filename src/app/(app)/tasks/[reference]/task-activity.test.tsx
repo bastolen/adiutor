@@ -721,6 +721,8 @@ describe('TaskActivity', () => {
               editedAt: new Date('2026-12-16T11:00:00Z'),
               versions: [
                 {
+                  id: 'version-723',
+                  deleted: false,
                   text: 'On it.',
                   format: 'markdown',
                   editedBy: SAM,
@@ -759,6 +761,8 @@ describe('TaskActivity', () => {
               editedAt: new Date('2026-12-16T11:00:00Z'),
               versions: [
                 {
+                  id: 'version-761',
+                  deleted: false,
                   text: 'On it.',
                   format: 'markdown',
                   editedBy: SAM,

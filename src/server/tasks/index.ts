@@ -2,6 +2,7 @@
  * @file A project's tasks (decision 0088). This is the module's public API:
  * creating tasks, changing their status and details, commenting on them
  * and editing their texts (with the people they mention and their files),
+ * deleting an earlier version of one for good (decision 0099),
  * who may upload a file for one, read it and remove it, assigning them
  * and subscribing to them, breaking them down into subtasks, keeping
  * their checklists, putting them in their project's milestones and
@@ -71,6 +72,7 @@ export {
   type TaskTimeView,
   type TaskView,
 } from './detail';
+export { default as deleteTaskTextVersion } from './delete-version';
 export { editTaskComment, editTaskDescription, type TaskEditResult } from './edits';
 export { changeTaskLabels, type TaskLabelsChangeResult, type TaskLabelView } from './labels';
 export { linkTask, type TaskLinkChangeResult, unlinkTask } from './links';

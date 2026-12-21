@@ -118,8 +118,15 @@ export interface TaskMentionedPerson extends Omit<TaskPerson, 'picture'> {
 
 /** An earlier version of a task's text, as the staff read it. */
 export interface TaskTextVersion {
-  /** The text as it was before the edit. */
+  /** Its ID, which deleting it names it with. */
+  id: string;
+  /**
+   * The text as it was before the edit; empty once a staff Admin deleted it
+   * for good (`deleted`).
+   */
   text: string;
+  /** Whether its text was deleted for good (decision 0099): who edited it, and when, stays. */
+  deleted: boolean;
   /** Its format. */
   format: RequestTextFormat;
   /** Who edited it away. */
@@ -567,8 +574,10 @@ export async function getTask(
       seesVersions
         ? ctx.db
             .select({
+              id: taskTextVersion.id,
               entryId: taskTextVersion.entryId,
               body: taskTextVersion.body,
+              deletedAt: taskTextVersion.deletedAt,
               format: taskTextVersion.bodyFormat,
               editorId: user.id,
               editorName: user.name,
@@ -643,6 +652,8 @@ export async function getTask(
     const older = (ofText[0]?.total ?? 0) - ofText.length;
     return {
       versions: ofText.map((row) => ({
+        id: row.id,
+        deleted: row.deletedAt !== null,
         text: row.body,
         format: row.format,
         editedBy: person({

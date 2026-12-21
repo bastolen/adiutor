@@ -141,8 +141,15 @@ export interface RequestText {
 
 /** An earlier version of a request's text, as the staff read it. */
 export interface TextVersion {
-  /** The text as it was before the edit, its mentions as plain names. */
+  /** Its ID, which deleting it names it with. */
+  id: string;
+  /**
+   * The text as it was before the edit, its mentions as plain names; empty
+   * once a staff Admin deleted it for good (`deleted`).
+   */
   text: string;
+  /** Whether its text was deleted for good (decision 0099): who edited it, and when, stays. */
+  deleted: boolean;
   /** Its format. */
   format: RequestTextFormat;
   /** Who edited it away. */
@@ -253,8 +260,10 @@ export async function loadTextRows(ctx: ServiceContext, requestId: string, inter
       ),
     ctx.db
       .select({
+        id: requestTextVersion.id,
         entryId: requestTextVersion.entryId,
         text: requestTextVersion.body,
+        deleted: sql<boolean>`${requestTextVersion.deletedAt} is not null`,
         format: requestTextVersion.bodyFormat,
         editedBySide: requestTextVersion.editedBySide,
         at: requestTextVersion.createdAt,
