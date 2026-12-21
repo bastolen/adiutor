@@ -10,7 +10,7 @@
 import { eq, sql } from 'drizzle-orm';
 
 import type { DatabaseOrTransaction, DatabaseTransaction } from '@/db';
-import { membership, project, user } from '@/db/schema';
+import { membership, plannedDeletion, project, retiredProjectKey, user } from '@/db/schema';
 import { mayLeadProject } from '@/lib/authz/projects';
 import type { CompanyRole } from '@/lib/authz/roles';
 import { WRITTEN_TEXT_FORMAT } from '@/lib/requests';
@@ -57,15 +57,23 @@ export async function lockProjectKeys(tx: DatabaseTransaction): Promise<void> {
 }
 
 /**
- * Whether a project has a key, archived ones too: a key is never reused.
+ * Whether a project has a key, or had it: archived ones count, and so do
+ * those deleted for good (`retired_project_key`), since a key is never reused.
  *
  * @param db - The database, or the change's transaction.
  * @param key - The key, as stored (in capitals).
- * @returns Whether one has it.
+ * @returns Whether one has it, or had it.
  */
 export async function projectHasKey(db: DatabaseOrTransaction, key: string): Promise<boolean> {
   const [found] = await db.select({ id: project.id }).from(project).where(eq(project.key, key));
-  return found !== undefined;
+  if (found) {
+    return true;
+  }
+  const [retired] = await db
+    .select({ id: retiredProjectKey.id })
+    .from(retiredProjectKey)
+    .where(eq(retiredProjectKey.key, key));
+  return retired !== undefined;
 }
 
 /**
@@ -118,6 +126,9 @@ export async function createProject(
       await assertProjectsOn(tx);
       if ((await getRequestPrefix(tx)) === key) {
         throw new ServiceError('invalid', 'errors.projects.keyIsPrefix');
+      }
+      if (await projectHasKey(tx, key)) {
+        throw new ServiceError('invalid', 'errors.projects.keyTaken');
       }
       await tx.insert(project).values({
         key,
@@ -371,7 +382,8 @@ export async function setProjectLead(
  * @param keyRef - The project's key.
  * @param archived - Whether it's to be archived (or restored).
  * @returns Whether it changed (it may have been so already), and its name, for the confirmation.
- * @throws {ServiceError} `signed_in_as`, `forbidden`, `not_found`.
+ * @throws {ServiceError} `signed_in_as`, `forbidden`, `not_found`, `invalid` when it's to be
+ *   restored while its deletion is planned (`errors.deletion.restorePlanned`).
  */
 async function setArchived(
   ctx: ServiceContext,
@@ -387,6 +399,15 @@ async function setArchived(
     const { key, name } = locked.project;
     if ((locked.project.archivedAt !== null) === archived) {
       return { changed: false, name };
+    }
+    if (!archived) {
+      const [planned] = await tx
+        .select({ id: plannedDeletion.id })
+        .from(plannedDeletion)
+        .where(eq(plannedDeletion.projectId, locked.project.id));
+      if (planned) {
+        throw new ServiceError('invalid', 'errors.deletion.restorePlanned');
+      }
     }
     await tx
       .update(project)

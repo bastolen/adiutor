@@ -154,14 +154,15 @@ export async function projectReaderOf(
  * @param actor - The acting user.
  * @param found - The project, or `undefined` when there was none.
  * @returns The project and permissions.
- * @throws {ServiceError} `not_found` if it isn't there or isn't visible.
+ * @throws {ServiceError} `not_found` if it isn't there, isn't visible or is being deleted.
  */
 async function accessTo(
   db: DatabaseOrTransaction,
   actor: Actor,
   found: ProjectRow | undefined,
 ): Promise<ProjectAccess> {
-  if (!found) {
+  // A project that's being deleted is gone for everyone (decision 0100).
+  if (!found || found.deletionStartedAt !== null) {
     throw notFoundError();
   }
   const reader = await projectReaderOf(db, found, actor);
@@ -249,13 +250,14 @@ function assertProjectPermission(
  * The condition that keeps the projects someone may see, for lists: every
  * project for the staff who manage projects, otherwise the ones they're a
  * staff member of and the ones an active company of theirs has access to.
+ * Never one that's being deleted, which is gone for everyone (decision 0100).
  *
  * @param actor - The acting user.
  * @returns The condition on `project`.
  */
 export function visibleProjects(actor: Actor): SQL {
   if (getGlobalPermissions(actor).has('projects:manage')) {
-    return sql`true`;
+    return sql`${project.deletionStartedAt} is null`;
   }
   const ways: SQL[] = [];
   if (actor.platformRole !== null) {
@@ -269,7 +271,9 @@ export function visibleProjects(actor: Actor): SQL {
       sql`exists (select 1 from ${projectCompany} inner join ${company} on ${company.id} = ${projectCompany.companyId} where ${projectCompany.projectId} = ${project.id} and ${company.deactivatedAt} is null and ${inArray(projectCompany.companyId, companyIds)})`,
     );
   }
-  return ways.length === 0 ? sql`false` : sql.join(ways, sql` or `);
+  return ways.length === 0
+    ? sql`false`
+    : sql`(${project.deletionStartedAt} is null and (${sql.join(ways, sql` or `)}))`;
 }
 
 /**
@@ -431,7 +435,7 @@ interface LockOptions {
  * @returns The locked project, the actor's permissions and the locked users.
  * @throws {ServiceError} `forbidden` when the actor is gone, deactivated or without the
  *   permission by now, `invalid` (`errors.projects.archived`) when only its being archived stands
- *   in the way; `not_found` when the project is gone or projects are off.
+ *   in the way; `not_found` when the project is gone or being deleted, or projects are off.
  */
 export async function lockProjectForChange(
   tx: DatabaseTransaction,
@@ -471,7 +475,7 @@ export async function lockProjectForChange(
   }
 
   const [found] = await tx.select().from(project).where(eq(project.id, projectId)).for(projectLock);
-  if (!found) {
+  if (!found || found.deletionStartedAt !== null) {
     throw notFoundError();
   }
   await assertProjectsOn(tx);

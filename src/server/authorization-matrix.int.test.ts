@@ -238,6 +238,7 @@ import {
   addProjectMember,
   addProjectMilestone,
   archiveProject,
+  cancelProjectDeletion,
   archiveProjectLabel,
   changeCompanyLevel,
   changeProjectLabel,
@@ -254,6 +255,7 @@ import {
   listProjectMilestones,
   listProjects,
   removeCompanyAccess,
+  planProjectDeletion,
   removeProjectMember,
   renameProject,
   reopenProjectMilestone,
@@ -372,6 +374,7 @@ import {
   commentOnTask,
   countMyOpenTasks,
   createTask,
+  deleteTask,
   deleteTaskTextVersion,
   editChecklistItem,
   editTaskComment,
@@ -2221,6 +2224,11 @@ function listOperations(): Operation[] {
       ],
     ]) satisfies [string, (w: World) => Promise<unknown>][]),
     ...((['own', 'other'] as const).map((which) => [
+      `delete a task (${which})`,
+      (w: World) =>
+        deleteTask(ctx, w.actor, { task: `${w.projects[which]}-3`, confirmNumber: '3' }),
+    ]) satisfies [string, (w: World) => Promise<unknown>][]),
+    ...((['own', 'other'] as const).map((which) => [
       `delete an earlier version of a task’s text (${which})`,
       (w: World) =>
         deleteTaskTextVersion(ctx, w.actor, {
@@ -2470,6 +2478,32 @@ function listOperations(): Operation[] {
         }),
     ],
     ['archive project (own)', (w) => archiveProject(ctx, w.actor, { project: w.projects.own })],
+    // Planned once it's archived, and cancelled again before it's restored.
+    [
+      'plan to delete project (own)',
+      (w) =>
+        planProjectDeletion(ctx, w.actor, {
+          project: w.projects.own,
+          confirmKey: w.projects.own,
+        }),
+    ],
+    [
+      'plan to delete project (other)',
+      async (w) => {
+        await db
+          .update(project)
+          .set({ archivedAt: new Date() })
+          .where(eq(project.key, w.projects.other));
+        return planProjectDeletion(ctx, w.actor, {
+          project: w.projects.other,
+          confirmKey: w.projects.other,
+        });
+      },
+    ],
+    ...((['own', 'other'] as const).map((which) => [
+      `cancel deleting project (${which})`,
+      (w: World) => cancelProjectDeletion(ctx, w.actor, { project: w.projects[which] }),
+    ]) satisfies [string, (w: World) => Promise<unknown>][]),
     ['restore project (own)', (w) => restoreProject(ctx, w.actor, { project: w.projects.own })],
     ['view projects setting', (w) => getProjectsEnabled(ctx, w.actor)],
     ['change projects setting', (w) => setProjectsEnabled(ctx, w.actor, true)],
@@ -3225,6 +3259,8 @@ const EXPECTED: Record<string, string> = {
   'edit task description (own)': 'FAAAFAA',
   'edit task description (other)': 'NNNNNFF',
   // Deleting for good is for staff Admins (decision 0099), members of the project or not.
+  'delete a task (own)': 'FFFFFFA',
+  'delete a task (other)': 'NNNNNFA',
   'delete an earlier version of a task’s text (own)': 'FFFFFFA',
   'delete an earlier version of a task’s text (other)': 'NNNNNFA',
   // Their own comment, while they may still comment.
@@ -3308,6 +3344,10 @@ const EXPECTED: Record<string, string> = {
   "remove someone else's task time (own)": 'FFFFFAA',
   "remove someone else's task time (other)": 'NNNNNFF',
   'archive project (own)': 'FFFFFAA',
+  'plan to delete project (own)': 'FFFFFFA',
+  'plan to delete project (other)': 'NNNNNFA',
+  'cancel deleting project (own)': 'FFFFFFA',
+  'cancel deleting project (other)': 'NNNNNFA',
   'restore project (own)': 'FFFFFAA',
   'view projects setting': 'FFFFFFA',
   'change projects setting': 'FFFFFFA',
@@ -3508,8 +3548,8 @@ async function storeMatrixProjects(
   const [own, other] = await db
     .insert(project)
     .values([
-      { key: 'MATRIXA', name: 'Adiutor Tests A Website', lastNumber: 2 },
-      { key: 'MATRIXB', name: 'Adiutor Tests B Website', lastNumber: 2 },
+      { key: 'MATRIXA', name: 'Adiutor Tests A Website', lastNumber: 3 },
+      { key: 'MATRIXB', name: 'Adiutor Tests B Website', lastNumber: 3 },
     ])
     .returning({ id: project.id, key: project.key });
   const ownProject = defined(own, 'project A');
@@ -3535,7 +3575,8 @@ async function storeMatrixProjects(
   const tasks = await db
     .insert(task)
     .values(
-      [1, 2].flatMap((number) =>
+      // The third ones are only there to be deleted.
+      [1, 2, 3].flatMap((number) =>
         [ownProject, otherProject].map(({ id }) => ({ projectId: id, number, title: 'Hero' })),
       ),
     )
