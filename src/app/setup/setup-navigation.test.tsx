@@ -1,11 +1,11 @@
 /**
  * @file Tests for the setup's navigation: its steps with how each stands, the
- * way to sign out, the logo's link once every required step is done, and the
+ * account menu once there's an account, the logo's link once every required step is done, and the
  * phone's sheet.
  */
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type SetupProgress, setupSteps } from '@/lib/setup';
 
@@ -19,10 +19,15 @@ const { usePathname, signOutAndLeave } = vi.hoisted(() => ({
 
 vi.mock('next/navigation', () => ({ usePathname }));
 vi.mock('@/components/auth/sign-out', () => ({ default: signOutAndLeave }));
+vi.mock('@/lib/sign-in/load-auth-client', () => ({ default: vi.fn(async () => ({})) }));
+vi.mock('../(app)/impersonation-actions', () => ({ default: vi.fn() }));
 vi.mock('@/components/layout/preferences-menu', () => ({
-  /** Nothing: the theme and language button has tests of its own. */
-  default: () => null,
+  /** Only its name: the theme and language button has tests of its own. */
+  default: () => <button type="button">Theme and language</button>,
 }));
+
+/** The Admin, as their account menu shows them. */
+const ADMIN = { name: 'Ada Tester', email: 'ada@adiutor.test', picture: null, signedInAs: false };
 
 /** A fresh install, before anyone has an account. */
 const FRESH: SetupProgress = { accountMade: false, secured: false, guide: null };
@@ -51,7 +56,11 @@ const REQUIRED_DONE: SetupProgress = {
 function renderAt(progress: SetupProgress, pathname: string) {
   usePathname.mockReturnValue(pathname);
   render(
-    <SetupNavigation steps={setupSteps(progress)} signedIn={progress.accountMade} build={null} />,
+    <SetupNavigation
+      steps={setupSteps(progress)}
+      admin={progress.accountMade ? ADMIN : null}
+      build={null}
+    />,
   );
   return within(screen.getByRole('navigation', { name: 'Setup steps' }));
 }
@@ -60,9 +69,23 @@ describe('SetupNavigation', () => {
   beforeEach(() => {
     usePathname.mockReset();
     signOutAndLeave.mockReset();
+    // The account menu follows the system's theme.
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({
+        matches: false,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
   });
 
-  it('shows the steps on a fresh install, none of them a link, without a way to sign out', () => {
+  afterEach(() => {
+    delete document.documentElement.dataset.theme;
+    vi.unstubAllGlobals();
+  });
+
+  it('shows the steps on a fresh install, none of them a link, and no account menu', () => {
     const nav = renderAt(FRESH, '/setup');
 
     expect(nav.queryByRole('link')).not.toBeInTheDocument();
@@ -72,7 +95,8 @@ describe('SetupNavigation', () => {
       '-1',
     );
     expect(nav.getByText('Basics').parentElement).toHaveTextContent('Basics Not available yet');
-    expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Account menu/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Theme and language' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Go to your dashboard' })).not.toBeInTheDocument();
   });
 
@@ -126,16 +150,39 @@ describe('SetupNavigation', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('shows who is signed in once there’s an account, in place of the theme and language', () => {
+    renderAt(AT_BASICS, '/setup/basics');
+
+    const account = screen.getByRole('button', { name: /^Account menu/ });
+    expect(account).toHaveTextContent('Ada Tester');
+    expect(account).toHaveTextContent('ada@adiutor.test');
+    expect(screen.queryByRole('button', { name: 'Theme and language' })).not.toBeInTheDocument();
+  });
+
+  it('closes the sheet when Account settings is chosen in its account menu', async () => {
+    const user = userEvent.setup();
+    renderAt(AT_BASICS, '/setup/basics');
+
+    await user.click(screen.getByRole('button', { name: 'Steps' }));
+    const sheet = within(screen.getByRole('dialog', { name: 'Setup steps' }));
+    await user.click(sheet.getByRole('button', { name: /^Account menu/ }));
+    const settings = screen.getByRole('menuitem', { name: 'Account settings' });
+    expect(settings).toHaveAttribute('href', '/account');
+
+    await user.click(settings);
+    expect(screen.queryByRole('dialog', { name: 'Setup steps' })).not.toBeInTheDocument();
+  });
+
   it('signs out, and says so when that failed', async () => {
     signOutAndLeave.mockResolvedValue(false);
     const user = userEvent.setup();
     renderAt(AT_BASICS, '/setup/basics');
 
-    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await user.click(screen.getByRole('button', { name: /^Account menu/ }));
+    await user.click(screen.getByRole('menuitem', { name: 'Sign out' }));
 
     expect(signOutAndLeave).toHaveBeenCalledOnce();
     expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled();
   });
 
   it('opens the steps in a sheet, on the current one, and closes it when one is chosen', async () => {

@@ -1,6 +1,6 @@
 /**
  * @file Tests for a step's buttons: a link or a submit button that goes on,
- * the way back, and a reason it can't be left yet.
+ * one that skips the step, the way back, and a reason it can't be left yet.
  */
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -30,13 +30,23 @@ describe('StepActions', () => {
     expect(screen.getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/three');
   });
 
-  it('looks secondary when going on leaves the step as it was', () => {
-    const { rerender } = render(<StepActions forwardLabel="Go on" />);
-    const primary = screen.getByRole('button', { name: 'Go on' }).className;
+  it('offers to skip the step before going on, each sending its own value', () => {
+    render(
+      <StepActions
+        forwardLabel="Go on"
+        forwardProps={{ name: 'choice', value: 'done', disabled: true }}
+        skip={{ label: 'Skip', name: 'choice', value: 'skipped', loading: true }}
+      />,
+    );
 
-    rerender(<StepActions forwardLabel="Go on" forwardVariant="secondary" />);
-
-    expect(screen.getByRole('button', { name: 'Go on' }).className).not.toBe(primary);
+    const [skip, forward] = screen.getAllByRole('button');
+    expect(skip).toHaveAccessibleName('Skip');
+    expect(skip).toHaveValue('skipped');
+    expect(skip).toHaveAttribute('aria-busy', 'true');
+    expect(forward).toHaveAccessibleName('Go on');
+    expect(forward).toHaveValue('done');
+    expect(forward).toBeDisabled();
+    expect(skip?.className).not.toBe(forward?.className);
   });
 
   it('keeps the button focusable while it’s blocked, with the reason', () => {

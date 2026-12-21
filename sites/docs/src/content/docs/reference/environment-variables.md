@@ -11,7 +11,7 @@ This page is for the people who run an Adiutor server. It lists every variable t
 
 - The server checks its environment when it starts. If a variable is missing or wrong, the app stops with "Invalid environment variables" and lists every problem at once, so you can fix them in one go.
 - An empty value counts as unset. `GITHUB_CLIENT_ID=` in a `.env` file is the same as leaving the line out.
-- Some settings can also be made in Settings by a staff Admin: the mail server, where files are kept and the largest file. When the environment sets them, the environment wins, and Settings only shows what is in use. This keeps staff Admins from pointing the server at addresses of their own when you don't want that. See [Mail server](/settings/mail-server/) and [Attachments](/settings/attachments/).
+- Some settings can also be made in Settings by a staff Admin: the mail server, incoming mail, where files are kept, the largest file, and signing in with GitHub or Google. When the environment sets them, the environment wins, and Settings only shows what is in use. This keeps staff Admins from pointing the server at addresses of their own when you don't want that. See [Mail server](/settings/mail-server/), [Incoming mail](/settings/incoming-mail/), [Attachments](/settings/attachments/) and [Sign-in providers](/self-hosting/sign-in-providers/).
 - In production (`NODE_ENV=production`), the app refuses a few settings that are only fit for development. The tables say which.
 - Generate secrets with `openssl rand -base64 32`, and keep them out of version control.
 
@@ -37,7 +37,7 @@ This is optional. Leave `BETTER_AUTH_SECRETS` out until you want to replace the 
 | --------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `BETTER_AUTH_SECRETS` | none    | Versioned secrets, to replace `BETTER_AUTH_SECRET` without losing encrypted data. Newest first, as `version:secret` pairs separated by commas. Example: `2:the-new-secret-at-least-32-chars-long,1:the-older-one`. Optional. |
 
-`BETTER_AUTH_SECRET` signs cookies and encrypts authenticator secrets, backup codes and the saved secrets of the mail server, file storage and webhooks. To replace it without losing any of that:
+`BETTER_AUTH_SECRET` signs cookies and encrypts authenticator secrets, backup codes and the saved secrets of the mail server, incoming mail, signing in with GitHub or Google, file storage and webhooks. To replace it without losing any of that:
 
 1. Keep `BETTER_AUTH_SECRET` as it is. Set `BETTER_AUTH_SECRETS` to `1:<the new secret>`. The first secret must be at least 32 characters, each version may appear once, and the newest comes first.
 2. New data is encrypted with the new secret. Older data still decrypts with `BETTER_AUTH_SECRET`.
@@ -64,12 +64,12 @@ Read only while Adiutor is built, never by the running app.
 
 People can also sign in with GitHub or Google once you set them up, in **Settings** or here. A provider with both of its values set here is on, and **Settings** can't change it. Without them, **Settings** decides. Create the OAuth app at the provider, and give it this callback address: your `BETTER_AUTH_URL`, then `/api/auth/callback/github` or `/api/auth/callback/google`. For example, `https://adiutor.dev/api/auth/callback/github`.
 
-| Variable               | Default | What it does                                                                                                                                                      |
-| ---------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GITHUB_CLIENT_ID`     | none    | The GitHub OAuth app's client ID.                                                                                                                                 |
-| `GITHUB_CLIENT_SECRET` | none    | The GitHub OAuth app's client secret. Only while signing in with GitHub is on does a person's GitHub two-factor authentication count as a second step in Adiutor. |
-| `GOOGLE_CLIENT_ID`     | none    | The Google OAuth client's ID.                                                                                                                                     |
-| `GOOGLE_CLIENT_SECRET` | none    | The Google OAuth client's secret. Google sign-in never counts as a second step.                                                                                   |
+| Variable               | Default | What it does                                                                                                                                                                                              |
+| ---------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GITHUB_CLIENT_ID`     | none    | The GitHub OAuth app's client ID. Set with the secret, it wins over Settings.                                                                                                                             |
+| `GITHUB_CLIENT_SECRET` | none    | The GitHub OAuth app's client secret. Set with the ID, it wins over Settings. Only while signing in with GitHub is on does a person's GitHub two-factor authentication count as a second step in Adiutor. |
+| `GOOGLE_CLIENT_ID`     | none    | The Google OAuth client's ID. Set with the secret, it wins over Settings.                                                                                                                                 |
+| `GOOGLE_CLIENT_SECRET` | none    | The Google OAuth client's secret. Set with the ID, it wins over Settings. Google sign-in never counts as a second step.                                                                                   |
 
 :::caution
 Staff Admins, Managers and company Admins who rely on GitHub as their only second step stop counting as protected when signing in with GitHub is turned off, here or in **Settings**. Ask them to add a passkey or an authenticator app first. See [Sign-in providers](/self-hosting/sign-in-providers/).

@@ -3,9 +3,10 @@
  * skipped: what counts as set in each step, through the services that set
  * it, and what's stored when a step is left.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 
 import { brandImage, oauthApp } from '@/db/schema';
+import { env } from '@/lib/env';
 import { OPTIONAL_STEP_KEYS, type OptionalStepKey, type SetupGuide } from '@/lib/setup';
 import { environmentCredentials } from '@/lib/sign-in/providers';
 
@@ -31,12 +32,9 @@ import { updateSetting } from '../settings';
 import { addClosedDay, addSla, setBusinessHours } from '../slas';
 import { readSetupGuide } from './guide';
 import passSetupStep from './pass-step';
-import isSetupStepSet, { type SetupEnvironment } from './step-contents';
+import isSetupStepSet from './step-contents';
 
 const { ctx, db } = setupTestContext();
-
-/** A server whose environment sets nothing, whatever the machine running the tests has. */
-const NOTHING: SetupEnvironment = {};
 
 /** A guided setup whose required steps are done. */
 const BASICS_DONE: SetupGuide = { steps: { basics: 'done' }, finishedAt: null };
@@ -196,7 +194,7 @@ describe('isSetupStepSet', () => {
     const actor = await admin();
     for (const step of OPTIONAL_STEP_KEYS) {
       // eslint-disable-next-line no-await-in-loop -- One at a time, so a failure names its step.
-      expect([step, await isSetupStepSet(ctx, actor, step, NOTHING)]).toEqual([step, false]);
+      expect([step, await isSetupStepSet(ctx, actor, step)]).toEqual([step, false]);
     }
   });
 
@@ -206,7 +204,7 @@ describe('isSetupStepSet', () => {
     const found: OptionalStepKey[] = [];
     for (const key of OPTIONAL_STEP_KEYS) {
       // eslint-disable-next-line no-await-in-loop -- One at a time, on the test's one connection.
-      if (await isSetupStepSet(ctx, actor, key, NOTHING)) {
+      if (await isSetupStepSet(ctx, actor, key)) {
         found.push(key);
       }
     }
@@ -228,37 +226,54 @@ describe('isSetupStepSet', () => {
     const { items } = await listPendingInvitations(ctx, actor, null);
     await revokeInvitation(ctx, actor, { companyId: null, invitationId: items[0]?.id ?? '' });
 
-    await expect(isSetupStepSet(ctx, actor, 'extras', NOTHING)).resolves.toBe(false);
-    await expect(isSetupStepSet(ctx, actor, 'people', NOTHING)).resolves.toBe(false);
+    await expect(isSetupStepSet(ctx, actor, 'extras')).resolves.toBe(false);
+    await expect(isSetupStepSet(ctx, actor, 'people')).resolves.toBe(false);
   });
 
-  it.each([
-    ['email', { SMTP_URL: 'smtp://smtp.adiutor.test:587' }],
-    [
-      'email',
-      {
-        IMAP_URL: 'imaps://replies:secret@imap.adiutor.test',
-        EMAIL_REPLY_ADDRESS: 'help@adiutor.test',
-      },
-    ],
-    ['requests', { ATTACHMENTS_STORAGE: 'local', ATTACHMENTS_DIR: '/data' }],
-  ] as const)("counts what the server's environment sets in %s", async (step, environment) => {
-    await expect(isSetupStepSet(ctx, await admin(), step, environment)).resolves.toBe(true);
+  it("doesn't count what the server's environment sets", async () => {
+    const actor = await admin();
+    const provider = { clientId: 'client', clientSecret: 'secret' };
+    Object.assign(environmentCredentials, { github: provider, google: provider });
+    const before = { ...env };
+    onTestFinished(() => {
+      Object.keys(env).forEach((key) => Reflect.deleteProperty(env, key));
+      Object.assign(env, before);
+    });
+    Object.assign(env, {
+      SMTP_URL: 'smtp://smtp.adiutor.test:587',
+      IMAP_URL: 'imaps://replies:secret@imap.adiutor.test',
+      EMAIL_REPLY_ADDRESS: 'help@adiutor.test',
+      ATTACHMENTS_STORAGE: 'local',
+      ATTACHMENTS_DIR: '/data',
+    });
+
+    await expect(isSetupStepSet(ctx, actor, 'email')).resolves.toBe(false);
+    await expect(isSetupStepSet(ctx, actor, 'requests')).resolves.toBe(false);
   });
 });
 
 describe('passSetupStep', () => {
-  it('stores a step with nothing in it as skipped, and as done once something is', async () => {
+  it('stores a step as done when its defaults are kept', async () => {
     const actor = await admin();
 
-    await expect(passSetupStep(ctx, actor, 'branding')).resolves.toBe('skipped');
+    await expect(passSetupStep(ctx, actor, 'branding', 'done')).resolves.toBe('done');
+    await expect(readSetupGuide(db)).resolves.toEqual({
+      steps: { basics: 'done', branding: 'done' },
+      finishedAt: null,
+    });
+  });
+
+  it('stores a skipped step as skipped, and as done once something in it is set', async () => {
+    const actor = await admin();
+
+    await expect(passSetupStep(ctx, actor, 'branding', 'skipped')).resolves.toBe('skipped');
     await expect(readSetupGuide(db)).resolves.toEqual({
       steps: { basics: 'done', branding: 'skipped' },
       finishedAt: null,
     });
 
     await saveSettings(db, { 'brand.accent': '#0e5655' });
-    await expect(passSetupStep(ctx, actor, 'branding')).resolves.toBe('done');
+    await expect(passSetupStep(ctx, actor, 'branding', 'skipped')).resolves.toBe('done');
     await expect(readSetupGuide(db)).resolves.toEqual({
       steps: { basics: 'done', branding: 'done' },
       finishedAt: null,
@@ -274,7 +289,7 @@ describe('passSetupStep', () => {
           ...guide,
           steps: { ...guide.steps, email: 'done' },
         })),
-      () => passSetupStep(ctx, actor, 'extras'),
+      () => passSetupStep(ctx, actor, 'extras', 'skipped'),
     );
     expect(second).toEqual({ status: 'fulfilled', value: 'skipped' });
     await expect(readSetupGuide(db)).resolves.toEqual({
@@ -285,7 +300,7 @@ describe('passSetupStep', () => {
 
   it('stores nothing on an installation without a guided setup', async () => {
     const actor = await staffActor(db, 'platform_admin', 'jane@adiutor.test');
-    await passSetupStep(ctx, actor, 'branding');
+    await passSetupStep(ctx, actor, 'branding', 'done');
     await expect(readSetupGuide(db)).resolves.toBeNull();
   });
 });

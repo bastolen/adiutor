@@ -259,16 +259,17 @@ its menu, and one step per page beside it:
   shown, since the button that led there is gone, unless the address names a card. The page after
   the last step has a check and "Setup finished" in the position's place, without a bar.
 - **The buttons** (`StepActions`) are one row under the last card: **Back** at the left, the button
-  that goes on at the right, full width below each other on a phone. An optional step's says **Skip
-  for now**, as a secondary button, while nothing in the step is set, and **Continue** once
-  something is; on a phone **Finish later** is at the foot of the Steps sheet. When the step can't
-  be left yet, the button stays focusable and the reason stands beside it.
+  that goes on at the right, full width below each other on a phone. An optional step has **Skip for
+  now** beside **Continue**, as a secondary button, while nothing in the step is set; on a phone
+  **Finish later** is at the foot of the Steps sheet. When the step can't be left yet, the button
+  stays focusable and the reason stands beside it.
 - **A check** (`CheckRow`) is a `SettingRow` that says how one part is: its value is a badge
   (**Fine**, **Needs attention** or **Not set up**), its note says what that means with a link to
   the guide, and it has at most one button. A `Banner` above the card counts what needs attention;
   what isn't set up yet doesn't count.
-- **The frame** (`src/app/setup/`) has the theme and language button at the foot of the list
-  (`PreferencesMenu inline`), with **Sign out** once there's an account. The logo leads to the
+- **The frame** (`src/app/setup/`) has the version and the app's own account menu (`AccountMenu`) at
+  the foot of the list, as the app's sidebar does. Before there's an account, on the first step, the
+  theme and language button (`PreferencesMenu inline`) is there instead. The logo leads to the
   dashboard only once the required steps are done, as it would only lead back before.
 
 ### The cards next to a request
@@ -808,18 +809,19 @@ with VoiceOver on the board is manual.
 The site supports light and dark mode. Visitors choose **System** (the default, following their
 device), **Light** or **Dark**:
 
-- **Signed out** (`AuthLayout`, and `CenteredLayout` for the 404, sign-in error and error pages): one
-  button for the theme and the language (`PreferencesMenu` in
-  `src/components/layout/preferences-menu.tsx`), on every page without the account menu: floating
-  in the bottom-right corner from tablet width, and at the end of the page below that, where a
-  fixed button would cover the page's last links on a small phone. It shows
-  two icons split by a thin line, the current theme's and the language's flag, and is named in
-  full for screen readers ("Theme and language: System, English (US)"). Its Radix menu has the
-  theme as the same row of three icons as the account menu, then the language: Default first (a
-  globe where the flags go; it follows Adiutor's default language), then the languages, each with
+- **Signed out** (`AuthLayout`, and `CenteredLayout` for the 404, sign-in error and error pages):
+  one button for the theme and the language (`PreferencesMenu` in
+  `src/components/layout/preferences-menu.tsx`), on every page without the account menu (on the
+  setup's first step in its sidebar): floating in the bottom-right corner from tablet width, and at
+  the end of the page below that, where a fixed button would cover the page's last links on a small
+  phone. It shows two icons split by a thin line, the current theme's and the language's flag, and
+  is named in full for screen readers ("Theme and language: System, English (US)"). Its Radix menu
+  has the theme as the same row of three icons as the account menu, then the language: Default first
+  (a globe where the flags go; it follows Adiutor's default language), then the languages, each with
   its flag, named in itself and marked with its `lang` (see
   [Languages](i18n.md#how-the-language-is-chosen)).
-- **Signed in:** a row of three icons in the account menu (`src/app/(app)/account-menu.tsx`).
+- **Signed in:** a row of three icons in the account menu (`src/app/(app)/account-menu.tsx`), which
+  the setup has too once there's an account.
 
 Choosing a theme keeps the menu open, so the result shows at once.
 

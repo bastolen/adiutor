@@ -90,7 +90,7 @@ A video is played a part at a time: let the proxy pass the `Range` header and th
 
 ## Backups and moving storage
 
-**Back up the files with the database.** A file is found by its row in the database, and a row whose file is gone can't be downloaded.
+**Back up the files with the database.** A file is found by its row in the database, and a row whose file is gone can't be downloaded. For files in Docker's `attachments` volume, [Upgrading](/self-hosting/upgrading/#backups) has the commands that copy them out and put them back.
 
 Every storage keeps files at the same paths: `attachments/<two characters>/<ID>`, their previews at `previews/<two characters>/<ID>` and the large pages of PDFs at `pages/<two characters>/<ID>`. To move to another storage, copy everything under `attachments/`, `previews/` and `pages/` there as it is (with `rclone copy`, say), then switch the storage.
 

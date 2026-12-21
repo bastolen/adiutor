@@ -5,17 +5,14 @@
  */
 'use client';
 
-import { ListChecks, LogOut } from 'lucide-react';
+import { ListChecks } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
 
-import signOutAndLeave from '@/components/auth/sign-out';
 import Logo from '@/components/brand/logo';
 import PoweredBy from '@/components/layout/powered-by';
 import PreferencesMenu from '@/components/layout/preferences-menu';
-import Alert from '@/components/ui/alert';
 import Button from '@/components/ui/button';
 import Sheet from '@/components/ui/sheet';
 import StepNav, { type StepNavItem } from '@/components/ui/step-nav';
@@ -31,15 +28,29 @@ import {
   setupPath,
 } from '@/lib/setup';
 
+import AccountMenu from '../(app)/account-menu';
+
 /** The groups of steps, in the order the list shows them. */
 const GROUPS: readonly SetupStepGroup[] = ['required', 'optional', 'finish'];
+
+/** The Admin as their account menu shows them, to themselves only. */
+interface SignedInAdmin {
+  /** Their name. */
+  name: string;
+  /** Their email address. */
+  email: string;
+  /** Their picture's address, or `null` for their initials. */
+  picture: string | null;
+  /** Whether a staff member is signed in as them. */
+  signedInAs: boolean;
+}
 
 /** Props for {@link SetupNavigation}. */
 interface SetupNavigationProps {
   /** Every step with its state, in order (`setupSteps`). */
   steps: readonly SetupStep[];
-  /** Whether the Admin is signed in, so they can sign out and, once it's their turn, leave. */
-  signedIn: boolean;
+  /** The signed-in Admin, or `null` on a fresh install, before anyone has an account. */
+  admin: SignedInAdmin | null;
   /** Which version runs, for the Admin (`buildInfoFor`); `null` before that. */
   build: BuildInfo | null;
 }
@@ -78,25 +89,23 @@ function SetupLogo({
 }
 
 /**
- * The logo, the steps, and at the foot the theme and language button, Sign
- * out and which version runs, used in both the sidebar and the sheet. The
- * sheet also has Finish later, which is beside the step's heading on large
- * screens (`SetupStepHeader`), once every required step is done and until the last
- * page, which has its own way to the dashboard.
+ * The logo, the steps, and at the foot which version runs and the app's own
+ * account menu, as in the app's navigation, used in both the sidebar and the
+ * sheet. Before there's an account, the theme and language button is there
+ * instead. The sheet also has Finish later, which is beside the step's
+ * heading on large screens (`SetupStepHeader`), once every required step is
+ * done and until the last page, which has its own way to the dashboard.
  */
 function SetupPanel({
   steps,
-  signedIn,
+  admin,
   build,
   onNavigate = undefined,
 }: SetupNavigationProps & { onNavigate?: () => void }) {
   const t = useTranslations('setup.navigation');
   const tSteps = useTranslations('setup.steps');
-  const tCommon = useTranslations('common');
   const pathname = usePathname();
   const mayLeave = areRequiredStepsDone(steps);
-  const [signingOut, setSigningOut] = useState(false);
-  const [signOutFailed, setSignOutFailed] = useTransientState(false);
   /**
    * How a step stands, in a word; nothing for one that's simply next.
    *
@@ -124,19 +133,6 @@ function SetupPanel({
     };
   });
 
-  /**
-   * Ends the session and loads the sign-in page afresh in every tab
-   * (`signOutAndLeave`); when the session didn't end, the message shows.
-   */
-  const signOut = async () => {
-    setSignOutFailed(false);
-    setSigningOut(true);
-    if (!(await signOutAndLeave())) {
-      setSigningOut(false);
-      setSignOutFailed(true);
-    }
-  };
-
   return (
     <div className="flex h-full flex-col gap-6 overflow-y-auto p-4">
       <div className="w-fit px-1.5 py-1">
@@ -154,9 +150,6 @@ function SetupPanel({
         />
       </div>
       <div className="flex flex-col gap-3">
-        <Alert tone="error" alsoToast onDismiss={() => setSignOutFailed(false)}>
-          {signOutFailed ? tCommon('signOutFailed') : null}
-        </Alert>
         {onNavigate && mayLeave && pathname !== SETUP_DONE_PATH && (
           <Button asChild variant="secondary" className="w-full">
             <Link href={DEFAULT_SIGNED_IN_PATH} onClick={onNavigate}>
@@ -164,16 +157,17 @@ function SetupPanel({
             </Link>
           </Button>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-          <PreferencesMenu inline />
-          {signedIn && (
-            <Button variant="ghost" size="sm" loading={signingOut} onClick={signOut}>
-              {!signingOut && <LogOut aria-hidden="true" />}
-              {t('signOut')}
-            </Button>
-          )}
-        </div>
+        {admin === null && <PreferencesMenu className="mx-1" inline />}
         <PoweredBy className="px-1.5" build={build} />
+        {admin !== null && (
+          <AccountMenu
+            name={admin.name}
+            email={admin.email}
+            picture={admin.picture}
+            signedInAs={admin.signedInAs}
+            onNavigate={onNavigate}
+          />
+        )}
       </div>
     </div>
   );
@@ -183,7 +177,7 @@ function SetupPanel({
  * The navigation. On large screens it's a fixed sidebar. On small screens, a
  * top bar with a "Steps" button opens it in a side `Sheet`: focus stays
  * inside while it's open, Escape closes it (focus goes back to the button),
- * and choosing a step closes it.
+ * and choosing a step closes it, also "Account settings" in its account menu.
  */
 export default function SetupNavigation(props: SetupNavigationProps) {
   const t = useTranslations('setup.navigation');

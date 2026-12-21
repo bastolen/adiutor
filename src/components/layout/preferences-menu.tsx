@@ -1,7 +1,7 @@
 /**
  * @file Button for choosing the theme and the language, on the pages without
- * the account menu (`AuthLayout`, `CenteredLayout` and the setup, where it's
- * part of the sidebar instead, `inline`): floating in the
+ * the account menu (`AuthLayout`, `CenteredLayout` and the setup's first
+ * step, where it's part of the sidebar instead, `inline`): floating in the
  * bottom-right corner from tablet width, and at the end of the page below
  * that, where a fixed button would cover the page's last links on a small
  * phone. Signed in, the theme is a row in the account menu and

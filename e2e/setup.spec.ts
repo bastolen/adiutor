@@ -126,7 +126,8 @@ test.describe('first run', () => {
       await expect(page.getByRole('heading', { level: 1, name: 'Your account' })).toBeFocused();
       await expect(page.getByText('Step 1 of 9 · Required')).toBeVisible();
       await expect(stepList(page).getByRole('link')).toHaveCount(0);
-      await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /^Account menu/ })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /^Theme and language/ })).toBeVisible();
       await expect(page.getByText("This isn't the server's address")).toHaveCount(0);
       await expectStepAccessible(page);
 
@@ -199,6 +200,17 @@ test.describe('first run', () => {
       await expect(forward).toHaveAttribute('aria-disabled', 'true');
       await expectStepAccessible(page);
 
+      // Who's signed in shows from here, as in the app, with the same menu.
+      const account = page.getByRole('button', { name: /^Account menu/ });
+      await expect(account).toContainText(ADMIN.name);
+      await expect(account).toContainText(ADMIN.email);
+      await expect(page.getByRole('button', { name: /^Theme and language/ })).toHaveCount(0);
+      await account.press('Enter');
+      await expect(page.getByRole('menuitem', { name: 'Sign out' })).toBeVisible();
+      await expectAccessible(page, '[role="menu"]');
+      await page.keyboard.press('Escape');
+      await expect(account).toBeFocused();
+
       await page.goto('/dashboard');
       await expect(page).toHaveURL('/setup/security');
       await page.goto('/setup/basics');
@@ -244,6 +256,21 @@ test.describe('first run', () => {
       await page.goto('/account/security');
       await expect(page).toHaveURL('/account/security');
       await page.goto('/setup/basics');
+
+      // On a phone the account menu is in the sheet with the steps, which closes with the page.
+      const viewport = page.viewportSize() ?? PHONE;
+      await page.setViewportSize(PHONE);
+      await page.getByRole('button', { name: 'Steps' }).press('Enter');
+      const sheet = page.getByRole('dialog', { name: 'Setup steps' });
+      await sheet.getByRole('button', { name: /^Account menu/ }).press('Enter');
+      const settings = page.getByRole('menuitem', { name: 'Account settings' });
+      await expect(settings).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL('/account');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await page.setViewportSize(viewport);
+      await page.getByRole('link', { name: 'Go to the dashboard' }).click();
+      await expect(page).toHaveURL('/setup/basics');
     });
 
     await test.step('the basics start from what’s known, and are saved together', async () => {
@@ -324,6 +351,7 @@ test.describe('first run', () => {
 
     await test.step('a mail server is set up, confirming with the second step first', async () => {
       await expect(page.getByRole('button', { name: 'Skip for now' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible();
       await expectStepAccessible(page);
 
       await backdateMfaConfirmation(ADMIN.email, 20);
@@ -345,7 +373,7 @@ test.describe('first run', () => {
       await expect(toasts(page)).toContainText('Mail server saved.');
       await expect(settingRow(page, 'Mail server')).toContainText('smtp.adiutor.test');
 
-      // Something is set now, so going on is no longer skipping.
+      // Something is set now, so there's nothing left to skip.
       await expect(page.getByRole('button', { name: 'Skip for now' })).toHaveCount(0);
       await page.getByRole('button', { name: 'Continue' }).click();
       await expectStep(page, '/setup/branding', 'Branding');
@@ -372,8 +400,15 @@ test.describe('first run', () => {
       await expectStep(page, '/setup/branding', 'Branding');
       await stepList(page).getByRole('link', { name: 'Requests and features' }).click();
       await expectStep(page, '/setup/requests', 'Requests and features');
-      await page.getByRole('button', { name: 'Skip for now' }).click();
+    });
+
+    await test.step('a step is done with its defaults too', async () => {
+      await expect(page.getByRole('button', { name: 'Skip for now' })).toBeVisible();
+      await page.getByRole('button', { name: 'Continue' }).click();
       await expectStep(page, '/setup/extras', 'Extras');
+      await expect(
+        stepList(page).getByRole('link', { name: 'Requests and features Done' }),
+      ).toBeVisible();
     });
 
     await test.step('the extras add with the dialogs of Settings', async () => {
@@ -456,7 +491,7 @@ test.describe('first run', () => {
         page.getByRole('heading', { level: 1, name: 'Adiutor Tests is ready' }),
       ).toBeFocused();
       await expect(stepList(page).getByRole('link', { name: 'Server check Done' })).toBeVisible();
-      await expect(page.getByRole('link', { name: /^Open step: / })).toHaveCount(2);
+      await expect(page.getByRole('link', { name: /^Open step: / })).toHaveCount(1);
       await expectStepAccessible(page);
 
       await settingRow(page, 'Branding').getByRole('link', { name: 'Open step: Branding' }).click();

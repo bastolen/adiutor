@@ -1,6 +1,7 @@
 /**
  * @file The buttons under one step of something done in several pages, like
- * the guided setup (decision 0097): back, and the one button that goes on.
+ * the guided setup (decision 0097): back, the button that goes on and, where
+ * it can be, one that skips the step.
  *
  * A client component because its ids come from `useId` (why: "Ids stay unique
  * across pages kept alive" in docs/design.md).
@@ -11,7 +12,10 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { useId } from 'react';
 
-import Button from './button';
+import Button, { type ButtonProps } from './button';
+
+/** What a submit button sends, and whether its form is being sent (`whileRunning`). */
+type SubmitProps = Pick<ButtonProps, 'name' | 'value' | 'loading' | 'disabled'>;
 
 /** Props for {@link StepActions}. */
 interface StepActionsProps {
@@ -19,8 +23,6 @@ interface StepActionsProps {
   back?: { href: string; label: string } | null;
   /** The text of the button that goes on. */
   forwardLabel: string;
-  /** `secondary` when going on leaves the step as it was, e.g. skipping it. */
-  forwardVariant?: 'primary' | 'secondary';
   /**
    * The next step's page, when nothing has to be saved to go there. Left
    * out, the button submits the form it's in.
@@ -28,6 +30,10 @@ interface StepActionsProps {
   forwardHref?: string;
   /** Whether the form is being sent. */
   loading?: boolean;
+  /** What the button that goes on sends, when there's a second one beside it. */
+  forwardProps?: SubmitProps;
+  /** A second button that submits the form, before the one that goes on, e.g. to skip the step. */
+  skip?: (SubmitProps & { label: string }) | null;
   /**
    * Why the step can't be left yet, shown beside the button, which then
    * ignores presses but keeps its place in the tab order, so the reason is
@@ -38,16 +44,17 @@ interface StepActionsProps {
 
 /**
  * One row under the step's last card, as wide as the column: Back at the
- * left, the button that goes on at the right. On a phone they're full width
- * below each other, the one that goes on first, with the reason it can't be
- * pressed under it.
+ * left, the button that goes on at the right, after the one that skips the
+ * step. On a phone they're full width below each other, the one that goes on
+ * first, with the reason it can't be pressed under it.
  */
 export default function StepActions({
   back = null,
   forwardLabel,
-  forwardVariant = 'primary',
   forwardHref = undefined,
   loading = false,
+  forwardProps = {},
+  skip = null,
   blockedReason = '',
 }: StepActionsProps) {
   const reasonId = useId();
@@ -74,17 +81,31 @@ export default function StepActions({
             {blockedReason}
           </p>
         )}
+        {skip && (
+          <Button
+            type="submit"
+            variant="secondary"
+            name={skip.name}
+            value={skip.value}
+            disabled={skip.disabled}
+            loading={skip.loading}
+            className="max-sm:w-full"
+          >
+            {skip.label}
+          </Button>
+        )}
         {forwardHref !== undefined && !blocked ? (
-          <Button asChild variant={forwardVariant} className="max-sm:w-full">
+          <Button asChild className="max-sm:w-full">
             <Link href={forwardHref}>{forward}</Link>
           </Button>
         ) : (
           <Button
             type={forwardHref === undefined ? 'submit' : 'button'}
-            variant={forwardVariant}
-            disabled={blocked}
-            focusableWhenDisabled
-            loading={loading}
+            name={forwardProps.name}
+            value={forwardProps.value}
+            disabled={blocked || forwardProps.disabled}
+            focusableWhenDisabled={blocked}
+            loading={loading || forwardProps.loading}
             aria-describedby={blocked ? reasonId : undefined}
             className="max-sm:w-full"
           >

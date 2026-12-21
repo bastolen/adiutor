@@ -13,7 +13,7 @@ Adiutor sends sign-in links and codes, password resets, invitations and reminder
 
 There are two places, and the environment wins:
 
-- **Settings.** A staff Admin sets the mail server on Settings › **General**, on the **Mail server** row of the **Email** card, and presses **Set up** (or **Edit**), then **Test and save mail server**. Adiutor sends a test email through it to the staff Admin who saves it, and only then keeps it. The row is described in [Mail server](/settings/mail-server/).
+- **Settings.** A staff Admin sets the mail server on Settings › **General**, on the **Mail server** row of the **Email** card, and presses **Set up** (or **Edit**), then **Test and save mail server**. Adiutor sends a test email through it to the staff Admin who saves it, and only then keeps it. The row is described in [Mail server](/settings/mail-server/). The setup of a new installation has the same row, in its step **Email and sign-in**.
 - **The environment.** `SMTP_URL` sets the mail server and `EMAIL_FROM` the sender. When `SMTP_URL` is set, Settings only shows the mail server, without its password. When `EMAIL_FROM` is set, it wins over the sender saved in Settings, even with the mail server saved there.
 
 Why you might set `SMTP_URL` yourself: a mail server saved in Settings lets staff Admins choose where every email goes, sign-in links included, and makes the server connect to any address it can reach. If you don't want your staff Admins to have that power, set `SMTP_URL` in the environment.

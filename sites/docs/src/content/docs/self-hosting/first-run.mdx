@@ -7,6 +7,15 @@ sidebar:
 
 import { Steps, Tabs, TabItem, Code } from '@astrojs/starlight/components';
 import { DOCKER_IMAGE } from '@adiutor-sites/shared/version';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import setupBasicsDark from '../../../assets/screens/self-hosting/setup-basics-dark.png';
+import setupBasicsLight from '../../../assets/screens/self-hosting/setup-basics-light.png';
+import setupChecksDark from '../../../assets/screens/self-hosting/setup-checks-dark.png';
+import setupChecksLight from '../../../assets/screens/self-hosting/setup-checks-light.png';
+import setupDoneDark from '../../../assets/screens/self-hosting/setup-done-dark.png';
+import setupDoneLight from '../../../assets/screens/self-hosting/setup-done-light.png';
+import setupEmailDark from '../../../assets/screens/self-hosting/setup-email-dark.png';
+import setupEmailLight from '../../../assets/screens/self-hosting/setup-email-light.png';
 
 This page is for the operator who has just started Adiutor for the first time. It covers setting up the staff and the first Admin, protecting that account, recovering from a lost setup, and the checklist to go through before you share the address.
 
@@ -28,7 +37,13 @@ Until setup is done, `/setup` is open to anyone who can reach the site, and whoe
 
 </Steps>
 
-Those three steps are required. Five more follow, and each can be skipped. Settings' own cards and dialogs are shown in them, and they save as soon as you use them:
+<GuideScreenshot
+  light={setupBasicsLight}
+  dark={setupBasicsDark}
+  alt="Step 3 of 9, Basics, with the list of steps beside it: Your account and Two-step verification are done. The form has the name shown to users, the languages people can choose, the default language, the default time zone and the default time format, with 24-hour chosen, and a Save and continue button."
+/>
+
+Those three steps are required. Five more follow, and each can be skipped. They change the same settings as the pages of Settings, and save as soon as you use them:
 
 - **Email and sign-in:** the mail server, incoming mail, and signing in with GitHub or Google. Without a mail server nobody gets an invitation or a sign-in link.
 - **Branding:** your logo and colours, and light or dark mode. Until you change them, people see Adiutor's.
@@ -36,7 +51,13 @@ Those three steps are required. Five more follow, and each can be skipped. Setti
 - **Extras:** request types, fields, tags, shared replies, SLAs and integrations. Each is in Settings, on the tab its card is named after.
 - **People:** invite the other staff and add your first company. Without a mail server, nobody can be invited yet, and the step links to **Email and sign-in**.
 
-The steps open in any order. A step's button says **Skip for now** while nothing in it is set, and **Continue** once something is. Press **Finish later** beside a step's heading, or at the foot of **Steps** on a phone, to go to your dashboard. There, **Finish setting up** lists the steps you haven't done or skipped, until you finish the setup or dismiss it.
+<GuideScreenshot
+  light={setupEmailLight}
+  dark={setupEmailDark}
+  alt="Step 4 of 9, Email and sign-in, marked optional: the Email card with a Mail server and an Incoming mail row, and the Sign in with GitHub or Google card, each row with a Set up button. Back, Skip for now and Continue are at the bottom, and Finish later at the top."
+/>
+
+Once the required steps are done, the others open in any order. Press **Continue** when a step is as you want it, also when its defaults are fine: the step is then done. Press **Skip for now** to come back to it later: the last page lists it. That button is there only until you change or add something in the step. Press **Finish later** beside a step's heading, or at the foot of **Steps** on a phone, to go to your dashboard. There, **Finish setting up** lists the steps you haven't done or skipped, until you finish the setup or dismiss it.
 
 The last step is **Server check**. It looks at five things and says for each whether it's **Fine**, **Needs attention** or is **Not set up**, with a link to the page of this guide that helps:
 
@@ -44,15 +65,27 @@ The last step is **Server check**. It looks at five things and says for each whe
 - **Background jobs:** when the last tick started. On a new server it says **Waiting for the first run** for the first 10 minutes.
 - **Your IP address:** the address the server sees you at. Compare it with your own, for example with `curl https://icanhazip.com`. If it's another one, or a private address while you're not on the same network, see [Reverse proxy](/self-hosting/reverse-proxy/).
 - **Mail server:** what emails go out through. **Send a test email** sends one to your own address.
-- **File storage:** where attached files are kept, and whether a folder or an SFTP server can be reached. A bucket isn't contacted; saving it again in **Requests and features** tests it.
+- **File storage:** where attached files are kept, and whether a folder or an SFTP server can be reached. A bucket isn't contacted; saving it again in **Requests and features** tests it. With the install script's Compose file, a new installation says **Needs attention** here until you press **Set up this folder** in **Requests and features**, which marks the volume as Adiutor's.
+
+<GuideScreenshot
+  light={setupChecksLight}
+  dark={setupChecksDark}
+  alt="Step 9 of 9, Server check. It says everything's fine. Address, Background jobs, Your IP address and Mail server each say Fine, and File storage says Not set up, with a Set up button. Check again is above the list and Finish setup below it."
+/>
 
 **Check again** looks afresh. Nothing on the page stops you: press **Finish setup** whenever you like. The page after it lists what you skipped, each with **Open step**.
 
+<GuideScreenshot
+  light={setupDoneLight}
+  dark={setupDoneDark}
+  alt="The last page, Adiutor is ready, with the skipped steps Branding and Requests and features, each with an Open step button, and the buttons Go to your dashboard and Open Settings."
+/>
+
 Two things happen without a field. Your browser's time zone becomes your own. And the address you entered counts as verified, since you run the installation.
 
-You can stop halfway. Sign in again, on any browser, and Adiutor takes you to the step you were at. Until the three required steps are done, only your account pages open besides them.
+You can stop halfway and sign in again later, on any browser. Until the three required steps are done, Adiutor takes you to the one that's left, and only your account pages open besides them. After that you land on your dashboard, where **Finish setting up** leads on.
 
-The first step works once. As soon as any account exists, `/setup` shows the "not found" page to everyone but a staff Admin, so nobody can use it to take over an installation. If someone fills in the form at the same moment as you, only the first gets the account; the other reads "Someone else has just set this up."
+The first step works once. As soon as any account exists, `/setup` shows the "not found" page to everyone but a staff Admin, so nobody can use it to take over an installation. If someone fills in the form at the same moment as you, only the first gets the account; the other reads "This installation has just been set up. If that was you, sign in."
 
 You can change all of the basics later in Settings › **General**, or open the steps again with **Setup guide** at the top of Settings.
 

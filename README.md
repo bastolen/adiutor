@@ -134,6 +134,9 @@ solution the company approves. Your staff see every company's requests; each com
 - **Sign in as a user.** Staff Admins, Managers and Support can see Adiutor the way a user does, to
   find out what isn't working for them. It lasts 30 minutes at most, and the user gets an email.
   See [Signing in as a user](docs/authentication.md#signing-in-as-a-user).
+- **Setup in the browser.** A new installation is set up step by step: your account, two-step
+  verification and the basics are required, everything else can be skipped, and the last step is a
+  check of the server. See [First run](https://docs.adiutor.dev/self-hosting/first-run/) in the guide.
 - **Background jobs.** Reminders, clean-ups and emails that can wait run in the background and are
   tried again when they fail. Staff Admins and Managers follow them under Logs → Jobs. See
   [Background jobs](docs/jobs.md).
@@ -200,8 +203,9 @@ pnpm dev
 ```
 
 Open <http://localhost:3000>. On the first run it goes to `/setup`, where you create your Admin
-account, protect it with two-step verification and choose the name users see. After that, sign in at `/auth`. Every email the app sends shows
-up in Mailpit at <http://localhost:8025>.
+account, protect it with two-step verification and choose the name users see, the languages and the
+times. The five steps after that can be skipped, and the last step checks the server. After that,
+sign in at `/auth`. Every email the app sends shows up in Mailpit at <http://localhost:8025>.
 
 To try every role, `pnpm db:seed --yes` replaces the local data with test companies and accounts
 (`scripts/seed-dev.ts` lists them) and sample requests, some with files attached; add

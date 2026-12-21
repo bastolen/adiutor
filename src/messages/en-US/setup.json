@@ -6,7 +6,6 @@
       "open": "Steps",
       "description": "Every step of the setup, and how it stands.",
       "close": "Close steps",
-      "signOut": "Sign out",
       "done": "Done",
       "locked": "Not available yet",
       "required": "Required",
