@@ -12,7 +12,6 @@ import { allowsEmailCodes, hasMfa, mfaMethodFromPath } from '@/lib/authz/mfa';
 import { firstRow } from '@/lib/defined';
 import { ACTING_AS_CHANGED_COOKIE } from '@/lib/sign-in/auth-cookies';
 import { isMfaProvider } from '@/lib/sign-in/oauth-providers';
-import { availableProviders } from '@/lib/sign-in/providers';
 
 import {
   CODE_PATHS,
@@ -202,7 +201,7 @@ async function reactToSignInChange(
       );
       const mfa = total === 1 ? await loadMfaContext(db, userId) : null;
       const hadMfa =
-        mfa !== null && hasMfa({ ...mfa.state, passkeyCount: 0 }, mfa.mfaRole, availableProviders);
+        mfa !== null && hasMfa({ ...mfa.state, passkeyCount: 0 }, mfa.mfaRole, mfa.available);
       if (mfa && !hadMfa && ctx.context.session) {
         await markSessionVerified(ctx.context.session.session.id, 'passkey');
       }

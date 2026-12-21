@@ -303,3 +303,6 @@ export function latinWords(name: string, separator: '-' | '_'): string {
 export function slugify(name: string): string {
   return latinWords(name, '-').slice(0, SLUG_MAX_LENGTH);
 }
+
+/** Longest client ID or client secret of a sign-in provider (GitHub, Google) Settings takes. */
+export const PROVIDER_FIELD_MAX_LENGTH = 255;

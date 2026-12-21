@@ -1,72 +1,104 @@
 ---
 title: 'Sign-in providers'
-description: 'Letting people sign in with GitHub or Google: creating the apps and their callback addresses.'
+description: 'Letting people sign in with GitHub or Google: creating the apps and their callback addresses, and entering them in Settings or the environment.'
 sidebar:
   order: 10
 ---
 
 import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import providerDark from '../../../assets/screens/settings/sign-in-provider-dark.png';
+import providerLight from '../../../assets/screens/settings/sign-in-provider-light.png';
 
-This page is for operators who let people sign in with GitHub or Google. It covers creating the app at each provider, the variables to set, how GitHub's two-step verification counts as MFA, and turning a provider off.
+This page is for staff Admins and operators who let people sign in with GitHub or Google. It covers creating the app at each provider, entering its client ID and secret in **Settings** or in the server's environment, how GitHub's two-step verification counts as MFA, and turning a provider off.
 
-Both are optional. Each shows up on the sign-in page once both its client ID and its client secret are set, as a **Continue with GitHub** or **Continue with Google** button. Without them, people sign in with a password, a passkey or an email link.
+Both are optional. Each shows up on the sign-in page once it's set up, as a **Continue with GitHub** or **Continue with Google** button. Without them, people sign in with a password, a passkey or an email link.
 
 Nobody gets an account by signing in with a provider: accounts come from invitations only. A provider only gives people with an account another way in. When someone signs in with a provider account that isn't connected yet, Adiutor connects it to the account with the same email address, if the provider says it verified that address. People can also connect and disconnect GitHub and Google themselves under **Connected accounts** on their Security page. A connection made at sign-in is told to its owner by email, and on an account with a second step it stays unconfirmed until the owner presses **Confirm**. See [Account security](/using/account-security/) and [Signing in](/using/signing-in/).
 
-Adiutor's address is the one you set as `BETTER_AUTH_URL`. The examples use `https://adiutor.dev`. Where a step says to restart Adiutor, restart it so it reads the changed environment: with Docker Compose, `docker compose up -d` (`docker compose restart` keeps the old settings).
+Adiutor's address is the one you set as `BETTER_AUTH_URL`. The examples use `https://adiutor.dev`.
 
 ## GitHub
 
 <Steps>
 
-1. On GitHub, open Settings › Developer settings › OAuth Apps (`https://github.com/settings/developers`) and create a new OAuth app.
-2. Set the homepage URL to `https://adiutor.dev` and the authorization callback URL to `https://adiutor.dev/api/auth/callback/github`.
-3. Create a client secret, and set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` in the server's environment.
-4. Restart Adiutor. The sign-in page now shows **Continue with GitHub**.
+1. In Adiutor, open **Settings**. On the **General** tab, find the card **Sign in with GitHub or Google** and press **Set up** next to **GitHub**. If your second step is more than 15 minutes old, you confirm it's you first.
+2. Press **Copy** next to **Callback address**, for example `https://adiutor.dev/api/auth/callback/github`.
+3. On GitHub, open Settings › Developer settings › OAuth Apps (`https://github.com/settings/developers`) and create a new OAuth app. Set the homepage URL to `https://adiutor.dev` and paste the callback address as the authorization callback URL.
+4. Create a client secret at GitHub, and enter it in Adiutor with the client ID, as **Client ID** and **Client secret**.
+5. Press **Save and turn on**. Adiutor tries them at GitHub first. If GitHub doesn't accept them, nothing is saved and the dialog says why.
 
 </Steps>
+
+The sign-in page shows **Continue with GitHub** right away, without a restart.
+
+<GuideScreenshot
+  light={providerLight}
+  dark={providerDark}
+  alt="The Sign in with GitHub dialog with the callback address https://adiutor.dev/api/auth/callback/github and its Copy button, an example client ID and client secret typed in, and the Save and turn on button."
+/>
 
 ## Google
 
 <Steps>
 
-1. In the Google Cloud console, open APIs and services › Credentials (`https://console.cloud.google.com/apis/credentials`) and create an OAuth client of the type Web application.
-2. Add the authorised redirect URI `https://adiutor.dev/api/auth/callback/google`.
-3. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the server's environment.
-4. Restart Adiutor. The sign-in page now shows **Continue with Google**.
+1. On the same card, press **Set up** next to **Google**, and copy the **Callback address**, for example `https://adiutor.dev/api/auth/callback/google`.
+2. In the Google Cloud console, open APIs and services › Credentials (`https://console.cloud.google.com/apis/credentials`) and create an OAuth client of the type Web application. Add the callback address as an authorised redirect URI.
+3. Enter the **Client ID** and **Client secret** Google gives you, and press **Save and turn on**.
 
 </Steps>
+
+The sign-in page shows **Continue with Google** right away.
+
+## Changing the client ID or secret
+
+Press **Edit** next to the provider. The client secret is kept encrypted and never shown again. Leave **Client secret** empty to keep the saved one, as long as the client ID stays the same; another client ID needs its own secret. **Test and save** tries them at the provider first, as before.
+
+Every staff Admin gets an email when a provider is set up, changed or turned off.
+
+If the row says **Needs its secret**, the saved secret can't be read any more, because the auth secret it was encrypted with is gone (see [Rotating the auth secret](/self-hosting/secrets-and-incidents/#rotating-the-auth-secret)). Nobody can sign in with that provider until you press **Edit** and enter the client secret again. A staff Admin whose only second step is GitHub can't confirm it's them with it then: another staff Admin enters it, or you set GitHub in the server's environment.
+
+## From the server's environment
+
+You can set a provider in the server's environment instead: `GITHUB_CLIENT_ID` with `GITHUB_CLIENT_SECRET`, or `GOOGLE_CLIENT_ID` with `GOOGLE_CLIENT_SECRET`. Register the same callback address, set both values and restart Adiutor so it reads them: with Docker Compose, `docker compose up -d` (`docker compose restart` keeps the old settings).
+
+The environment wins over **Settings**. The provider's row then says "Chosen in the server's environment (GITHUB_CLIENT_ID), so it can't be changed here.", and **View** shows its client ID and callback address. What was saved in **Settings** before stays there, and counts again once you remove the values from the environment. Adiutor doesn't try values from the environment at the provider: a wrong one shows up when someone signs in.
 
 ## GitHub's two-step verification as MFA
 
 Staff Admins, staff Managers and the Admin of a company need MFA (see [Account security](/using/account-security/)). A GitHub account that has two-factor authentication counts as that second step. Google doesn't.
 
-GitHub counts only while its credentials are set on your server. If you remove `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` while staff or company Admins rely on GitHub as their only MFA, that MFA stops counting. They are then treated like newly invited people: after an email link, they set up a passkey or an authenticator app, and so could whoever controls their inbox.
+GitHub counts only while signing in with it is on. If you turn it off while staff or company Admins rely on GitHub as their only MFA, that MFA stops counting. This holds for everyone else too: someone who chose GitHub as their second step has none then. The Admins are then treated like newly invited people: after an email link, they set up a passkey or an authenticator app, and so could whoever controls their inbox.
 
-While that is the case, staff Admins see a warning on the dashboard, "GitHub sign-in isn't configured on this server", with how many users it affects, and the Users list shows those users as "Needs MFA".
+While that is the case, staff Admins see a warning on the dashboard, "GitHub sign-in is off", with how many users it affects, and the Users list shows those users as "Needs MFA".
 
 ## Turning a provider off
 
 <Steps>
 
 1. Have the Admins who rely on GitHub as their only MFA add a passkey or an authenticator app first.
-2. Remove the provider's two variables from the environment.
-3. Restart Adiutor.
+2. In **Settings**, on the **General** tab, press **Turn off** next to the provider. For GitHub, the question also says how many people have no other second step while their role requires one.
+3. Press **Turn off GitHub** or **Turn off Google**.
 
 </Steps>
 
-Their accounts stay connected, but the provider's button is gone and signing in with it doesn't work until you set the variables again.
+Signing in with it stops at once. Their accounts stay connected, but the provider's button is gone and signing in with it doesn't work until you set it up again. You enter the client ID and secret again then, since both are forgotten.
+
+You can't turn GitHub off while it's your own only second step and your role requires one: add a passkey or an authenticator app first.
+
+If the environment chooses the provider, remove its two variables there and restart Adiutor instead. If **Settings** has it saved too, turn it off there as well after the restart.
 
 ## Preview environments
 
-Each environment needs its own callback address registered at the provider: a preview at `https://preview.adiutor.dev` has a callback of `https://preview.adiutor.dev/api/auth/callback/github`, which your app at GitHub or Google doesn't know about. Where you can't register it, leave the provider's variables unset in that environment, so it shows no button that would fail. See [Vercel](/self-hosting/vercel/#settings-per-environment) for settings per environment.
+Each environment needs its own callback address registered at the provider: a preview at `https://preview.adiutor.dev` has a callback of `https://preview.adiutor.dev/api/auth/callback/github`, which your app at GitHub or Google doesn't know about. Where you can't register it, don't set the provider up in that environment, so it shows no button that would fail. See [Vercel](/self-hosting/vercel/#settings-per-environment) for settings per environment.
 
 ## Example
 
-At `https://adiutor.dev`, Alex Admin (`admin@adiutor.dev`) has staff Admin MFA through a GitHub account with two-factor authentication. Before Adiutor's operator removes the GitHub variables, Alex adds a passkey on their Security page. Otherwise, the dashboard warns that one user has no MFA now.
+At `https://adiutor.dev`, Alex Admin (`admin@adiutor.dev`) has staff Admin MFA through a GitHub account with two-factor authentication. Alex wants to turn GitHub off in **Settings**, but the button can't be pressed: the row says that GitHub is Alex's only second step. Alex adds a passkey on their Security page, comes back and presses **Turn off**.
 
 ## Good to know
 
+- Only staff Admins can set providers up, change them or turn them off, and each change is in the [audit log](/staff/logs/).
 - When a callback address doesn't match, the provider refuses, and Adiutor's sign-in error page explains the problem and gives a reference you can look up (see [Logs and errors](/self-hosting/logs-and-errors/#looking-up-an-error-reference)).
 - Keep the client secrets private: see [Secrets and incidents](/self-hosting/secrets-and-incidents/#the-secrets).
 

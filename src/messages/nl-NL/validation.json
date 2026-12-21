@@ -305,6 +305,11 @@
       "username": "Geef de gebruikersnaam waarmee bij de mailbox wordt ingelogd, van hoogstens 320 tekens.",
       "password": "Dat wachtwoord is te lang."
     },
+    "signInProvider": {
+      "provider": "Kies een provider uit de lijst.",
+      "clientId": "Vul de client-ID in zoals de provider die toont, zonder spaties.",
+      "clientSecret": "Vul het clientgeheim in zoals de provider het toont, zonder spaties."
+    },
     "savedReplyTitle": {
       "empty": "Vul een titel in voor de opgeslagen reactie.",
       "tooLong": "Gebruik maximaal {maximum, number} tekens voor de titel van de opgeslagen reactie.",

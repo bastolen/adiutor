@@ -23,7 +23,6 @@ import {
   providerStepUpCookieValue,
   type ProviderStepUpOutcome,
 } from '@/lib/sign-in/oauth-providers';
-import { availableProviders } from '@/lib/sign-in/providers';
 import { REQUEST_LINK_ENDPOINT } from '@/lib/sign-in/request-link';
 import { ACCOUNT_DEACTIVATED, REVERIFY_WRONG_ACCOUNT } from '@/lib/sign-in/sign-in-refusals';
 
@@ -194,7 +193,7 @@ export async function beforeSessionCreate(
       hasMfa(
         { ...mfa.state, twoFactorEnabled: false, authenticator: false },
         mfaRole,
-        availableProviders,
+        mfa.available,
       );
     if (hadMfa) {
       method = null;

@@ -56,6 +56,8 @@
       "smtp_settings_changed": "Cambió el servidor de correo",
       "incoming_mail_changed": "Cambió el buzón de las respuestas por correo",
       "incoming_mail_removed": "Desactivó las respuestas por correo",
+      "sign_in_provider_changed": "Cambió cómo se inicia sesión con un proveedor",
+      "sign_in_provider_turned_off": "Desactivó el inicio de sesión con un proveedor",
       "request_type_added": "Añadió un tipo de solicitud",
       "request_type_changed": "Cambió un tipo de solicitud",
       "request_type_archived": "Archivó un tipo de solicitud",

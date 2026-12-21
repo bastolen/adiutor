@@ -56,6 +56,8 @@
       "smtp_settings_changed": "Mailserver gewijzigd",
       "incoming_mail_changed": "Mailbox voor reacties per e-mail gewijzigd",
       "incoming_mail_removed": "Reageren per e-mail uitgezet",
+      "sign_in_provider_changed": "Heeft gewijzigd hoe mensen met een provider inloggen",
+      "sign_in_provider_turned_off": "Heeft inloggen met een provider uitgezet",
       "request_type_added": "Verzoektype toegevoegd",
       "request_type_changed": "Verzoektype gewijzigd",
       "request_type_archived": "Verzoektype gearchiveerd",

@@ -137,6 +137,16 @@
       "adviceOff": "Emails about requests no longer get a reply address. If you don’t recognise this, check the incoming mail settings and the audit log.",
       "button": "Open the incoming mail settings"
     },
+    "signInProviderChanged": {
+      "subject": "{change, select, turned_on {Signing in with {provider} was set up on {staff}} turned_off {Signing in with {provider} was turned off on {staff}} other {Signing in with {provider} changed on {staff}}}",
+      "reason": "You’re receiving this because you’re a staff Admin on {staff}: staff Admins are told whenever signing in with GitHub or Google changes.",
+      "heading": "{change, select, turned_on {Signing in with {provider} is on} turned_off {Signing in with {provider} is off} other {Signing in with {provider} changed}}",
+      "madeBy": "{change, select, turned_on {{by} set up signing in with {provider} on {staff}.} turned_off {{by} turned off signing in with {provider} on {staff}.} other {{by} changed the client ID or secret for signing in with {provider} on {staff}.}}",
+      "made": "{change, select, turned_on {Signing in with {provider} was set up on {staff}.} turned_off {Signing in with {provider} was turned off on {staff}.} other {The client ID or secret for signing in with {provider} was changed on {staff}.}}",
+      "mfaEnds": "Two-factor authentication at {provider} no longer counts as a second step, so people who need one and had no other set up a passkey or an authenticator app when they next sign in.",
+      "advice": "If you don’t recognise this, check the sign-in settings and the audit log.",
+      "button": "Open the sign-in settings"
+    },
     "replyNotice": {
       "subject": "Your reply about {reference} wasn’t added",
       "reason": "You’re receiving this because a mail answered an email {staff} sent you about a request.",

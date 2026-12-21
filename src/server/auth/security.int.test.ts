@@ -83,8 +83,8 @@ async function stepUpMethodsOf(
   mfaRole: MfaRole | null,
   options?: Parameters<typeof getStepUpMethods>[1],
 ) {
-  const { mfaState } = defined(await loadActor(db, userId), 'the actor');
-  return getStepUpMethods({ mfaState, mfaRole }, options);
+  const { mfaState, availableProviders } = defined(await loadActor(db, userId), 'the actor');
+  return getStepUpMethods({ mfaState, mfaRole, availableProviders }, options);
 }
 
 describe('getSecurityOverview', () => {
@@ -267,7 +267,9 @@ describe('getStepUpMethods', () => {
     // What the actor brings decides: no user with this setup is stored.
     const loadedWithActor: MfaState = { ...NOTHING_SET_UP, passkeyCount: 1 };
 
-    expect(getStepUpMethods({ mfaState: loadedWithActor, mfaRole: null })).toEqual({
+    expect(
+      getStepUpMethods({ mfaState: loadedWithActor, mfaRole: null, availableProviders: [] }),
+    ).toEqual({
       authenticator: false,
       email: false,
       passkey: true,

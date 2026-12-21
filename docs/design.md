@@ -203,11 +203,13 @@ A setting is a row that says what it is and what it's set to; its form opens in 
 `SettingList`, in a `flush` card:
 
 - **The row** has the setting's name, its value and a note under it, with its buttons at the end. On a
-  phone the buttons stay beside the name and the value goes below. Beside each other they share their
+  phone the buttons stay beside the name and the value goes below. `icon` puts a decorative icon before
+  the name, such as a provider's logo. Beside each other they share their
   first line when there's a note, and are centred otherwise. Keep a note to two lines.
 - **Edit** (`SettingDialog`) opens the form with the long explanation. Saving closes it with a toast;
   a refusal stays in it with what was typed. With nothing set yet the button says **Set up**
-  (`setUp`). `confirmFirst` asks for a recent confirmation before it opens.
+  (`setUp`). `confirmFirst` asks for a recent confirmation before it opens. The dialog is titled with the
+  setting's name, or with `title` where the name alone says too little there (`SettingView` too).
 - **On or off** (`SettingSwitch`, with `OnOffBadge` as the value): **Turn on** works at once, **Turn
   off** asks first and says what it does. Keyboard focus stays on the button as it turns into the
   other.
@@ -218,6 +220,9 @@ A setting is a row that says what it is and what it's set to; its form opens in 
   the default. Anything with more values, or that needs a word about what it does, gets **Edit**.
 - **Set by the server's environment:** the row says so with the variable's name and has no Edit.
   **View** (`SettingView`) shows the details where there are more than fit.
+- **A value to enter elsewhere** (a callback address to register at a provider) is a `CopyField` among
+  the form's fields: whole, never cut off, with **Copy** beside it. What has to be done outside Adiutor
+  gets a `GuideLink` to its page of the guide.
 - **While it saves** the dialog can't be closed (`useStaysOpenWhile` in `modal.tsx`, which every
   `ActionDialog` uses), so the answer of a slow test isn't missed.
 - **A value shown once** (an access token, a webhook's signing secret, an invite link) takes the

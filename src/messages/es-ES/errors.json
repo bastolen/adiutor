@@ -240,6 +240,19 @@
         "folder": "El buzón se ha negado a crear la carpeta Processed, adonde van los correos leídos. Créala tú o revisa lo que puede hacer la cuenta."
       }
     },
+    "signInProviders": {
+      "fromEnvironment": "El entorno del servidor elige estas credenciales, así que no se pueden cambiar aquí.",
+      "confirmationRequired": "Confirma que eres tú con tu segundo paso antes de cambiar cómo se inicia sesión.",
+      "secretNeeded": "Escribe también el secreto de cliente: el guardado solo se conserva para el mismo ID de cliente.",
+      "keepsYourMfa": "Es tu único segundo paso, y tu rol lo exige. Configura antes una llave de acceso o una app de autenticación.",
+      "changedMeanwhile": "No se puede conservar el secreto de cliente guardado: alguien ha cambiado este proveedor mientras guardabas. Vuelve a intentarlo.",
+      "check": {
+        "refused": "El proveedor rechazó el ID de cliente o el secreto de cliente. Compruébalos.",
+        "callback": "El proveedor no conoce la dirección de retorno de este sitio. Añádela allí y vuelve a intentarlo.",
+        "unreachable": "No se pudo contactar con el proveedor, así que no se comprobaron las credenciales. Vuelve a intentarlo en un momento.",
+        "unexpected": "El proveedor dio una respuesta inesperada, así que no se comprobaron las credenciales. Vuelve a intentarlo más tarde."
+      }
+    },
     "branding": {
       "typeNotAllowed": "Elige una imagen PNG o JPEG.",
       "empty": "Ese archivo está vacío.",

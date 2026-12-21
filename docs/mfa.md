@@ -88,8 +88,8 @@ the profile of that sign-in (`refreshSignedInProviderMfa` in
 holds a token (a sign-in with it at the same moment would lend its 2FA); when that account can't
 be told, nothing is checked and the sign-in doesn't count as confirmed. Google can't, so a Google
 account never
-counts. A provider's MFA only counts while its sign-in is configured on the server
-(`availableProviders`). Until an account meets it, every app page sends them to the Security
+counts. A provider's MFA only counts while its sign-in is on, from the server's environment or
+Settings (`loadAvailableProviders`, read for each request). Until an account meets it, every app page sends them to the Security
 page (`getActor()` in `src/server/authz.ts`). When it stops meeting it (2FA turned off at the
 provider, a password added), the requirement applies again, and while
 a provider account with 2FA is still connected they first confirm with it on the step-up page,

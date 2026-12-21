@@ -1,7 +1,7 @@
 /**
  * @file Users: the list of every account, for staff, and the warning about
  * accounts that lost their provider MFA because that provider's sign-in
- * isn't configured on this server.
+ * is off.
  */
 import { and, asc, eq, ilike, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 
@@ -11,7 +11,6 @@ import { mfaRoleOf, mfaStatus, type MfaStatus, unavailableProviderMfa } from '@/
 import type { PlatformRole } from '@/lib/authz/roles';
 import { defined } from '@/lib/defined';
 import { MFA_PROVIDERS, type MfaProvider } from '@/lib/sign-in/oauth-providers';
-import { availableProviders } from '@/lib/sign-in/providers';
 import { type Paged, resolveTableState, type TableState } from '@/lib/tables/table-state';
 import { type PeopleSort, USERS_TABLE } from '@/lib/tables/tables';
 
@@ -23,6 +22,7 @@ import {
   loadMfaStates,
   loadUsersWithProviderMfa,
 } from '../auth/mfa-state';
+import { loadAvailableProviders } from '../auth/providers';
 import type { ServiceContext } from '../context';
 import { paginate, peopleOrder, slicePage } from '../pagination';
 import containsPattern from '../search';
@@ -95,9 +95,10 @@ async function mfaStatuses(
   rows: readonly { id: string; staffRole: PlatformRole | null }[],
 ): Promise<Map<string, MfaStatus>> {
   const ids = rows.map(({ id }) => id);
-  const [states, admins] = await Promise.all([
+  const [states, admins, available] = await Promise.all([
     loadMfaStates(db, ids),
     loadActiveCompanyAdminIds(db, ids),
+    loadAvailableProviders(db),
   ]);
   return new Map(
     rows.map((row) => [
@@ -105,7 +106,7 @@ async function mfaStatuses(
       mfaStatus(
         defined(states.get(row.id), 'the MFA state of a listed user'),
         mfaRoleOf(row.staffRole, admins.has(row.id)),
-        availableProviders,
+        available,
       ),
     ]),
   );
@@ -269,13 +270,13 @@ export async function listUsers(
 export interface ProviderMfaWarning {
   /** How many active accounts, whose role requires MFA, have none because of it. */
   count: number;
-  /** The providers they relied on whose sign-in isn't configured, e.g. `['github']`. */
+  /** The providers they relied on whose sign-in is off, e.g. `['github']`. */
   providers: MfaProvider[];
 }
 
 /**
  * Finds the active accounts whose role requires MFA and whose only MFA is an
- * account of a provider that isn't configured on this server (e.g. after a
+ * account of a provider whose sign-in is off (e.g. after a
  * deploy lost GitHub's credentials, `unavailableProviderMfa`): until it's
  * back, they're asked to set up a passkey or an authenticator app, and so is
  * whoever controls their inbox. Accounts that still have MFA another way
@@ -293,7 +294,7 @@ export async function getProviderMfaWarning(
   if (!getGlobalPermissions(actor).has('users:manage')) {
     return null;
   }
-  const missing = MFA_PROVIDERS.filter((provider) => !availableProviders.includes(provider));
+  const missing = MFA_PROVIDERS.filter((provider) => !actor.availableProviders.includes(provider));
   if (missing.length === 0) {
     return null;
   }
@@ -307,7 +308,9 @@ export async function getProviderMfaWarning(
   ]);
   const lost = userIds.map((id) => {
     const state = states.get(id);
-    return state ? unavailableProviderMfa(state, roles.get(id) ?? null, availableProviders) : [];
+    return state
+      ? unavailableProviderMfa(state, roles.get(id) ?? null, actor.availableProviders)
+      : [];
   });
   const count = lost.filter((providers) => providers.length > 0).length;
   if (count === 0) {

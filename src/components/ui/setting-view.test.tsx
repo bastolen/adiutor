@@ -27,3 +27,15 @@ it('shows what was chosen in a dialog, and gives focus back to its button', asyn
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(view).toHaveFocus();
 });
+
+it('takes a title of its own, while the button keeps the setting’s name', async () => {
+  const user = userEvent.setup();
+  render(
+    <SettingView name="GitHub" title="Sign in with GitHub" description="Chosen elsewhere.">
+      <p>The client ID</p>
+    </SettingView>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'View GitHub' }));
+  expect(screen.getByRole('dialog', { name: 'Sign in with GitHub' })).toBeInTheDocument();
+});

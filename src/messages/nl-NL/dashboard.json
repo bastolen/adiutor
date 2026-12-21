@@ -13,8 +13,8 @@
     },
     "providerMfaWarning": {
       "label": "Gebruikers zonder MFA",
-      "title": "Inloggen met {providers} is niet ingesteld op deze server",
-      "description": "{count, plural, one {# gebruiker met een rol die MFA vereist heeft} other {# gebruikers met een rol die MFA vereist hebben}} nu geen MFA meer: die kwam van {providers} met tweefactorauthenticatie, en dat telt alleen mee zolang inloggen met {providers} hier is ingesteld. Tot die tijd wordt hun gevraagd een passkey of authenticator-app toe te voegen, en dat geldt ook voor iedereen met toegang tot hun inbox. Stel het opnieuw in, of laat hen een passkey of authenticator-app toevoegen.",
+      "title": "Inloggen met {providers} staat uit",
+      "description": "{count, plural, one {# gebruiker met een rol die MFA vereist heeft} other {# gebruikers met een rol die MFA vereist hebben}} nu geen MFA meer: die kwam van {providers} met tweefactorauthenticatie, en dat telt alleen mee zolang inloggen met {providers} aanstaat. Tot die tijd wordt hun gevraagd een passkey of authenticator-app toe te voegen, en dat geldt ook voor iedereen met toegang tot hun inbox. Stel het opnieuw in bij Instellingen, of laat hen een passkey of authenticator-app toevoegen.",
       "action": "Bekijk gebruikers zonder MFA"
     },
     "shortcuts": {

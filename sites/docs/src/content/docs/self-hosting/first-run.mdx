@@ -98,7 +98,7 @@ Go through this list on any server people will reach. Each item links to the pag
 - **The secrets are random and kept safe:** `BETTER_AUTH_SECRET` of at least 32 characters, and `CRON_SECRET` if a cron service calls the jobs endpoint. See [The secrets](/self-hosting/secrets-and-incidents/#the-secrets).
 - **No test data.** Never run `pnpm db:seed` on a server. See [Never on a server](/self-hosting/commands/#never-on-a-server).
 - **The logs are treated as personal data:** limited to the people who run the server, kept about 30 days, and mentioned in your privacy notice. See [Logs are personal data](/self-hosting/logs-and-errors/#logs-are-personal-data).
-- **Sign-in providers that prove two-step verification stay set** while Admins rely on them. See [GitHub's two-step verification as MFA](/self-hosting/sign-in-providers/#githubs-two-step-verification-as-mfa).
+- **Sign-in providers that prove two-step verification stay on** while Admins rely on them. See [GitHub's two-step verification as MFA](/self-hosting/sign-in-providers/#githubs-two-step-verification-as-mfa).
 - **The database is ready for the load.** Each Adiutor process keeps up to 10 connections, gives up connecting after 10 seconds (also when all 10 are busy that long), and has the operating system check a connection that goes silent, so a database that stops answering fails requests instead of holding them. Adiutor sets no time limit on statements itself, because a pooled connection (PgBouncer, such as Neon's pooled address) refuses one set at connection time. If you want one, set it on the role the app connects with, and migrate with a role that has none, since a migration can take longer:
 
   ```sql

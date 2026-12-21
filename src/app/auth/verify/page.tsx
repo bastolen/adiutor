@@ -88,7 +88,7 @@ async function StepUp({ searchParams }: { searchParams: Promise<SearchParams> })
 
   // A confirmed session is only here for a change to how the user signs in.
   const forChange = strong || searchParam(params.for) === 'change' || actor.sessionMfaVerified;
-  // Only the providers configured here (`availableProviders`) are offered, and for a change only
+  // Only the providers configured here (`Actor.availableProviders`) are offered, and for a change only
   // the methods that open its window. They come from the setup the actor was loaded with.
   const methods = getStepUpMethods(actor, { forChange, strong });
   // A different account than the user's own confirmed one names the provider, and never says

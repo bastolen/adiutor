@@ -1098,6 +1098,40 @@
           "repliesTo": "Reacties gaan naar {address}."
         }
       },
+      "signInProviders": {
+        "card": {
+          "title": "Inloggen met GitHub of Google",
+          "description": "Laat mensen die hier een account hebben ook inloggen met GitHub of Google. Het wordt vanzelf gekoppeld als het e-mailadres hetzelfde is."
+        },
+        "clientIdNote": "Client-ID {clientId}",
+        "needsSecret": "Geheim nodig",
+        "secretUnreadable": "Het opgeslagen clientgeheim is niet meer te lezen, dus niemand kan inloggen met {provider}. Vul het opnieuw in.",
+        "keepsOwnMfa": "{provider} is je enige tweede stap, en je rol vereist er een. Stel een passkey of een authenticator-app in voordat je dit uitzet.",
+        "dialogTitle": "Inloggen met {provider}",
+        "dialogDescription": "Registreer bij {provider} een OAuth-app met het callbackadres hieronder, en vul daarna de client-ID en het geheim in die je krijgt.",
+        "callback": {
+          "label": "Callbackadres",
+          "hints": {
+            "github": "Vul dit bij GitHub in als ‘authorization callback URL’.",
+            "google": "Vul dit bij Google in als geautoriseerde omleidings-URI."
+          }
+        },
+        "clientId": "Client-ID",
+        "clientSecret": "Clientgeheim",
+        "secretHint": "Wordt versleuteld bewaard en nooit meer getoond.",
+        "secretSaved": "Er is een clientgeheim opgeslagen. Laat dit leeg om het te houden zolang de client-ID hetzelfde blijft.",
+        "whoIsTold": "Bij het opslaan worden de client-ID en het geheim eerst bij {provider} geprobeerd, en daarna horen alle beheerders van de medewerkers het, jij ook.",
+        "saveAndTurnOn": "Opslaan en aanzetten",
+        "save": "Testen en opslaan",
+        "saved": "Opgeslagen. Mensen kunnen inloggen met {provider}.",
+        "turnOff": {
+          "label": "Uitzetten",
+          "title": "Inloggen met {provider} uitzetten?",
+          "description": "Niemand kan inloggen met {provider} tot het opnieuw is ingesteld: mensen gebruiken hun wachtwoord, een passkey of een link per e-mail. {mfa, select, yes {Tweefactorauthenticatie bij {provider} telt voor niemand meer als tweede stap. } other {}}{count, plural, =0 {} one {# persoon heeft geen andere tweede stap, terwijl diens rol er een vereist: die wordt gevraagd er een in te stellen, net als iedereen die bij diens inbox kan. } other {# mensen hebben geen andere tweede stap, terwijl hun rol er een vereist: zij worden gevraagd er een in te stellen, net als iedereen die bij hun inbox kan. }}Gekoppelde accounts blijven bewaard. Alle beheerders van de medewerkers horen het.",
+          "confirmLabel": "{provider} uitzetten",
+          "done": "Inloggen met {provider} staat uit."
+        }
+      },
       "integrations": {
         "title": "Integraties · Instellingen"
       },

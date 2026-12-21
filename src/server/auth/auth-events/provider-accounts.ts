@@ -26,7 +26,6 @@ import {
   providerLinkedCookieValue,
   type ProviderStepUpOutcome,
 } from '@/lib/sign-in/oauth-providers';
-import { availableProviders } from '@/lib/sign-in/providers';
 
 import { holdSignInChangeLock } from '../auth-guards';
 import { loadMfaContext } from '../mfa-state';
@@ -314,8 +313,7 @@ async function withConfirmation<T extends { userId: string; providerId: string }
     return { ...data, confirmed: false };
   }
   const mfa = await loadMfaContext(db, data.userId);
-  const hadSecondStep =
-    mfa !== null && canConfirmSessions(mfa.state, mfa.mfaRole, availableProviders);
+  const hadSecondStep = mfa !== null && canConfirmSessions(mfa.state, mfa.mfaRole, mfa.available);
   if (!hadSecondStep) {
     return data;
   }
@@ -326,7 +324,7 @@ async function withConfirmation<T extends { userId: string; providerId: string }
     mfa.state,
     mfa.mfaRole,
     { kind: 'connect_provider', providerId: data.providerId },
-    availableProviders,
+    mfa.available,
   );
   return { ...data, confirmed: confirmedRecently && keepsMfa };
 }
