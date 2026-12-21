@@ -6,7 +6,7 @@
  * (`shots.ts`).
  *
  * Nothing here is saved: dialogs that show an example (brand colours, a request type, an SLA, a
- * storage, a mailbox for replies) are filled in and left. The pictures that need something saved
+ * storage, a mailbox for replies, GitHub's credentials) are filled in and left. The pictures that need something saved
  * (a mail server, a webhook) are in `settings.changes.spec.ts`, which runs after every other spec.
  */
 import { mkdir } from 'node:fs/promises';
@@ -16,7 +16,7 @@ import type { Page } from '@playwright/test';
 
 import { openSetting, storageStateFor } from '../support/helpers';
 import { expect, test } from '../support/test';
-import { GUIDE_SCREENS_DIR } from './settings';
+import { GUIDE_SCREENS_DIR, SCREENSHOTS_BASE_URL } from './settings';
 import { ALEX, card, DIALOG, newWindow, shotOf, take } from './shots';
 
 /** The section, and the folder its pictures go in. */
@@ -70,6 +70,25 @@ test('the Settings tabs, as a staff Admin sees them', async ({ browser }) => {
       (current) => [current.getByRole('dialog', { name: 'Brand colours', exact: true })],
       // The dialog holds the preview too, so it is taller than the laptop's window.
       { ...DIALOG, height: 1100 },
+    ),
+    shotOf(
+      // Nothing is saved: GitHub would refuse the example. The callback address is this server's own,
+      // so the picture shows it on the address the guide uses.
+      'sign-in-provider',
+      async (current) => {
+        await openTab(current, '/admin/settings', 'Sign in with GitHub or Google');
+        await current.getByRole('button', { name: 'Set up GitHub' }).click();
+        const dialog = current.getByRole('dialog', { name: 'Sign in with GitHub' });
+        await dialog
+          .getByText(`${SCREENSHOTS_BASE_URL}/api/auth/callback/github`)
+          .evaluate((element) => {
+            element.replaceChildren('https://adiutor.dev/api/auth/callback/github');
+          });
+        await dialog.getByRole('textbox', { name: 'Client ID' }).fill('Ov23liAdiutor0842');
+        await dialog.getByLabel('Client secret').fill('an-example-client-secret');
+      },
+      (current) => [current.getByRole('dialog', { name: 'Sign in with GitHub' })],
+      DIALOG,
     ),
     shotOf(
       'staff-people',
