@@ -180,7 +180,7 @@ Within a minute, `docker compose ps` shows `db` and `app` as healthy, and `curl`
 
 - Never run `pnpm db:seed` on a server: it deletes all data.
 - Never use `docker compose down -v` on a server you keep: `-v` deletes the database and the files.
-- Back up the database and the files volume together: a file is found by its row in the database.
+- Back up the database and the files volume together: a file is found by its row in the database. [Backups](/self-hosting/upgrading/#backups) has the commands for both.
 - Never set `EMAIL_OUTBOX_DIR`: it's for the tests.
 
 ## Related
