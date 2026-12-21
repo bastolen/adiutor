@@ -129,25 +129,41 @@ companies' people) follow its tasks.
 
 ## Navigation and dashboard
 
-- **Everyone:** the menu has Dashboard and **Requests** (`/requests`: every request the user may
-  see), and the dashboard has a Requests tile, for company users a row across the page
-  (`Shortcuts`' `layout`). Requests is declared once for both
-  (`src/app/(app)/requests-section.ts`), like the staff sections (`staff-sections.ts`).
+- **Everyone:** the menu has Dashboard. Every other item and tile shows only when its page would
+  open for the person and there is something in it or they may add something, decided once for
+  both in `loadSections` (`src/app/(app)/load-sections.ts`; [decision
+  0101](decisions/0101-the-menu-and-dashboard-show-only-what-someone-can-use.md)). It's tidiness,
+  never the permission check: a page that's left out still opens by its link and decides for
+  itself. The menu follows at the next full page load, or after an action of the person's own that
+  refreshes the page.
+- **Requests** (`/requests`: every request the user may see) is in the menu and a tile on the
+  dashboard, for company users a row across the page (`Shortcuts`' `layout`), for whoever may raise a
+  request (staff Admins, Managers and Support; an Admin or Client of an active company), else once
+  there is a request they may see, in any status (a Watcher, Finance: `showsRequests` in
+  `src/server/requests/navigation.ts`). Someone in no active company doesn't get it, and their
+  dashboard says "You're not in an active company right now. Once you are, its requests show up
+  here." It is declared once for both (`src/app/(app)/requests-section.ts`), like the staff
+  sections (`staff-sections.ts`). The tile stays with its count at 0.
 - **Staff** (every role) see on the Requests tile how many open requests (status Open: new or
   reopened, not picked up yet) wait to be picked up, of those they may see (`countOpenRequests`): "4 open
   requests are waiting to be picked up." The number is large, like the other tiles' numbers, and
   never red; the tile still opens the whole list.
 - **Staff who work on requests** (Admin, Manager, Support) also get an **Assigned to you** tile
-  after Requests: how many active requests are assigned to them, linking to the list with its
+  after Requests, while any active request is assigned to them: how many, linking to the list with its
   Assignee filter on Me (`/requests?assignee=me`; see [Assigning](requests.md#assigning)).
-- **Staff** (every role) also get an **Overdue** tile after it, once there is an SLA: how many requests still worked on
+- **Staff** (every role) also get an **Overdue** tile after it, once there is an SLA and while a
+  request is overdue: how many requests still worked on
   have an SLA deadline that passed, linking to the list with its Deadline filter on Overdue
   (`/requests?deadline=overdue`; see [SLAs](slas.md#the-staffs-views)). Both tiles show their number
-  large as well as in their sentence: grey for none, and red for any request that's overdue.
-- **Staff:** the menu also has Users, Companies and **Reports** (`reports:view`, every staff
+  large as well as in their sentence, and the Overdue one in red.
+- **Staff:** the menu also has Users, **Companies** and **Reports**, and the dashboard a tile for
+  each. Companies is there always for staff who may register one (Admin, Manager), and for Finance
+  and Support once there is a company, a deactivated one too (`showsCompanies` in
+  `src/server/people/companies.ts`). Reports (`reports:view`, every staff
   role: the SLA reports, see [SLAs](slas.md#reports), and while logging time is on the hours
-  report, see [Logged time and reserved hours](hours.md#the-hours-report)), and the dashboard a tile
-  for each. Admins
+  report, see [Logged time and reserved hours](hours.md#the-hours-report)) is there once there is a
+  request, an internal one too, or, while logging time is on, logged time or reserved hours
+  (`showsReports` in `src/server/reports/navigation.ts`). Admins
   (`staff:manage`) also get **Settings** in the menu and as a tile on the dashboard, which opens
   its General tab. Admins and Managers (`audit:view`) also get **Logs**, last in the menu and as a tile
   on the dashboard, and a warning there when background jobs aren't running (see

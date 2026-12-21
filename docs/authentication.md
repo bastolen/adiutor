@@ -464,7 +464,9 @@ does, to check what isn't working for them. The reasons are in
   - The auth guards refuse every Better Auth endpoint for such a session except reading the
     session and signing out (`refuseWhileSignedInAs`, code `SIGNED_IN_AS_SOMEONE`). Those
     endpoints would act on the staff member's own account.
-  - Only the user's own work stays allowed: hiding the dashboard's MFA tip, and their request work
+  - Only the user's own work stays allowed: hiding the dashboard's MFA tip (which the dashboard
+    doesn't show while a staff member is signed in as the user, though
+    `dismissMfaRecommendation` still works), and their request work
     ([decision 0028](decisions/0028-request-work-while-signed-in-as-a-user.md)). The staff member
     can do whatever the user may do on requests (managing request types is staff settings, and
     refused). Each change records the staff member with its row (`signedInAsWork`), which the

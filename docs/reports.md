@@ -8,9 +8,11 @@ numbers. Why graphs are drawn this way is in
 
 ## The Reports page
 
-`/admin/reports` is for every staff role (`reports:view`), in the menu and as a dashboard tile. Its
-heading and tabs are the section's layout (`src/app/(app)/admin/reports/layout.tsx`), always in this
-order, the first one the page's own address:
+`/admin/reports` is for every staff role (`reports:view`). It's in the menu and a dashboard tile
+once there is a request (an internal one too) or, while logging time is on, logged time or reserved
+hours (`showsReports`); until then the page still opens by its link. Its heading and tabs are the
+section's layout (`src/app/(app)/admin/reports/layout.tsx`), always in this order, the first one the
+page's own address:
 
 - **Requests** (`/admin/reports`): the requests raised, solved, cancelled and reopened per month, how
   many were open at each month's end, and the same per request type and per company. See
