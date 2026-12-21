@@ -63,9 +63,9 @@ describe('passStepAction', () => {
     expect(refresh).toHaveBeenCalledOnce();
   });
 
-  it('goes to the dashboard after the last step', async () => {
+  it('goes to the server check after the last step that can be skipped', async () => {
     await expect(passStepAction(null, stepForm('people'))).rejects.toThrow(
-      'redirected to /dashboard',
+      'redirected to /setup/checks',
     );
   });
 

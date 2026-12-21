@@ -1,6 +1,6 @@
 /**
- * @file Tries settings that reach another server (a storage, a mail server)
- * before they're saved, and refuses them by the kind of failure only: what
+ * @file Tries settings that reach another server (a storage, a mail server),
+ * mostly before they're saved, and refuses them by the kind of failure only: what
  * the server replied, an address or a secret is never shown or logged, so a
  * refusal can't leak what a server said or help probe what's behind it.
  */
@@ -31,7 +31,7 @@ export default async function checkBeforeSaving<K extends string>(
       throw error;
     }
     // eslint-disable-next-line no-console -- The kind only: never the server's reply, an address or a secret.
-    console.warn(`${what} failed its test before it was saved:`, kind);
+    console.warn(`${what} failed its test:`, kind);
     throw new ServiceError('invalid', refusal(kind));
   }
 }

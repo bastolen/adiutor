@@ -12,11 +12,13 @@
       "required": "Verplicht",
       "skipped": "Overgeslagen",
       "optional": "Optioneel",
-      "finishLater": "Later afmaken"
+      "finishLater": "Later afmaken",
+      "finish": "Afronden"
     },
     "position": {
       "required": "Stap {step, number} van {total, number} · Verplicht",
-      "optional": "Stap {step, number} van {total, number} · Optioneel"
+      "optional": "Stap {step, number} van {total, number} · Optioneel",
+      "finish": "Stap {step, number} van {total, number} · Laatste stap"
     },
     "steps": {
       "account": {
@@ -36,27 +38,37 @@
       "email": {
         "name": "E-mail en inloggen",
         "pageTitle": "E-mail en inloggen · Installatie",
-        "intro": "Zonder mailserver krijgt niemand een uitnodiging of een inloglink. Inloggen met GitHub of Google is extra."
+        "intro": "Zonder mailserver krijgt niemand een uitnodiging of een inloglink. Inloggen met GitHub of Google is extra.",
+        "summary": "De mailserver, en inloggen met GitHub of Google."
       },
       "branding": {
         "name": "Huisstijl",
         "pageTitle": "Huisstijl · Installatie",
-        "intro": "Je logo en kleuren op elke pagina en in elke e-mail. Tot je ze wijzigt, zien mensen die van Adiutor."
+        "intro": "Je logo en kleuren op elke pagina en in elke e-mail. Tot je ze wijzigt, zien mensen die van Adiutor.",
+        "summary": "Je logo en kleuren op elke pagina en in elke e-mail."
       },
       "requests": {
         "name": "Verzoeken en functies",
         "pageTitle": "Verzoeken en functies · Installatie",
-        "intro": "Hoe verzoeken worden genummerd en wat er aanstaat. Alles werkt al zoals het nu is."
+        "intro": "Hoe verzoeken worden genummerd en wat er aanstaat. Alles werkt al zoals het nu is.",
+        "summary": "Hoe verzoeken genummerd worden, en wat er aanstaat."
       },
       "extras": {
         "name": "Extra’s",
         "pageTitle": "Extra’s · Installatie",
-        "intro": "Lijsten en koppelingen die de meesten later toevoegen. Voeg er nu een toe of sla ze over: ze staan allemaal in Instellingen, op het tabblad waarnaar de kaart is genoemd."
+        "intro": "Lijsten en koppelingen die de meesten later toevoegen. Voeg er nu een toe of sla ze over: ze staan allemaal in Instellingen, op het tabblad waarnaar de kaart is genoemd.",
+        "summary": "Lijsten en koppelingen die de meesten later toevoegen."
       },
       "people": {
         "name": "Mensen",
         "pageTitle": "Mensen · Installatie",
-        "intro": "Nodig de medewerkers uit met wie je werkt en voeg je eerste bedrijf toe. Beide krijgen een uitnodiging per e-mail."
+        "intro": "Nodig de medewerkers uit met wie je werkt en voeg je eerste bedrijf toe. Beide krijgen een uitnodiging per e-mail.",
+        "summary": "Nodig de medewerkers uit met wie je werkt en voeg je eerste bedrijf toe."
+      },
+      "checks": {
+        "name": "Servercontrole",
+        "pageTitle": "Servercontrole · Installatie",
+        "intro": "Wat de server nodig heeft om goed te draaien, en wat er te verhelpen is. Niets hier houdt je tegen om af te ronden."
       }
     },
     "actions": {
@@ -114,6 +126,87 @@
         "description": "Bedrijven dienen verzoeken bij jullie in. Elk bedrijf begint met een beheerder, die een uitnodiging krijgt en daarna collega’s uitnodigt.",
         "added": "Toegevoegd: {names}"
       }
+    },
+    "otherAddress": {
+      "title": "Dit is niet het adres van de server",
+      "description": "Je hebt deze pagina geopend op {opened}, maar de server is ingesteld op {origin}. Passkeys en inloggen met GitHub of Google werken alleen daar.",
+      "action": "{origin} openen"
+    },
+    "checks": {
+      "title": "Controles",
+      "checked": "Gecontroleerd om {time}.",
+      "again": "Opnieuw controleren",
+      "checkedAgain": "De server is opnieuw gecontroleerd.",
+      "banner": {
+        "label": "Servercontrole",
+        "attention": "{count, plural, one {# punt heeft aandacht nodig} other {# punten hebben aandacht nodig}}",
+        "attentionDescription": "{count, plural, one {Je kunt het nu of later verhelpen: deze controle blijft in de installatiegids, die je opent vanuit Instellingen.} other {Je kunt ze nu of later verhelpen: deze controle blijft in de installatiegids, die je opent vanuit Instellingen.}}",
+        "fine": "Alles is in orde",
+        "fineDescription": "De server heeft wat nodig is om goed te draaien.",
+        "notSetUpDescription": "Wat nog niet is ingesteld, kun je toevoegen wanneer je het nodig hebt.",
+        "waitingDescription": "De achtergrondtaken zijn nog niet begonnen, dus controleer het over een paar minuten opnieuw."
+      },
+      "status": {
+        "fine": "In orde",
+        "attention": "Aandacht nodig",
+        "notSetUp": "Niet ingesteld"
+      },
+      "address": {
+        "name": "Adres",
+        "secure": "Mensen bereiken {staff} op {origin}, via een beveiligde verbinding.",
+        "local": "{staff} staat op {origin}, dat alleen deze computer bereikt.",
+        "insecure": "Het adres is {origin}, zonder beveiligde verbinding. Passkeys en inloggen met GitHub of Google hebben https nodig.",
+        "other": "Je hebt deze pagina geopend op {opened}, maar de server is ingesteld op {origin}. Links in e-mails gaan daarheen, en passkeys en inloggen met GitHub of Google werken alleen daar."
+      },
+      "jobs": {
+        "name": "Achtergrondtaken",
+        "fine": "De laatste tik begon {time}.",
+        "waiting": "Wachten op de eerste keer. Een tik start de achtergrondtaken om de paar minuten, dus controleer het zo nog eens."
+      },
+      "ip": {
+        "name": "Je IP-adres",
+        "address": "De server ziet je op {address}. Is dat niet je adres, dan staat de server achter een proxy die hij niet kent.",
+        "network": "De server ziet je op het netwerk {address}. Begint je adres niet zo, dan staat de server achter een proxy die hij niet kent.",
+        "local": "Je zit op dezelfde computer als de server, dus er is geen adres om te vergelijken.",
+        "private": "De server ziet je op {address}, een privéadres. Dat klopt als je op hetzelfde privénetwerk zit. Anders telt iedereen als één bezoeker, en moet de server weten achter welke proxy hij staat.",
+        "unknown": "De server kan je IP-adres niet lezen, dus iedereen telt als één bezoeker. Hij moet weten achter welke proxy hij staat."
+      },
+      "mail": {
+        "name": "Mailserver",
+        "fine": "Verstuurt via {host} als {from}.",
+        "unreadable": "De omgeving van de server noemt een mailserver (SMTP_URL) die niet kan worden gelezen, dus er wordt geen e-mail verstuurd.",
+        "missing": "Nog geen mailserver, dus er wordt geen uitnodiging of inloglink verstuurd.",
+        "sendTest": "Test-e-mail versturen",
+        "sent": "Test-e-mail verstuurd naar {address}.",
+        "setUp": "Instellen: mailserver"
+      },
+      "storage": {
+        "name": "Bestandsopslag",
+        "fine": "Bestanden worden bewaard in {place}.",
+        "fineButOff": "Bestanden zouden worden bewaard in {place}, maar bijlagen staan uit.",
+        "bucketNotContacted": "Een bucket wordt hier niet benaderd: test hem door hem in de stap opnieuw op te slaan.",
+        "unreachable": "{place} is niet bereikbaar, dus bestanden kunnen niet worden toegevoegd of geopend.",
+        "notSetUp": "{place} is niet ingesteld voor bestanden, dus er kan niets worden bewaard of geopend.",
+        "off": "De omgeving van de server heeft bijlagen uitgezet.",
+        "setUp": "Instellen: bestandsopslag",
+        "openStep": "Stap openen: bestandsopslag"
+      },
+      "setUp": "Instellen",
+      "openStep": "Stap openen",
+      "finish": "Installatie afronden"
+    },
+    "done": {
+      "title": "Installatie afgerond",
+      "heading": "{staff} is klaar",
+      "intro": "Je kunt alles wijzigen in Instellingen, en deze gids daar weer openen.",
+      "skipped": {
+        "title": "Nu overgeslagen",
+        "description": "Pak deze op wanneer je wilt, hier of in Instellingen."
+      },
+      "openStep": "Stap openen",
+      "openStepNamed": "Stap openen: {step}",
+      "dashboard": "Naar je dashboard",
+      "settings": "Instellingen openen"
     }
   }
 }

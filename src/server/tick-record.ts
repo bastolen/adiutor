@@ -2,11 +2,13 @@
  * @file When the last tick started (the `jobs.last_tick` setting), and
  * whether that's late: no job runs between ticks, and none can tell anyone
  * that the ticks stopped, so the Jobs page and the dashboard warn staff
- * instead (`getTickWarning` in `overview.ts`).
+ * instead (`getTickWarning` in `src/server/jobs/overview.ts`), and so does the
+ * setup's server check (`src/server/setup/checks.ts`). A file of its own, so
+ * reading it loads none of the jobs.
  */
 import type { Database } from '@/db';
 
-import { readSettings, writeSettings } from '../settings';
+import { readSettings, writeSettings } from './settings';
 
 /**
  * How long after the last tick started it counts as late, in minutes: on

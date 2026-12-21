@@ -27,6 +27,7 @@ import {
   STORAGE_DRIVERS,
   STORAGE_FIELD_MAX_LENGTH,
   type StorageDriver,
+  storagePlace,
   type StorageView,
 } from '@/lib/storage';
 
@@ -244,23 +245,6 @@ function StorageFields({ current, vercel }: { current: StorageView | null; verce
   );
 }
 
-/**
- * Where a storage keeps the files, in one line.
- *
- * @param view - The storage.
- * @returns The folder, the bucket and its service, or the server and its folder.
- */
-function placeOf(view: StorageView): string {
-  switch (view.driver) {
-    case 'local':
-      return view.dir;
-    case 's3':
-      return `${view.bucket} (${view.endpoint})`;
-    default:
-      return `${view.host}:${view.dir}`;
-  }
-}
-
 /** Props for {@link StorageRow}. */
 interface StorageRowProps {
   /**
@@ -298,7 +282,7 @@ export default function StorageRow({ storage, vercel, setUp }: StorageRowProps) 
     sftp: t('drivers.sftp'),
   };
   const value = view === null ? tCommon('notSetUp') : driverNames[view.driver];
-  const note = view === null ? t('none') : placeOf(view);
+  const note = view === null ? t('none') : storagePlace(view);
   if (source === 'environment' && view !== null) {
     const reason = setByEnvironment('ATTACHMENTS_STORAGE');
     return (

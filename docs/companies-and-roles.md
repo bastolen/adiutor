@@ -352,7 +352,8 @@ email address; a first password chosen that way sends no security email.
 ### First run
 
 On a fresh install (not set up, the `setup.completed_at` setting, and no accounts), `/auth` redirects to
-`/setup`, the first of eight steps, three required and five optional
+`/setup`, the first of nine steps, three required, five optional and one
+that finishes the setup
 ([decision 0097](decisions/0097-a-guided-setup-in-steps.md)). The required ones:
 
 1. **Your account** (`/setup`): whoever fills it in becomes the first staff Admin. Their email address
@@ -389,8 +390,28 @@ something is. The server decides (`isSetupStepSet`, `src/server/setup/step-conte
 environment sets counts too), and `passSetupStep` stores `done` or `skipped` in the `setup.guide`
 setting, and nothing on an installation without a guided setup (`null`). The step list marks a
 skipped step with a dash in a dashed circle. After Basics the setup goes to the first step that's
-left, else the dashboard; after People it goes to the dashboard. **Finish later**, beside an optional
-step's heading (at the foot of the Steps sheet on small screens), goes to the dashboard.
+left, else the dashboard; after People it goes to the server check. **Finish later**, beside the
+heading of an optional step and of the server check (at the foot of the Steps sheet on small screens), goes to the dashboard.
+
+The last step finishes the setup:
+
+9. **Server check** (`/setup/checks`): how the server is now, as `readServerChecks`
+   (`src/server/setup/checks.ts`) reads it: the address it's set to, the last tick, the visitor's IP
+   address as the server sees it (their own, never logged or stored for this), the mail server and
+   the storage. It only reads: no email is sent and no file is written. A bucket isn't contacted, and
+   its row says so (`isSetUp` in `src/server/storage/s3.ts` is always true). What each state means
+   (**Fine**, **Needs attention** or **Not set up**) is in `src/lib/setup/checks.ts`. Whether the
+   page was opened at the server's own address is decided in the browser (`useOtherAddress`), the
+   only place that knows it behind a proxy; steps 1, 2 and 4 warn of it too (`OtherAddressNotice`),
+   since a passkey or a provider's app made elsewhere wouldn't work. **Send a test email** goes to
+   the staff Admin's own address, through the mail server in use (`sendTestEmail`), and shares its
+   limit with the mail servers tried in Settings.
+
+**Finish setup** works whatever the check says. `finishSetup` stores `finishedAt` for everyone, and
+each optional step that isn't done as its own button would have, so one that was skipped but set up
+since counts as done; the dashboard then stops asking.
+`/setup/done` says so, with the steps that were skipped; before the setup is finished it leads to
+the step that's next. The last step isn't stored on its own: it's done once `finishedAt` is set.
 
 A new optional step is an entry in `SETUP_STEPS`, a check in `step-contents.ts`, its key in the
 `setup.guide` schema (`src/server/settings/registry.ts`), its messages in `setup.steps` and its page

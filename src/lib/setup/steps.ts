@@ -1,12 +1,18 @@
 /**
  * @file The steps of the guided setup, in order, and the rules about them:
  * whether each is done or skipped, which one comes next and what's left. A
- * new step is an entry in {@link SETUP_STEPS}: the step list, "Step 1 of 8"
+ * new step is an entry in {@link SETUP_STEPS}: the step list, "Step 1 of 9"
  * and the dashboard's notice follow it.
  */
 
-/** The groups the step list shows the steps in: those everyone does, and those that can be skipped. */
-export type SetupStepGroup = 'required' | 'optional';
+/**
+ * The groups the step list shows the steps in: those everyone does, those
+ * that can be skipped, and the last one, which finishes the setup.
+ */
+export type SetupStepGroup = 'required' | 'optional' | 'finish';
+
+/** The page that says the setup is finished. It's no step: nothing is done there. */
+export const SETUP_DONE_PATH = '/setup/done';
 
 /** The setup's steps, in order, each with its group and its page. */
 export const SETUP_STEPS = [
@@ -26,6 +32,8 @@ export const SETUP_STEPS = [
   { key: 'extras', group: 'optional', path: '/setup/extras' },
   /** The other staff, and the first company. */
   { key: 'people', group: 'optional', path: '/setup/people' },
+  /** How the server runs, and the button that finishes the setup. */
+  { key: 'checks', group: 'finish', path: '/setup/checks' },
 ] as const satisfies readonly { key: string; group: SetupStepGroup; path: `/setup${string}` }[];
 
 /** A step's key, e.g. `basics`. */
@@ -56,7 +64,8 @@ export type PassedStepState = 'done' | 'skipped';
  * How far the guided setup is, as the `setup.guide` setting stores it. Of the
  * required steps only the basics are stored. The other two are read from the
  * account: it exists, and it has the MFA its role requires, so the list can't
- * say something the MFA rules deny.
+ * say something the MFA rules deny. The last step isn't stored either: it's
+ * done once the setup is finished.
  */
 export interface SetupGuide {
   /** How each stored step was left, by key; a step that isn't there is left to do. */
@@ -136,6 +145,9 @@ function stateOf(key: SetupStepKey, progress: SetupProgress): SetupStepState {
   }
   if (guide === null) {
     return accountMade ? 'done' : 'left';
+  }
+  if (key === 'checks') {
+    return guide.finishedAt ? 'done' : 'left';
   }
   return guide.steps[key] ?? 'left';
 }

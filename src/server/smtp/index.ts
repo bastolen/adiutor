@@ -16,3 +16,4 @@ export {
   type SmtpEnvironment,
   type SmtpSettings,
 } from './settings';
+export { default as sendTestEmail } from './try-in-use';

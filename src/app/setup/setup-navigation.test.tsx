@@ -151,4 +151,13 @@ describe('SetupNavigation', () => {
     await user.click(sheet.getByRole('link', { name: 'Two-step verification Done' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  it('has no Finish later in the sheet of the last page, which leads to the dashboard itself', async () => {
+    const user = userEvent.setup();
+    renderAt(REQUIRED_DONE, '/setup/done');
+    await user.click(screen.getByRole('button', { name: 'Steps' }));
+    const sheet = within(screen.getByRole('dialog', { name: 'Setup steps' }));
+    expect(sheet.getByRole('link', { name: 'Branding Skipped' })).toBeInTheDocument();
+    expect(sheet.queryByRole('link', { name: 'Finish later' })).not.toBeInTheDocument();
+  });
 });

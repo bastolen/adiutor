@@ -386,3 +386,20 @@ export const BYTES_PER_MB = 1024 * 1024;
 export function maxFileBytes(megabytes: number): number {
   return megabytes * BYTES_PER_MB;
 }
+
+/**
+ * Where a storage keeps the files, in one line.
+ *
+ * @param view - The storage.
+ * @returns The folder, the bucket and its service, or the server and its folder.
+ */
+export function storagePlace(view: StorageView): string {
+  switch (view.driver) {
+    case 'local':
+      return view.dir;
+    case 's3':
+      return `${view.bucket} (${view.endpoint})`;
+    default:
+      return `${view.host}:${view.dir}`;
+  }
+}

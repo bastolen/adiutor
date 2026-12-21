@@ -7,10 +7,6 @@
  * password only goes back to the server it was saved for, and every staff
  * Admin is told of every change (`./notice.ts`).
  */
-import { eq } from 'drizzle-orm';
-
-import { user } from '@/db/schema';
-import { smtpTestEmail } from '@/emails/smtp-test';
 import { needsRecentConfirmation } from '@/lib/authz/mfa';
 import { sendThrough } from '@/lib/email';
 import { env } from '@/lib/env';
@@ -31,15 +27,14 @@ import { smtpFormSchema, type SmtpFormInput } from '@/lib/validation';
 import { assertNotSignedInAs, assertPermission, getGlobalPermissions } from '../access';
 import type { Actor } from '../actor';
 import { recordEvent } from '../audit';
-import { loadEmailBrand } from '../branding';
 import checkBeforeSaving from '../check-before-save';
 import type { ServiceContext } from '../context';
 import { ServiceError } from '../errors';
 import { assertRateLimit, RATE_LIMITS } from '../rate-limit';
-import recipientLocale from '../recipient-locale';
 import { openSecret, sealSecret, secretToSave } from '../sealed-secrets';
 import { readSettings, writeSettings } from '../settings';
 import { serverName, tellStaffAdminsOfMailServerChange } from './notice';
+import { testEmailTo } from './test-email';
 
 /** The server's environment, as these settings read it; the tests give their own. */
 export interface SmtpEnvironment {
@@ -228,17 +223,7 @@ export async function saveSmtpSettings(
     throw new ServiceError('invalid', `errors.email.problem.${problem}`);
   }
 
-  const [own] = await ctx.db
-    .select({ email: user.email, locale: user.locale })
-    .from(user)
-    .where(eq(user.id, actor.id));
-  const test = await smtpTestEmail(own?.email ?? actor.email, {
-    appUrl: ctx.baseUrl,
-    locale: await recipientLocale(ctx, own?.locale),
-    server: serverName(config),
-    url: `${ctx.baseUrl}/admin/settings#email-settings`,
-    brand: await loadEmailBrand(ctx.db),
-  });
+  const test = await testEmailTo(ctx, actor, serverName(config), 'saving');
   await checkBeforeSaving(
     'A mail server',
     () => send(config, test),

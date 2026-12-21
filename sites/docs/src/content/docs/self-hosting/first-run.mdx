@@ -36,7 +36,17 @@ Those three steps are required. Five more follow, and each can be skipped. Setti
 - **Extras:** request types, fields, tags, shared replies, SLAs and integrations. Each is in Settings, on the tab its card is named after.
 - **People:** invite the other staff and add your first company. Without a mail server, nobody can be invited yet, and the step links to **Email and sign-in**.
 
-The steps open in any order. A step's button says **Skip for now** while nothing in it is set, and **Continue** once something is. Press **Finish later** beside a step's heading, or at the foot of **Steps** on a phone, to go to your dashboard. There, **Finish setting up** lists the steps you haven't done or skipped, until you dismiss it.
+The steps open in any order. A step's button says **Skip for now** while nothing in it is set, and **Continue** once something is. Press **Finish later** beside a step's heading, or at the foot of **Steps** on a phone, to go to your dashboard. There, **Finish setting up** lists the steps you haven't done or skipped, until you finish the setup or dismiss it.
+
+The last step is **Server check**. It looks at five things and says for each whether it's **Fine**, **Needs attention** or is **Not set up**, with a link to the page of this guide that helps:
+
+- **Address:** whether you opened Adiutor at the address the server is set to (`BETTER_AUTH_URL`), over a secure connection. If you didn't, the steps that set up a passkey or a sign-in provider warn you too, since those only work at the server's own address.
+- **Background jobs:** when the last tick started. On a new server it says **Waiting for the first run** for the first 10 minutes.
+- **Your IP address:** the address the server sees you at. Compare it with your own, for example with `curl https://icanhazip.com`. If it's another one, or a private address while you're not on the same network, see [Reverse proxy](/self-hosting/reverse-proxy/).
+- **Mail server:** what emails go out through. **Send a test email** sends one to your own address.
+- **File storage:** where attached files are kept, and whether a folder or an SFTP server can be reached. A bucket isn't contacted; saving it again in **Requests and features** tests it.
+
+**Check again** looks afresh. Nothing on the page stops you: press **Finish setup** whenever you like. The page after it lists what you skipped, each with **Open step**.
 
 Two things happen without a field. Your browser's time zone becomes your own. And the address you entered counts as verified, since you run the installation.
 
@@ -105,6 +115,7 @@ Go through this list on any server people will reach. Each item links to the pag
 
 - **Migrated.** `pnpm db:migrate` ran on this release, and runs again before each new one starts. See [Upgrading](/self-hosting/upgrading/).
 - **HTTPS everywhere.** `BETTER_AUTH_URL` must start with `https://`. Cookies then get the `Secure` flag and the `__Secure-` prefix, and HSTS takes effect. With `NODE_ENV=production`, Adiutor and the commands that read its settings refuse to start with an `http://` address, except on this computer (`localhost`, `127.0.0.1`, `[::1]` or a `.localhost` name). See [Reverse proxy](/self-hosting/reverse-proxy/).
+- **The server check is fine.** Open it with **Setup guide** at the top of Settings, then **Server check**. It covers several of the points below at once.
 - **The client's address is read correctly,** and you checked it: the rate limits, the audit log and the security emails depend on it. See [Check after deploying](/self-hosting/reverse-proxy/#check-after-deploying).
 - **A mail server is set.** Without one, every email fails. Never set `EMAIL_OUTBOX_DIR`. See [Email](/self-hosting/email/).
 - **Files are stored, or off.** Choose where attached files are kept and back them up with the database, or leave attachments off. See [File storage](/self-hosting/file-storage/).
