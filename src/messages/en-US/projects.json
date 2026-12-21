@@ -78,6 +78,12 @@
       "archived": "Archived",
       "sections": "Project sections"
     },
+    "deletion": {
+      "message": "This project will be deleted for good after {date}, with all its tasks.",
+      "hint": "A staff Admin can cancel it until then.",
+      "cancel": "Cancel the deletion",
+      "cancelled": "Deletion cancelled. The project stays archived."
+    },
     "overview": {
       "title": "Overview · {project}",
       "created": "Project created.",
@@ -333,7 +339,20 @@
           "confirm": "Restore"
         },
         "archived": "{name} archived.",
-        "restored": "{name} restored."
+        "restored": "{name} restored.",
+        "plannedDescription": "The project is archived, and its deletion is planned. A staff Admin has to cancel that before it can be restored."
+      },
+      "deletion": {
+        "title": "Delete project",
+        "description": "Deletes the project for good, with its tasks, their files and the time logged on them, {days} days from now. Until then, any staff Admin can cancel it.",
+        "open": "Delete project…",
+        "dialogTitle": "Delete {name} for good?",
+        "dialogDescription": "In {days} days the project goes with everything in it: its tasks, comments, files, milestones, labels and history, and the time logged on its tasks. After that, it can't be undone.",
+        "told": "The other staff Admins get an email, and each of them can cancel it until then. The key {key} can never be used again.",
+        "keyLabel": "This project's key",
+        "keyHint": "Type {key} to confirm.",
+        "confirm": "Plan the deletion",
+        "done": "{name} will be deleted after {date}."
       }
     }
   }

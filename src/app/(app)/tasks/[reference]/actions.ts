@@ -29,6 +29,7 @@ import {
   changeTaskStatus,
   changeTaskSubscribers,
   commentOnTask,
+  deleteTask,
   deleteTaskTextVersion,
   editTaskComment,
   editTaskDescription,
@@ -510,5 +511,29 @@ export async function deleteTaskVersionAction(
     refresh();
     const t = await getTranslations('tasks.detail.edit');
     return { ok: true, message: t('versionDeletedNow') };
+  });
+}
+
+/**
+ * Deletes the task for good (`deleteTask`). Its page is gone with it, so the
+ * dialog loads the project's tasks afresh (`loadOnSuccess`). Without a recent
+ * confirmation, it sends the staff Admin to confirm it's them first.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Fields `task` (e.g. "ABC-12"), `confirmNumber` and `returnTo`.
+ * @returns A confirmation, for the list to show, or why it failed.
+ */
+export async function deleteTaskAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    const task = field(formData, 'task');
+    await confirmFirstIfNeeded(formData, `/tasks/${encodeURIComponent(task)}`, () =>
+      deleteTask(appContext, actor, { task, confirmNumber: field(formData, 'confirmNumber') }),
+    );
+    const t = await getTranslations('tasks.detail.deletion');
+    return { ok: true, message: t('done') };
   });
 }

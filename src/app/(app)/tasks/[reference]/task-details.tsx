@@ -58,6 +58,7 @@ const MAX_SUBSCRIBER_AVATARS = 4;
  * @param props - Component props.
  * @param props.task - The task, as its reader gets it.
  * @param props.statusControl - The status select, instead of the status label.
+ * @param props.actions - What the reader may do to the task as a whole, at the bottom of the card.
  * @param props.changeAssignees - The button that changes who it's assigned to.
  * @param props.subscription - "Subscribe" or "Unsubscribe".
  * @param props.changeSubscribers - The button that changes other people's subscriptions.
@@ -67,6 +68,7 @@ const MAX_SUBSCRIBER_AVATARS = 4;
 export default async function TaskDetails({
   task,
   statusControl = null,
+  actions = null,
   changeAssignees = null,
   subscription = null,
   changeSubscribers = null,
@@ -75,6 +77,7 @@ export default async function TaskDetails({
 }: {
   task: TaskView;
   statusControl?: ReactNode;
+  actions?: ReactNode;
   changeAssignees?: ReactNode;
   subscription?: ReactNode;
   changeSubscribers?: ReactNode;
@@ -96,7 +99,7 @@ export default async function TaskDetails({
   );
 
   return (
-    <Card title={t('details')}>
+    <Card id="task-details" title={t('details')}>
       <dl className={detailList}>
         {task.parent && (
           <DetailRow term={t('parent')} layout="below">
@@ -223,6 +226,7 @@ export default async function TaskDetails({
           </div>
         </DetailRow>
       </dl>
+      {actions && <div className="mt-4 border-t border-border pt-4">{actions}</div>}
     </Card>
   );
 }

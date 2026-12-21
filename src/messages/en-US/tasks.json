@@ -380,6 +380,17 @@
         "placeholder": "Add labels",
         "empty": "No labels chosen",
         "save": "Save labels"
+      },
+      "deletion": {
+        "open": "Delete task…",
+        "title": "Delete {reference} for good?",
+        "description": "The task goes with everything on it: its comments, files, checklist, links and history. This can't be undone. Nobody is told, and emails that were already sent stay where they are.",
+        "timeGoes": "The time logged on it goes too.",
+        "subtasksStay": "Its subtasks stay, as tasks of their own.",
+        "confirm": "Delete for good",
+        "numberLabel": "This task's number",
+        "numberHint": "Type {reference} to confirm.",
+        "done": "Task deleted."
       }
     },
     "attachments": {

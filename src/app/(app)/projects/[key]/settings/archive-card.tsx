@@ -20,14 +20,19 @@ import { setArchivedAction } from './actions';
  * @param props.project.key - Its key.
  * @param props.project.name - Its name.
  * @param props.project.archived - Whether it's archived.
+ * @param props.project.deletionPlanned - Whether its deletion is planned, which has to be cancelled
+ *   before it can be restored.
  */
 export default function ArchiveCard({
   project,
 }: {
-  project: { key: string; name: string; archived: boolean };
+  project: { key: string; name: string; archived: boolean; deletionPlanned: boolean };
 }) {
   const t = useTranslations('projects.settings.archive');
   const { archived } = project;
+  if (project.deletionPlanned) {
+    return <Card title={t('restoreTitle')} description={t('plannedDescription')} />;
+  }
   return (
     <Card
       title={archived ? t('restoreTitle') : t('title')}

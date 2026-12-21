@@ -15,6 +15,7 @@ import { forTitleTemplate } from '@/lib/branding';
 import { requestStaffName } from '@/server/branding';
 
 import { projectPageMetadata, requireProject } from '../../_projects/load-project';
+import DeletionNotice from './deletion-notice';
 import ProjectHeader from './project-header';
 
 /**
@@ -42,7 +43,7 @@ export const generateMetadata = projectPageMetadata(async (project): Promise<Met
 
 /**
  * Loads the project (the 404 page when the reader can't see it) and shows
- * its header.
+ * its header, with the notice below it while its deletion is planned.
  *
  * @param props - Component props.
  * @param props.params - Route parameters.
@@ -51,12 +52,21 @@ async function ProjectHeaderLoader({ params }: { params: Promise<{ key: string }
   const { key } = await params;
   const { project, permissions } = await requireProject(key);
   return (
-    <ProjectHeader
-      projectKey={project.key}
-      name={project.name}
-      archived={project.archived}
-      permissions={permissions}
-    />
+    <>
+      <ProjectHeader
+        projectKey={project.key}
+        name={project.name}
+        archived={project.archived}
+        permissions={permissions}
+      />
+      {project.deletionDueAt && (
+        <DeletionNotice
+          project={project.key}
+          dueAt={project.deletionDueAt}
+          mayCancel={permissions.has('project:delete')}
+        />
+      )}
+    </>
   );
 }
 

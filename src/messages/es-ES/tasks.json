@@ -380,6 +380,17 @@
         "placeholder": "Añadir etiquetas",
         "empty": "Ninguna etiqueta elegida",
         "save": "Guardar etiquetas"
+      },
+      "deletion": {
+        "open": "Eliminar tarea…",
+        "title": "¿Eliminar {reference} definitivamente?",
+        "description": "La tarea desaparece con todo lo que contiene: sus comentarios, archivos, lista de verificación, vínculos e historial. No se puede deshacer. No se avisa a nadie, y los correos que ya se enviaron se quedan donde están.",
+        "timeGoes": "El tiempo registrado en ella también desaparece.",
+        "subtasksStay": "Sus subtareas se quedan, como tareas propias.",
+        "confirm": "Eliminar definitivamente",
+        "numberLabel": "Número de esta tarea",
+        "numberHint": "Escribe {reference} para confirmar.",
+        "done": "Tarea eliminada."
       }
     },
     "attachments": {
