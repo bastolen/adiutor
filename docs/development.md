@@ -217,6 +217,7 @@ Things that can look like a problem but aren't:
 | `pnpm test:watch`            | Run the unit tests in watch mode                                                                                                            |
 | `pnpm test:integration`      | Run the service tests against the test database (Vitest)                                                                                    |
 | `pnpm test:e2e`              | Run the end-to-end tests (Playwright)                                                                                                       |
+| `pnpm test:upgrade`          | Upgrade the last release's data with this code and check the app on it (see [Testing](testing.md#the-upgrade-test))                         |
 | `pnpm check:schema`          | Check that Better Auth's tables and the migrations match the config and the schema, as CI does                                              |
 | `pnpm sites:check-reference` | Check that the guide's Environment variables, Webhook events and Emails pages match the code, as CI does (see [CI](ci-and-releases.md#ci))  |
 | `pnpm ci:local`              | Run every check CI runs, one after another (see [CI](ci-and-releases.md))                                                                   |

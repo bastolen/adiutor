@@ -159,6 +159,9 @@ The folders of the repository and what belongs in each. Back to the [documentati
   guide's as its sections are written (`pnpm sites:screenshots`,
   `playwright.screenshots.config.ts`), from the docs flavour of the development seed; the e2e run
   skips them.
+- `e2e/upgrade/`: the upgrade test (`pnpm test:upgrade`, `playwright.upgrade.config.ts`): the last
+  release's data, upgraded by this code ([Testing](testing.md#the-upgrade-test)); the e2e run skips
+  it too.
 - `scripts/`: the commands in `package.json` that aren't the app (seeding, jobs, schema); those
   that use the database run through `runScript`. The development seed's names and sign-in values for both flavours are in
   `seed-names.ts`, which runs nothing, so the seed and the screenshots share them.
