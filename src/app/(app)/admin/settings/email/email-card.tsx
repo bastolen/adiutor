@@ -17,7 +17,7 @@ import { confirmationWindow } from '@/lib/sign-in/confirm-url';
 import appContext from '@/server/app-context';
 import { requireGlobalPermission } from '@/server/authz';
 import { getIncomingMailSettings } from '@/server/incoming-mail';
-import { getSmtpSettings } from '@/server/smtp';
+import { getSmtpSettings, isMailServerMissing } from '@/server/smtp';
 
 import IncomingMailRow from './incoming-mail-row';
 import MailServerRow from './mail-server-row';
@@ -25,14 +25,26 @@ import MailServerRow from './mail-server-row';
 /** Where the tab is, to come back to after confirming. */
 const PATH = '/admin/settings';
 
+/** The card's anchor on the Settings tab. */
+const CARD_ID = 'email-settings';
+
 /**
  * The card, each row with the saved settings or the environment's. In
  * production without a mail server, a warning above the rows says that
  * nobody gets an email.
  *
+ * @param props - Component props.
+ * @param props.id - The card's section ID, to come back to after confirming; `email-settings` by default.
+ * @param props.returnTo - The page to come back to after confirming; the General tab by default.
  * @returns The card.
  */
-export default async function EmailSettingsCard() {
+export default async function EmailSettingsCard({
+  id = CARD_ID,
+  returnTo = PATH,
+}: {
+  id?: string;
+  returnTo?: string;
+}) {
   const t = await getTranslations('admin.settings.email');
   const actor = await requireGlobalPermission('staff:manage');
   const [settings, incoming] = await Promise.all([
@@ -44,11 +56,11 @@ export default async function EmailSettingsCard() {
     <ClientMessages namespaces={['admin.settings.email']}>
       <RecentConfirmationProvider
         required={actor.canConfirmSessions}
-        returnTo={PATH}
+        returnTo={returnTo}
         {...confirmationWindow(actor.mfaConfirmedUntil)}
       >
-        <Card id="email-settings" title={t('card.title')} description={t('card.description')} flush>
-          {settings.production && server.source === 'settings' && server.view === null && (
+        <Card id={id} title={t('card.title')} description={t('card.description')} flush>
+          {isMailServerMissing(settings) && (
             <div className="px-6 pb-6">
               <Alert tone="info">{t('server.noneWarning')}</Alert>
             </div>

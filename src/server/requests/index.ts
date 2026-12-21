@@ -106,6 +106,7 @@ export type { MentionablePerson } from './mentions';
 export {
   addRequestType,
   archiveRequestType,
+  areRequestTypesAsBuiltIn,
   listRequestTypes,
   moveRequestType,
   nameBuiltInRequestTypes,

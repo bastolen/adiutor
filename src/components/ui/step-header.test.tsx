@@ -16,6 +16,7 @@ function renderHeader() {
       total={3}
       title="Basics"
       intro="What everyone starts with."
+      actions={<a href="/dashboard">Finish later</a>}
     />,
   );
 }
@@ -30,6 +31,7 @@ describe('StepHeader', () => {
 
     expect(screen.getByText('Step 2 of 3 · Required')).toBeInTheDocument();
     expect(screen.getByText('What everyone starts with.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Finish later' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Basics' })).toHaveFocus();
   });
 

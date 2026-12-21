@@ -7,8 +7,14 @@
  * components can all import it.
  */
 export {
+  areRequiredStepsDone,
   isBasicsMissing,
+  isOptionalStep,
+  leftSetupPath,
   nextSetupPath,
+  OPTIONAL_STEP_KEYS,
+  type OptionalStepKey,
+  type PassedStepState,
   type SetupGuide,
   type SetupProgress,
   type SetupStep,
@@ -17,8 +23,8 @@ export {
   type SetupStepState,
   SETUP_STEPS,
   setupPath,
+  setupPathAfter,
+  setupPathBefore,
   setupSteps,
   setupStepsLeft,
-  type StoredStepKey,
-  STORED_STEP_KEYS,
 } from './steps';

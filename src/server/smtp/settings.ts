@@ -83,6 +83,18 @@ export async function openSmtp(stored: SmtpConfig): Promise<SmtpConfig> {
 }
 
 /**
+ * Whether nobody gets an email yet: Adiutor runs in production, and neither
+ * the environment nor Settings has a mail server.
+ *
+ * @param settings - The mail server's settings.
+ * @returns Whether it's missing.
+ */
+export function isMailServerMissing(settings: SmtpSettings): boolean {
+  const { server, production } = settings;
+  return production && server.source === 'settings' && server.view === null;
+}
+
+/**
  * Reads the mail server card's settings.
  *
  * @param ctx - Service context.

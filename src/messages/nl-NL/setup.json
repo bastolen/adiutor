@@ -9,10 +9,14 @@
       "signOut": "Uitloggen",
       "done": "Klaar",
       "locked": "Nog niet beschikbaar",
-      "required": "Verplicht"
+      "required": "Verplicht",
+      "skipped": "Overgeslagen",
+      "optional": "Optioneel",
+      "finishLater": "Later afmaken"
     },
     "position": {
-      "required": "Stap {step, number} van {total, number} · Verplicht"
+      "required": "Stap {step, number} van {total, number} · Verplicht",
+      "optional": "Stap {step, number} van {total, number} · Optioneel"
     },
     "steps": {
       "account": {
@@ -28,7 +32,37 @@
         "name": "Basis",
         "pageTitle": "Basis · Installatie",
         "intro": "De naam die gebruikers zien, en de talen en tijden waarmee iedereen begint. Je kunt alles later wijzigen in Instellingen."
+      },
+      "email": {
+        "name": "E-mail en inloggen",
+        "pageTitle": "E-mail en inloggen · Installatie",
+        "intro": "Zonder mailserver krijgt niemand een uitnodiging of een inloglink. Inloggen met GitHub of Google is extra."
+      },
+      "branding": {
+        "name": "Huisstijl",
+        "pageTitle": "Huisstijl · Installatie",
+        "intro": "Je logo en kleuren op elke pagina en in elke e-mail. Tot je ze wijzigt, zien mensen die van Adiutor."
+      },
+      "requests": {
+        "name": "Verzoeken en functies",
+        "pageTitle": "Verzoeken en functies · Installatie",
+        "intro": "Hoe verzoeken worden genummerd en wat er aanstaat. Alles werkt al zoals het nu is."
+      },
+      "extras": {
+        "name": "Extra’s",
+        "pageTitle": "Extra’s · Installatie",
+        "intro": "Lijsten en koppelingen die de meesten later toevoegen. Voeg er nu een toe of sla ze over: ze staan allemaal in Instellingen, op het tabblad waarnaar de kaart is genoemd."
+      },
+      "people": {
+        "name": "Mensen",
+        "pageTitle": "Mensen · Installatie",
+        "intro": "Nodig de medewerkers uit met wie je werkt en voeg je eerste bedrijf toe. Beide krijgen een uitnodiging per e-mail."
       }
+    },
+    "actions": {
+      "back": "Terug",
+      "skip": "Nu overslaan",
+      "continue": "Doorgaan"
     },
     "account": {
       "submit": "Account aanmaken",
@@ -37,11 +71,9 @@
     },
     "security": {
       "authenticator": "Vul na je wachtwoord een code uit een authenticator-app in.",
-      "continue": "Doorgaan",
       "blocked": "Voeg een passkey of een authenticator-app toe om verder te gaan."
     },
     "basics": {
-      "back": "Terug",
       "nameSection": "Naam",
       "name": "Naam die gebruikers zien",
       "nameHint": "Staat in plaats van Adiutor op elke pagina en in e-mails, en overal waar gebruikers zien wie hen helpt.",
@@ -56,6 +88,32 @@
       "timeFormatHint": "Voor iedereen die in het eigen account geen tijdnotatie heeft gekozen.",
       "submit": "Opslaan en doorgaan",
       "saved": "Basis opgeslagen."
+    },
+    "extras": {
+      "requests": "Wat mensen kiezen en waarmee de medewerkers verzoeken ordenen.",
+      "slas": "De reactie- en oplostijden die je bedrijven belooft, en de uren waarin ze tellen.",
+      "integrations": "De andere systemen die je koppelt.",
+      "none": "Nog geen",
+      "more": "{first}, {second}, {third} en nog {count, number}"
+    },
+    "people": {
+      "waiting": "{count, plural, one {# uitnodiging is nog niet geaccepteerd.} other {# uitnodigingen zijn nog niet geaccepteerd.}}",
+      "all": "Bekijk iedereen in Instellingen",
+      "noMailServer": {
+        "title": "Nog geen mailserver",
+        "description": "Medewerkers en bedrijven doen mee via een uitnodiging per e-mail, dus je kunt niemand uitnodigen zolang er geen e-mails uitgaan. Stel eerst de mailserver in, of kom later terug naar deze stap.",
+        "action": "Naar E-mail en inloggen",
+        "company": "Je kunt een bedrijf toevoegen zodra de mailserver is ingesteld."
+      },
+      "firstCompany": {
+        "title": "Eerste bedrijf",
+        "description": "Bedrijven dienen verzoeken bij jullie in. Voeg het eerste toe: de beheerder krijgt een uitnodiging en nodigt daarna collega’s uit."
+      },
+      "companies": {
+        "title": "Bedrijven",
+        "description": "Bedrijven dienen verzoeken bij jullie in. Elk bedrijf begint met een beheerder, die een uitnodiging krijgt en daarna collega’s uitnodigt.",
+        "added": "Toegevoegd: {names}"
+      }
     }
   }
 }

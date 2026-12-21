@@ -5,6 +5,7 @@
  * mode (decision 0053) is a row of the Basics card (`../page.tsx`).
  */
 import { getTranslations } from 'next-intl/server';
+import type { ReactNode } from 'react';
 
 import Logo from '@/components/brand/logo';
 import Card from '@/components/ui/card';
@@ -91,15 +92,21 @@ async function Swatches({
  * @param props.actor - The staff Admin who reads it (`staff:manage`, checked by the page).
  * @param props.forced - The mode every page is kept in, which alone is previewed; `null` for both.
  * @param props.staff - The staff's name, whose initials an icon may show.
+ * @param props.id - The card's section ID; `branding` by default.
+ * @param props.children - Extra rows, shown after the last one.
  */
 export default async function BrandingCard({
   actor,
   forced,
   staff,
+  id = 'branding',
+  children = undefined,
 }: {
   actor: Actor;
   forced: ForcedTheme | null;
   staff: string;
+  id?: string;
+  children?: ReactNode;
 }) {
   const t = await getTranslations('admin.settings.appearance');
   const tActions = await getTranslations('common.actions');
@@ -111,7 +118,7 @@ export default async function BrandingCard({
   const noColours = !colours.accent && !colours.accentDark && !colours.tint;
   return (
     <ClientMessages namespaces={['admin.settings.appearance', 'errors.branding']}>
-      <Card id="branding" title={t('card.title')} description={t('card.description')} flush>
+      <Card id={id} title={t('card.title')} description={t('card.description')} flush>
         <SettingList>
           <SettingRow
             name={t('logo.title')}
@@ -171,6 +178,7 @@ export default async function BrandingCard({
           >
             <ColoursDialog saved={colours} forced={forced} />
           </SettingRow>
+          {children}
         </SettingList>
       </Card>
     </ClientMessages>

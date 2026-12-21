@@ -248,16 +248,20 @@ Something done in several pages, like the guided setup
 ([decision 0097](decisions/0097-a-guided-setup-in-steps.md)), has its list of steps where the app has
 its menu, and one step per page beside it:
 
-- **The list** (`StepNav`) groups the steps under headings. A done step has a check, the step shown is
-  filled and marked `aria-current="step"`, and one that can't be opened yet is text instead of a link.
-  Each state is also in words, for screen readers and on hover. On a phone the list is a `Sheet` behind
-  a **Steps** button, which opens with focus on the step shown.
-- **The heading** (`StepHeader`) says where the step is ("Step 2 of 3 · Required"), names it and says
-  what it's for. On small screens a thin bar shows the same. The heading takes focus when the step is
+- **The list** (`StepNav`) groups the steps under headings. A done step has a check, a skipped one a
+  dash in a dashed circle, the step shown is filled and marked `aria-current="step"`, and one that
+  can't be opened yet is text instead of a link. Each state is also in words, for screen readers and
+  on hover. On a phone the list is a `Sheet` behind a **Steps** button, which opens with focus on
+  the step shown.
+- **The heading** (`StepHeader`) says where the step is ("Step 2 of 8 · Required", "Step 5 of 8 ·
+  Optional"), names it and says what it's for. On small screens a thin bar shows the same. On large
+  screens an optional step has **Finish later** beside it. The heading takes focus when the step is
   shown, since the button that led there is gone, unless the address names a card.
-- **The buttons** (`StepActions`) are one row under the last card: **Back** at the left, the button that
-  goes on at the right, full width below each other on a phone. When the step can't be left yet, the
-  button stays focusable and the reason stands beside it.
+- **The buttons** (`StepActions`) are one row under the last card: **Back** at the left, the button
+  that goes on at the right, full width below each other on a phone. An optional step's says **Skip
+  for now**, as a secondary button, while nothing in the step is set, and **Continue** once
+  something is; on a phone **Finish later** is at the foot of the Steps sheet. When the step can't
+  be left yet, the button stays focusable and the reason stands beside it.
 - **The frame** (`src/app/setup/`) has the theme and language button at the foot of the list
   (`PreferencesMenu inline`), with **Sign out** once there's an account. The logo leads to the
   dashboard only once the required steps are done, as it would only lead back before.
@@ -926,7 +930,7 @@ The form sends what the fields show, and a colour that's the one used anyway is 
 tint, or a dark accent equal to the accent. So pages keep no colours of their own for it, and a
 later change to the theme still reaches them; the preview takes the colours through the same rule,
 so it shows what will be saved. A colour that isn't six hex digits is refused with a message that
-names its field. It isn't part of setup: setup is one narrow form, with no room for a preview.
+names its field. The setup's Branding step shows these same cards, so its preview is the same.
 While every page is kept in one mode ([decision 0053](decisions/0053-light-or-dark-mode-only.md)),
 the previews (and the logo's) show that mode only; in light mode only, the dark accent's field is
 hidden, but its value is still sent as it is, so saving the colours never clears it.

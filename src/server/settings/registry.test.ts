@@ -89,6 +89,8 @@ describe('the settings', () => {
     ['jobs.last_tick', 'yesterday'],
     ['setup.completed_at', null],
     ['setup.guide', { steps: { basics: 'later' }, finishedAt: null }],
+    ['setup.guide', { steps: { basics: 'skipped' }, finishedAt: null }],
+    ['setup.guide', { steps: { email: 'left' }, finishedAt: null }],
     ['setup.guide', { steps: { somethingElse: 'done' }, finishedAt: null }],
     ['attachments.storage', { driver: 'local', dir: '' }],
     ['attachments.storage', { driver: 'ftp', dir: '/data' }],

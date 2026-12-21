@@ -350,8 +350,8 @@ email address; a first password chosen that way sends no security email.
 ### First run
 
 On a fresh install (not set up, the `setup.completed_at` setting, and no accounts), `/auth` redirects to
-`/setup`, the first of three required steps
-([decision 0097](decisions/0097-a-guided-setup-in-steps.md)):
+`/setup`, the first of eight steps, three required and five optional
+([decision 0097](decisions/0097-a-guided-setup-in-steps.md)). The required ones:
 
 1. **Your account** (`/setup`): whoever fills it in becomes the first staff Admin. Their email address
    counts as verified, their browser's time zone becomes their own and Adiutor's default, and
@@ -364,6 +364,36 @@ On a fresh install (not set up, the `setup.completed_at` setting, and no account
    The first time, the built-in request types nobody changed get their names in the default language,
    and an Admin who was reading another language keeps it as their own.
 
+Once these are done, five optional steps open, in any order. Each shows Settings' own cards and
+dialogs, which save at once, so there is no form of the step's own to submit:
+
+4. **Email and sign-in** (`/setup/email`): the mail server, incoming mail, and GitHub and Google.
+5. **Branding** (`/setup/branding`): the logo, the icon, the brand colours, and light and dark mode.
+6. **Requests and features** (`/setup/requests`): request numbers, logged time, ratings, projects
+   and attachments.
+7. **Extras** (`/setup/extras`): a card per Settings tab (Requests, SLAs, Integrations), with a row
+   per list that names what's in it or says "None yet", and Settings' own Add dialog.
+8. **People** (`/setup/people`): the other staff, and the first company. Without a mail server a
+   banner says nobody can be invited and links to Email and sign-in, and the invite buttons and the
+   company form are left out. With one: Create invite link, Invite, how many invitations are waiting,
+   and the form for the first company, above which the companies' names show once there are any.
+
+A step's controls sit in a card with an ID of its own (`setup-…`) and a `returnTo`, so confirming
+with the second step comes back to the setup's card. The cards are shared with Settings
+(`RequestBasicsCard`, `ThemeRow`, `ProjectsRow`, `BusinessHoursRow`, `ApiRow`).
+
+One button goes on: **Skip for now** (secondary) while nothing in the step is set, **Continue** once
+something is. The server decides (`isSetupStepSet`, `src/server/setup/step-contents.ts`; what the
+environment sets counts too), and `passSetupStep` stores `done` or `skipped` in the `setup.guide`
+setting, and nothing on an installation without a guided setup (`null`). The step list marks a
+skipped step with a dash in a dashed circle. After Basics the setup goes to the first step that's
+left, else the dashboard; after People it goes to the dashboard. **Finish later**, beside an optional
+step's heading (at the foot of the Steps sheet on small screens), goes to the dashboard.
+
+A new optional step is an entry in `SETUP_STEPS`, a check in `step-contents.ts`, its key in the
+`setup.guide` schema (`src/server/settings/registry.ts`), its messages in `setup.steps` and its page
+with `PassStepForm`.
+
 The steps are listed once, in `SETUP_STEPS` (`src/lib/setup/`), which also says what comes next and
 what's left; the service is `src/server/setup/`. Only `/setup` itself is public: the other steps need
 the Admin's session, so someone who stops halfway goes on after signing in, on any browser. Until the
@@ -374,17 +404,17 @@ can never promote an existing account.
 
 How far the setup is, is the `setup.guide` setting: `null` on an installation that was set up before
 there was a guided setup, whose Admins are never sent to it. While steps are left, a staff Admin's
-dashboard says **Finish setting up**, which each Admin can dismiss for themselves
-(`user.setup_notice_dismissed_at`); all steps there are now are required, so nobody sees it yet.
+dashboard says **Finish setting up** and names the steps that are neither done nor skipped, which
+each Admin can dismiss for themselves (`user.setup_notice_dismissed_at`).
 **Setup guide**, beside the heading of Settings, opens the setup again at any time.
 
 `pnpm setup:platform` does it from the command line, with `--default-language` and `--time-zone`: it
-takes the basics itself, so its new Admin only adds their second step.
-The command refuses once set up; if `setup.completed_at` were ever lost, it can make an existing
-(active) account the Admin again, to recover, recorded in the audit log. Saving a setting in
-Settings never counts as setting up: only setup writes `setup.completed_at`. A fresh setup
-records the new Admin's account in the audit log (`account_created`, by and about them, with
-`setup: true`), like every new account.
+takes the basics itself, so its new Admin only adds their second step, and finds the steps that can
+be skipped under "Finish setting up" on the dashboard. The command refuses once set up; if
+`setup.completed_at` were ever lost, it can make an existing (active) account the Admin again, to
+recover, recorded in the audit log. Saving a setting in Settings never counts as setting up: only
+setup writes `setup.completed_at`. A fresh setup records the new Admin's account in the audit log
+(`account_created`, by and about them, with `setup: true`), like every new account.
 
 ### Invitations
 

@@ -5,7 +5,7 @@
  */
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 
 import cn from '@/lib/cn';
 
@@ -24,6 +24,8 @@ interface StepHeaderProps {
   title: string;
   /** What the step is for. */
   intro: string;
+  /** Controls at its right, where a `PageHeader` has its actions, e.g. a way to leave. */
+  actions?: ReactNode;
 }
 
 /**
@@ -38,7 +40,14 @@ interface StepHeaderProps {
  * the new step's top. Not when the address has an anchor: the card it names
  * takes focus then (`AnchoredSection`).
  */
-export default function StepHeader({ position, step, total, title, intro }: StepHeaderProps) {
+export default function StepHeader({
+  position,
+  step,
+  total,
+  title,
+  intro,
+  actions = null,
+}: StepHeaderProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -48,18 +57,21 @@ export default function StepHeader({ position, step, total, title, intro }: Step
   }, []);
 
   return (
-    <div className="flex flex-col gap-1">
-      <p className="text-sm font-medium text-muted-foreground">{position}</p>
-      <ProgressBar value={step} max={total} className="mt-1 mb-2 h-1.5 border-0 lg:hidden" />
-      <h1
-        ref={headingRef}
-        // Focusable from script only (see above), so it needs no ring: nothing can be done with it.
-        tabIndex={-1}
-        className="w-fit text-2xl font-semibold text-foreground outline-none"
-      >
-        {title}
-      </h1>
-      <p className={cn('text-sm text-muted-foreground', readableWidth)}>{intro}</p>
+    <div className="flex items-start gap-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <p className="text-sm font-medium text-muted-foreground">{position}</p>
+        <ProgressBar value={step} max={total} className="mt-1 mb-2 h-1.5 border-0 lg:hidden" />
+        <h1
+          ref={headingRef}
+          // Focusable from script only (see above), so it needs no ring: nothing can be done with it.
+          tabIndex={-1}
+          className="w-fit text-2xl font-semibold text-foreground outline-none"
+        >
+          {title}
+        </h1>
+        <p className={cn('text-sm text-muted-foreground', readableWidth)}>{intro}</p>
+      </div>
+      {actions}
     </div>
   );
 }

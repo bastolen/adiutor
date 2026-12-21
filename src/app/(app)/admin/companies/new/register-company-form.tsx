@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
-import { ConfirmFirstNote } from '@/components/auth/recent-confirmation';
+import { ConfirmFirstNote, ReturnToField } from '@/components/auth/recent-confirmation';
 import EmailLanguageField from '@/components/language/email-language-field';
 import Alert from '@/components/ui/alert';
 import Button from '@/components/ui/button';
@@ -39,8 +39,17 @@ import registerCompanyAction from './actions';
  *
  * @param props - Component props.
  * @param props.defaultLocale - Adiutor's default language, named in the Default option.
+ * @param props.inSetup - Whether it's a card of the guided setup, whose own button is the primary
+ *   one: Add company is secondary there, and once a company is added the form stays, empty, for
+ *   the next one, with the confirmation as a toast.
  */
-export default function RegisterCompanyForm({ defaultLocale }: { defaultLocale: Locale }) {
+export default function RegisterCompanyForm({
+  defaultLocale,
+  inSetup = false,
+}: {
+  defaultLocale: Locale;
+  inSetup?: boolean;
+}) {
   const t = useTranslations('admin.addCompany.form');
   // Changes are turned off while a staff member is signed in as the user.
   const changesOff = useSignedInAs();
@@ -65,7 +74,7 @@ export default function RegisterCompanyForm({ defaultLocale }: { defaultLocale: 
   // A new company starts with no members, so its first Admin is always a new one.
   const confirmFirst = useConfirmBeforeGrant('new', 'admin');
 
-  if (result?.ok && result.data) {
+  if (result?.ok && result.data && !inSetup) {
     return (
       <div className="flex flex-col items-start gap-4">
         <Alert tone="success" focusOnShow>
@@ -84,8 +93,9 @@ export default function RegisterCompanyForm({ defaultLocale }: { defaultLocale: 
   return (
     <form action={formAction} onSubmit={onSubmit} className="flex flex-col gap-4">
       <ChangesFieldset>
+        <ReturnToField />
         {confirmFirst && <ConfirmFirstNote>{tPeople('confirmBeforeGrant')}</ConfirmFirstNote>}
-        <ResultAlert result={result} errorsOnly />
+        <ResultAlert result={result} errorsOnly={!inSetup} />
         <TextField
           label={t('nameLabel')}
           name="name"
@@ -134,7 +144,12 @@ export default function RegisterCompanyForm({ defaultLocale }: { defaultLocale: 
         />
         {!confirmFirst && (
           <div>
-            <Button type="submit" loading={pending} disabled={changesOff}>
+            <Button
+              type="submit"
+              variant={inSetup ? 'secondary' : 'primary'}
+              loading={pending}
+              disabled={changesOff}
+            >
               {t('submit')}
             </Button>
           </div>
