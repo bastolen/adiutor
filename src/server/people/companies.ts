@@ -1,5 +1,6 @@
 /**
- * @file Companies: listing, registering, editing and (de)activating.
+ * @file Companies: listing, registering, editing and (de)activating, and
+ * whether someone gets the Companies section of the navigation.
  */
 import { and, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 
@@ -85,6 +86,29 @@ export async function listCompanies(
         .limit(limit)
         .offset(offset),
   );
+}
+
+/**
+ * Whether someone gets the Companies section (decision 0101), the menu's link
+ * and the dashboard's tile: they see the companies (`company:view`), and may
+ * register one (`company:create`) or there is one, deactivated ones too, as
+ * the list shows them. It refuses no one; it only answers for the actor
+ * themself.
+ *
+ * @param ctx - Service context.
+ * @param actor - The acting user.
+ * @returns Whether to show the section.
+ */
+export async function showsCompanies(ctx: ServiceContext, actor: Actor): Promise<boolean> {
+  const permissions = getGlobalPermissions(actor);
+  if (!permissions.has('company:view')) {
+    return false;
+  }
+  if (permissions.has('company:create')) {
+    return true;
+  }
+  const [found] = await ctx.db.select({ id: company.id }).from(company).limit(1);
+  return found !== undefined;
 }
 
 /**

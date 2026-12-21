@@ -187,7 +187,7 @@ services ignore them for anyone else (`requestTableState`, `requestListCondition
   past due. A paused deadline doesn't count, even once it's over its time.
 - **The Overdue tile** on the dashboard, after **Assigned to you**: how many requests still worked
   on are overdue, of those the reader sees (`countOverdueRequests`), linking to the list with the
-  filter on.
+  filter on. It isn't there while it counts 0.
 
 ## Reports
 

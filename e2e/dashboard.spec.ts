@@ -1,9 +1,21 @@
 /**
  * @file End-to-end tests for the dashboard and the main navigation, for staff
- * and for company users.
+ * and for company users, each showing only what the person can use (decision
+ * 0101).
  */
+import { randomUUID } from 'node:crypto';
 
-import { removeSlas, storeSla } from './support/db';
+import {
+  createCompany,
+  removeSlas,
+  setStoredRequestStatus,
+  storeLateDeadlines,
+  storeOwnRequest,
+  storePerson,
+  storeRequest,
+  storeRequestAssignees,
+  storeSla,
+} from './support/db';
 import {
   COMPANY_NAME,
   COMPANY_SLUG,
@@ -14,18 +26,28 @@ import {
   STAFF_NAME,
   SUPPORT_STAFF,
 } from './support/fixtures';
-import { signIn } from './support/helpers';
+import { freshAddress, signIn } from './support/helpers';
 import { expect, test } from './support/test';
 
-/** An SLA for this file's tests: the staff's Overdue tile shows only once there is one. */
+/** An SLA for this file's tests: the staff's Overdue tile counts the deadlines SLAs set. */
 const SLA = 'E2E SLA dashboard';
 
+/** The password of the people this file stores. */
+const PASSWORD = 'e2e-dashboard-password';
+
+/** A request that's overdue and assigned to the staff who sign in here, for the tiles that count. */
+let assignedRequest: number;
+
 test.beforeAll(async () => {
-  await storeSla(SLA);
+  assignedRequest = await storeOwnRequest({ title: 'A request for the dashboard' });
+  await storeLateDeadlines(assignedRequest, await storeSla(SLA));
+  await storeRequestAssignees(assignedRequest, [PLATFORM_ADMIN.email, SUPPORT_STAFF.email]);
 });
 
 test.afterAll(async () => {
   await removeSlas([SLA]);
+  // Closed, so it's no work for the staff in the specs after this one.
+  await setStoredRequestStatus(assignedRequest, 'done');
 });
 
 test('an Admin opens Settings from the dashboard and the menu', async ({ page }) => {
@@ -149,4 +171,59 @@ test('company users get Requests in the menu and on the dashboard, and their com
   // The staff pages stay out of reach.
   await page.goto('/admin/users');
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+});
+
+test('a Watcher gets Requests once their company has one', async ({ page }) => {
+  const slug = `quiet-${randomUUID().slice(0, 8)}`;
+  const companyId = await createCompany({ name: 'Adiutor Tests Quiet', slug });
+  const watcher = {
+    name: 'Quiet Watcher',
+    email: freshAddress('quiet-watcher'),
+    password: PASSWORD,
+  };
+  await storePerson(watcher, companyId, 'watcher');
+  await signIn(page, watcher);
+
+  await expect(page).toHaveURL('/dashboard');
+  const links = page.getByRole('navigation', { name: 'Main' }).getByRole('link');
+  const main = page.getByRole('main');
+  await expect(main.getByRole('region', { name: 'Your company' })).toBeVisible();
+  await expect(links).toHaveText(['Dashboard']);
+  await expect(main.getByRole('link', { name: /^Requests/ })).toHaveCount(0);
+
+  // Hiding it is no check: the page still opens by its address, empty.
+  await page.goto('/requests');
+  await expect(main.getByText('No active requests')).toBeVisible();
+  await expect(links).toHaveText(['Dashboard']);
+
+  await storeRequest({
+    companySlug: slug,
+    raisedBy: watcher.email,
+    title: 'The first request of a quiet company',
+  });
+  await page.goto('/dashboard');
+  await expect(links).toHaveText(['Dashboard', 'Requests']);
+  await main.getByRole('link', { name: /^Requests/ }).click();
+  await expect(
+    main.getByRole('link', { name: 'The first request of a quiet company' }),
+  ).toBeVisible();
+});
+
+test('someone in no company is told so, and gets no empty Requests', async ({ page }) => {
+  const person = { name: 'Drifter', email: freshAddress('drifter'), password: PASSWORD };
+  await storePerson(person, null);
+  await signIn(page, person);
+
+  await expect(page).toHaveURL('/dashboard');
+  const main = page.getByRole('main');
+  await expect(main).toContainText(
+    "You're not in an active company right now. Once you are, its requests show up here.",
+  );
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText([
+    'Dashboard',
+  ]);
+  await expect(main.getByRole('link', { name: /^Requests/ })).toHaveCount(0);
+
+  await page.goto('/requests');
+  await expect(page.getByRole('heading', { level: 1, name: 'Requests' })).toBeVisible();
 });

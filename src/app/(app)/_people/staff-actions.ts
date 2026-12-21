@@ -46,6 +46,8 @@ export async function changeStaffRoleAction(
       userId === actor.id &&
       !(await currentPermissionsOf(appContext.db, actor.id, null)).has('staff:manage')
     ) {
+      // Before the redirect, which alone would keep the menu as it was: they lost items.
+      refresh();
       redirect(withAccessNotice('/dashboard', 'stepped-down'));
     }
     refresh();
@@ -71,6 +73,8 @@ export async function removeFromStaffAction(
     const userId = field(formData, 'userId');
     await removeFromStaff(appContext, actor, userId);
     if (userId === actor.id) {
+      // As above: the staff's items leave the menu.
+      refresh();
       redirect(withAccessNotice('/dashboard', 'left-staff'));
     }
     refresh();

@@ -1,16 +1,15 @@
 /**
- * @file The shortcuts on the dashboard: a tile for Requests, which everyone
- * gets (`requests-section.ts`) and which counts the open requests for the
- * staff, one for the requests assigned to the staff who work on them, one
- * for the overdue requests for the staff (once there are SLAs), one for
- * Projects for who gets it and one for My tasks, with the open tasks
- * assigned to them, for whoever works on a project (`projects-section.ts`),
- * then one for each staff section the user may see (`staff-sections.ts`).
- * The tiles that count show their number large. A company user has
- * Requests (and Projects and My tasks, when they take part in one), as rows
- * across the page, where the sentence says the number. Requests is as wide
- * as the last row of tiles would leave empty, so every row below it is
- * full.
+ * @file The shortcuts on the dashboard: a tile for Requests for who gets it
+ * (`requests-section.ts`), which counts the open requests for the staff, one
+ * for the requests assigned to the staff who work on them, one for the
+ * overdue requests for the staff, one for Projects for who gets it and one
+ * for My tasks (`projects-section.ts`), then one for each staff section the
+ * user gets (`staff-sections.ts`). Assigned to you, Overdue and My tasks
+ * count what needs something from the user or the staff, so at 0 they aren't
+ * there (decision 0101). The tiles that count show their number large. A
+ * company user's tiles are rows across the page, where the sentence says the
+ * number. The first tile is as wide as the last row of tiles would leave
+ * empty, so every row below it is full.
  */
 import { AlarmClock, ArrowRight, ChevronRight, UserRound } from 'lucide-react';
 import Link from 'next/link';
@@ -56,8 +55,13 @@ type ShortcutKey =
  * Props for {@link Shortcuts}.
  */
 interface ShortcutsProps {
-  /** The staff sections the user may see (`staffSectionKeys`); none for company users. */
+  /** The staff sections the user gets (`loadSections`); none for company users. */
   sections: readonly StaffSectionKey[];
+  /**
+   * Whether the user gets the Requests tile (`showsRequests`), first: whoever
+   * may raise a request or sees one. Left out, they don't.
+   */
+  requests?: boolean;
   /**
    * How many open requests (new or reopened, and not picked up yet) the user may see, for
    * the staff (`countOpenRequests`); `null` or left out for company users,
@@ -67,13 +71,13 @@ interface ShortcutsProps {
   /**
    * How many active requests are assigned to the user, for the staff who
    * work on requests (`countAssignedRequests`); `null` or left out for
-   * everyone else, who get no tile for it.
+   * everyone else. No tile without any.
    */
   assigned?: number | null;
   /**
    * How many requests still worked on have an overdue SLA deadline, for the
    * staff once Adiutor has any SLA (`countOverdueRequests`); `null` or left
-   * out for everyone else, and while there is no SLA, when there's no tile for it.
+   * out for everyone else, and while there is no SLA. No tile without any.
    */
   overdue?: number | null;
   /**
@@ -85,7 +89,7 @@ interface ShortcutsProps {
   /**
    * How many open tasks are assigned to the user, for whoever works on a
    * project while projects are on (`countMyOpenTasks`), after Projects;
-   * `null` or left out for everyone else, who get no tile for it.
+   * `null` or left out for everyone else. No tile without any.
    */
   myTasks?: number | null;
   /**
@@ -120,38 +124,39 @@ function Figure({ count, alarming }: { count: number; alarming: boolean }) {
 }
 
 /**
- * How many columns the Requests tile spans so that the tiles after it fill
+ * How many columns the first tile spans so that the tiles after it fill
  * every row: the room the last row would otherwise leave empty, and 1 when the
  * rows are full already.
  *
- * @param count - How many tiles there are, Requests included.
+ * @param count - How many tiles there are, the first included.
  * @param columns - How many columns the grid has.
  * @returns The span, from 1 to `columns`.
  */
-export function requestsSpan(count: number, columns: number): number {
+export function firstTileSpan(count: number, columns: number): number {
   return ((columns - (count % columns)) % columns) + 1;
 }
 
-/** The Requests tile's span from 640px (two columns), as whole class names for Tailwind. */
+/** The first tile's span from 640px (two columns), as whole class names for Tailwind. */
 const SPAN_IN_TWO: Record<number, string> = { 1: '', 2: 'sm:col-span-2' };
 
 /**
- * How many columns the grid has from 1536px: four, unless Requests would then
- * span more than half the row (with one, two, five or six tiles), where three
- * make it at most two wide: a wider tile holds one short line across the page.
+ * How many columns the grid has from 1536px: four, unless the first tile would then
+ * span more than half the row (with two, five or six tiles), where three make it
+ * at most two wide: a wider tile holds one short line across the page. A tile
+ * alone fills the row whatever the columns.
  *
- * @param count - How many tiles there are, Requests included.
+ * @param count - How many tiles there are, the first included.
  * @returns 3 or 4.
  */
 export function wideColumns(count: number): 3 | 4 {
-  return requestsSpan(count, 4) > 2 ? 3 : 4;
+  return firstTileSpan(count, 4) > 2 ? 3 : 4;
 }
 
 /** The grid's columns from 1536px, as whole class names for Tailwind. */
 const WIDE_COLUMNS: Record<3 | 4, string> = { 3: '2xl:grid-cols-3', 4: '2xl:grid-cols-4' };
 
 /**
- * The Requests tile's span from 1536px, as whole class names for Tailwind. A
+ * The first tile's span from 1536px, as whole class names for Tailwind. A
  * span of 1 is written too, to undo the span of two columns below 1536px.
  */
 const WIDE_SPAN: Record<number, string> = {
@@ -164,13 +169,17 @@ const WIDE_SPAN: Record<number, string> = {
 /**
  * A grid of shortcut tiles, each a link with an icon, title and description.
  * One column on phones, two from 640px and four from 1536px, where a page has
- * its full width (three when four would make Requests wider than half the row,
- * {@link wideColumns}). The Requests tile, always the first, spans the columns
- * the last row would leave empty ({@link requestsSpan}), so every row after it
- * is full. As rows, each is as wide as the page. Its text comes from the `dashboard` namespace.
+ * its full width (three when four would make the first tile wider than half the
+ * row, {@link wideColumns}). The first tile (Requests, for who gets it) spans the
+ * columns the last row would leave empty ({@link firstTileSpan}), so every row
+ * after it is full. As rows, each is as wide as the page. Its text comes from the
+ * `dashboard` namespace.
+ *
+ * @returns The tiles, or nothing for someone who gets none.
  */
 export default function Shortcuts({
   sections,
+  requests = false,
   openRequests = null,
   assigned = null,
   overdue = null,
@@ -182,9 +191,9 @@ export default function Shortcuts({
   const rows = layout === 'rows';
   const figures: Partial<Record<ShortcutKey, number>> = {
     ...(openRequests !== null && { requests: openRequests }),
-    ...(assigned !== null && { assigned }),
-    ...(overdue !== null && { overdue }),
-    ...(myTasks !== null && { myTasks }),
+    ...(assigned && { assigned }),
+    ...(overdue && { overdue }),
+    ...(myTasks && { myTasks }),
   };
   const text: Record<ShortcutKey, { title: string; description: string }> = {
     requests: {
@@ -227,19 +236,23 @@ export default function Shortcuts({
   };
 
   const tiles = [
-    REQUESTS_SECTION,
-    ...(assigned === null ? [] : [ASSIGNED_TILE]),
-    ...(overdue === null ? [] : [OVERDUE_TILE]),
+    ...(requests ? [REQUESTS_SECTION] : []),
+    // Without anything that needs doing, neither these nor My tasks are there.
+    ...(assigned ? [ASSIGNED_TILE] : []),
+    ...(overdue ? [OVERDUE_TILE] : []),
     ...(projects ? [PROJECTS_SECTION] : []),
-    ...(myTasks === null ? [] : [MY_TASKS_SECTION]),
+    ...(myTasks ? [MY_TASKS_SECTION] : []),
     ...staffSections(sections),
   ];
-  // Requests spans what the last row would leave empty, in two columns and from 1536px.
-  const requestsWidth = rows
+  if (tiles.length === 0) {
+    return null;
+  }
+  // The first tile spans what the last row would leave empty, in two columns and from 1536px.
+  const firstTileWidth = rows
     ? undefined
     : cn(
-        SPAN_IN_TWO[requestsSpan(tiles.length, 2)],
-        WIDE_SPAN[requestsSpan(tiles.length, wideColumns(tiles.length))],
+        SPAN_IN_TWO[firstTileSpan(tiles.length, 2)],
+        WIDE_SPAN[firstTileSpan(tiles.length, wideColumns(tiles.length))],
       );
 
   return (
@@ -249,8 +262,8 @@ export default function Shortcuts({
         !rows && ['sm:grid-cols-2', WIDE_COLUMNS[wideColumns(tiles.length)]],
       )}
     >
-      {tiles.map(({ key, href, icon }) => (
-        <li key={href} className={key === REQUESTS_SECTION.key ? requestsWidth : undefined}>
+      {tiles.map(({ key, href, icon }, index) => (
+        <li key={href} className={index === 0 ? firstTileWidth : undefined}>
           <Link
             href={href}
             className={cn(

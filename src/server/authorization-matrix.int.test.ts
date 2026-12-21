@@ -175,6 +175,7 @@ import {
 } from './oauth';
 import {
   listCompanies,
+  showsCompanies,
   registerCompany,
   setCompanyActive,
   updateCompany,
@@ -265,7 +266,7 @@ import {
   setProjectsEnabled,
 } from './projects';
 import { findErrorReference, listRecentErrors } from './recorded-errors';
-import { getRequestsReport } from './reports';
+import { getRequestsReport, showsReports } from './reports';
 import {
   createTaskFromRequest,
   linkRequestToTask,
@@ -306,6 +307,7 @@ import {
   listMentionable,
   listRaisableFor,
   listRequestCompanies,
+  showsRequests,
   listRequestFields,
   listRequests,
   listRequestTypes,
@@ -904,6 +906,7 @@ function listOperations(): Operation[] {
       (w) => setCompanyActive(ctx, w.actor, { companyId: w.other.id, active: true }),
     ],
     ['list companies', (w) => listCompanies(ctx, w.actor)],
+    ['see whether Companies shows', (w) => showsCompanies(ctx, w.actor)],
     [
       'add company',
       (w) =>
@@ -1265,6 +1268,7 @@ function listOperations(): Operation[] {
     ['view SLA report (other)', (w) => getSlaReport(ctx, w.actor, { company: w.other.id })],
     ['view SLA report (every company)', (w) => getSlaReport(ctx, w.actor)],
     ['view requests report', (w) => getRequestsReport(ctx, w.actor)],
+    ['see whether Reports shows', (w) => showsReports(ctx, w.actor)],
     [
       'set company SLA (own)',
       (w) => setCompanySla(ctx, w.actor, { company: w.own.id, sla: w.slas.kept }),
@@ -1367,6 +1371,7 @@ function listOperations(): Operation[] {
     ],
     // Last: it deactivates the acting user.
     ['list requests', (w) => listRequests(ctx, w.actor)],
+    ['see whether Requests shows', (w) => showsRequests(ctx, w.actor)],
     ['list requests (own)', (w) => listRequests(ctx, w.actor, { company: w.own.id })],
     ['list requests (other)', (w) => listRequests(ctx, w.actor, { company: w.other.id })],
     ['show requests as a board', (w) => listBoard(ctx, w.actor)],
@@ -2575,6 +2580,9 @@ const READS: ReadonlySet<string> = new Set([
   'list invite links (own)',
   'list invite links (other)',
   'list companies',
+  'see whether Companies shows',
+  'see whether Reports shows',
+  'see whether Requests shows',
   'list staff invitations',
   'list staff',
   'view staff settings',
@@ -2848,6 +2856,10 @@ const EXPECTED: Record<string, string> = {
   'deactivate company (other)': 'NNNFFAA',
   'reactivate company (other)': 'NNNFFAA',
   'list companies': 'FFFAAAA',
+  // Each only answers for the actor themself, and refuses no one.
+  'see whether Companies shows': 'AAAAAAA',
+  'see whether Reports shows': 'AAAAAAA',
+  'see whether Requests shows': 'AAAAAAA',
   'add company': 'FFFFFAA',
   'invite staff': 'FFFFFFA',
   'create staff invite link': 'FFFFFFA',

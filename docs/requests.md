@@ -510,7 +510,8 @@ learn how their work landed. Why it's built this way is in
   **Assigned to** column with an avatar per person (`PeopleAvatars`), each showing the name on
   hover; the avatars sit in a copy of the row's link that the keyboard and screen readers skip,
   so a click opens the request and screen readers read the names as text, and the staff who can be assigned get an **Assigned to you** tile on the
-  dashboard with how many active requests are assigned to them (`countAssignedRequests`).
+  dashboard with how many active requests are assigned to them (`countAssignedRequests`), while
+  that is more than 0.
 
 ## Subscribing
 
@@ -2189,8 +2190,9 @@ says so with a "Show everything" button.
   (`earlierChunks`). Only an entry further back than every chunk a reader can add isn't on the
   page, which then opens as usual, with the chunks asked for. Both anchors are section IDs, so
   signing in on the way keeps them.
-- The **menu** has Requests for everyone, and the **dashboard** a Requests tile, and an Assigned
-  to you tile for the staff who can be assigned; see
+- The **menu** has Requests and the **dashboard** a Requests tile for whoever may raise a request,
+  and for the others once there is a request they may see, and an Assigned to you tile for the
+  staff who can be assigned, while it counts more than 0; see
   [Navigation and dashboard](companies-and-roles.md#navigation-and-dashboard).
 
 ### The board

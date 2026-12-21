@@ -166,6 +166,36 @@ export async function showsHoursReport(ctx: ServiceContext, actor: Actor): Promi
 }
 
 /**
+ * Whether the hours report has anything in it for a reader who gets it
+ * ({@link showsHoursReport}): logged time or a company's bundle, removed ones
+ * left out as the report does. Time outlives its deleted request (decision
+ * 0099), and a bundle may come before a company's first request.
+ *
+ * @param ctx - Service context.
+ * @param actor - The reader.
+ * @returns Whether there is something; `false` for someone who doesn't get the report.
+ */
+export async function hasHoursToReport(ctx: ServiceContext, actor: Actor): Promise<boolean> {
+  if (!(await showsHoursReport(ctx, actor))) {
+    return false;
+  }
+  const [bundle] = await ctx.db
+    .select({ id: hoursBundle.id })
+    .from(hoursBundle)
+    .where(isNull(hoursBundle.removedAt))
+    .limit(1);
+  if (bundle) {
+    return true;
+  }
+  const [time] = await ctx.db
+    .select({ id: requestTime.id })
+    .from(requestTime)
+    .where(isNull(requestTime.removedAt))
+    .limit(1);
+  return time !== undefined;
+}
+
+/**
  * Reads the default time zone and today in it, which the report's months
  * and the balances follow.
  *

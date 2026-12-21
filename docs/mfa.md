@@ -98,7 +98,8 @@ a provider account with 2FA is still connected they first confirm with it on the
 so whoever set the password can't set up MFA instead. Everyone else gets a
 dismissible recommendation on the dashboard (dismissed per user and saved with the account,
 `user.mfa_recommendation_dismissed_at`, so the dashboard knows on the server and shows it from the
-first paint, and it stays dismissed on every device), and email codes count for them.
+first paint, and it stays dismissed on every device; it isn't shown while a staff member is signed
+in as the user), and email codes count for them.
 
 ## Every session counts
 

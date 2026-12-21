@@ -557,11 +557,12 @@ only once they have something (`CollapsibleSection`, decision 0088's task page):
   A card fills the column. Running text in it (a description, a setting's note, a message) stops
   at 75ch, about 95 characters of our font (`readableWidth` in `src/components/ui/styles.ts`), and a form at a width
   of its own, against the column's left edge: raising a request 896px (`max-w-4xl`), adding a
-  company or a user 672px (`max-w-2xl`). The dashboard's tiles are two in a row from 640px and
-  four from 1536px, with the Requests tile, the first, as wide as the last row would leave empty,
-  so every row after it is full (`requestsSpan` in `src/app/(app)/dashboard/shortcuts.tsx`).
-  From 1536px the grid has three columns where four would make Requests wider than half the row
-  (`wideColumns`).
+  company or a user 672px (`max-w-2xl`). The dashboard's tiles are two in a row from 640px and four
+  from 1536px, with the first tile (Requests, for whoever gets it) as wide as the last row would
+  leave empty, so every row after it is full (`firstTileSpan` in
+  `src/app/(app)/dashboard/shortcuts.tsx`). Tiles that count 0 (Assigned to you, Overdue, My tasks)
+  aren't shown, so the rows are worked out from the tiles that are. From 1536px the grid has three
+  columns where four would make the first tile wider than half the row (`wideColumns`).
 - **Errors:** when a page or server action fails unexpectedly, an error page takes the page's
   place, built like the 404 pages: "Something went wrong", "This page couldn't load. Try again, or
   go to your dashboard.", **Try again** (busy while the page loads again), **Go to your dashboard**

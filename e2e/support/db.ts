@@ -1450,6 +1450,33 @@ export async function storeOwnRequest(
 }
 
 /**
+ * Assigns a test's own request to staff members directly, for a test about
+ * what's shown of the requests assigned to them rather than about assigning:
+ * no history.
+ *
+ * @param number - The request's number.
+ * @param emails - The staff members' email addresses.
+ */
+export async function storeRequestAssignees(
+  number: number,
+  emails: readonly string[],
+): Promise<void> {
+  const userIds = await Promise.all(emails.map(findUserId));
+  await withTestDatabase(async (db) => {
+    const { id } = firstRow(
+      await db
+        .select({ id: schema.request.id })
+        .from(schema.request)
+        .where(eq(schema.request.number, number)),
+      'the request',
+    );
+    await db
+      .insert(schema.requestParticipant)
+      .values(userIds.map((userId) => ({ requestId: id, userId, role: 'assignee' as const })));
+  });
+}
+
+/**
  * Changes a test's own request's status without going through the app, as a
  * colleague would have meanwhile: for the test of a board that's out of date.
  * Nothing else about the request changes, and its history doesn't say so.
@@ -2210,22 +2237,22 @@ export async function setProjects(enabled: boolean): Promise<void> {
 }
 
 /**
- * Stores someone at a company with a password, as the seed stores its
- * people, for a test that needs people of its own at a company of its own.
+ * Stores someone at a company, or in none, with a password, as the seed stores
+ * its people, for a test that needs people of its own at a company of its own.
  * Not an Admin: a company's Admin needs MFA to sign in.
  *
  * @param person - Name, email and password.
  * @param person.name - Display name.
  * @param person.email - Email address.
  * @param person.password - Password.
- * @param companyId - Their company.
- * @param role - Their role there.
+ * @param companyId - Their company, or `null` for someone in none.
+ * @param role - Their role there; Client when left out.
  * @returns The user's ID.
  */
 export async function storePerson(
   person: { name: string; email: string; password: string },
-  companyId: string,
-  role: Exclude<CompanyRole, 'admin'>,
+  companyId: string | null,
+  role: Exclude<CompanyRole, 'admin'> = 'client',
 ): Promise<string> {
   const password = await hashPassword(person.password);
   return withTestDatabase(async (db) =>
@@ -2243,7 +2270,9 @@ export async function storePerson(
         providerId: 'credential',
         password,
       });
-      await tx.insert(schema.membership).values({ companyId, userId: created.id, role });
+      if (companyId !== null) {
+        await tx.insert(schema.membership).values({ companyId, userId: created.id, role });
+      }
       return created.id;
     }),
   );

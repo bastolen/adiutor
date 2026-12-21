@@ -29,6 +29,7 @@ import { REVERIFY_WRONG_ACCOUNT } from '../src/lib/sign-in/sign-in-refusals';
 import expectAccessible from './support/axe';
 import {
   backdateMfaConfirmation,
+  createCompany,
   archiveStoredSla,
   giveCompanySla,
   removeBundles,
@@ -74,6 +75,7 @@ import {
   storeTaskRequestLink,
   storeTaskTime,
   storeOwnRequest,
+  storePerson,
   storeRequestLink,
   storeSignInLink,
 } from './support/db';
@@ -2115,6 +2117,34 @@ test.describe('in forced-colours mode', () => {
     });
 
     test.describe('signed in as someone at a company', () => {
+      test('the dashboard of a Watcher without requests, and of someone in no company', async ({
+        browser,
+      }) => {
+        const companyOfOwn = await createCompany({
+          name: 'Adiutor Tests Quiet',
+          slug: `quiet-${randomUUID().slice(0, 8)}`,
+        });
+        await inOrder([companyOfOwn, null], async (company) => {
+          const person = {
+            name: 'Quiet Watcher',
+            email: freshAddress('a11y-quiet'),
+            password: 'e2e-a11y-password',
+          };
+          await storePerson(person, company, 'watcher');
+          const { cookies } = await storageStateFor(browser, person);
+          const context = await browser.newContext({ colorScheme });
+          await context.addCookies(cookies);
+          const page = await context.newPage();
+          await page.goto('/dashboard');
+          await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome, Quiet');
+          await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(
+            ['Dashboard'],
+          );
+          await expectAccessible(page);
+          await context.close();
+        });
+      });
+
       test('their company’s SLA tab, as a Client', async ({ context, page, putBack }) => {
         const name = 'E2E SLA tab, company';
         putBack(() => removeSlas([name]));

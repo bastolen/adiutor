@@ -1,5 +1,6 @@
 /**
- * @file The Requests section of the app, which everyone signed in gets:
+ * @file The Requests section of the app, for whoever may raise a request or
+ * sees one (`showsRequests`, decision 0101):
  * declared once for the sidebar (`NavLinks`) and the dashboard's tile
  * (`Shortcuts`), like the staff sections (`staff-sections.ts`). Its text is
  * in `navigation.items` and `dashboard.shortcuts`.

@@ -29,10 +29,12 @@ interface AppNavigationProps {
   /** Their email address. */
   email: string;
   /**
-   * The staff sections they may see (`staffSectionKeys`), linked after the
-   * dashboard and Requests, which everyone gets. Company users have none.
+   * The staff sections they get (`loadSections`), linked last. Company users
+   * have none.
    */
   sections: StaffSectionKey[];
+  /** Whether they get the Requests section, after the dashboard (`showsRequests`). */
+  requests: boolean;
   /** Whether they get the Projects section, after Requests (`showsProjects`). */
   projects: boolean;
   /** Whether they get My tasks, after Projects (`showsMyTasks`). */
@@ -54,6 +56,7 @@ function NavigationPanel({
   name,
   email,
   sections,
+  requests,
   projects,
   myTasks,
   signedInAs,
@@ -75,6 +78,7 @@ function NavigationPanel({
       <nav aria-label={t('main')} className="flex-1">
         <NavLinks
           sections={sections}
+          requests={requests}
           projects={projects}
           myTasks={myTasks}
           onNavigate={onNavigate}
@@ -102,6 +106,7 @@ export default function AppNavigation({
   name,
   email,
   sections,
+  requests,
   projects,
   myTasks,
   signedInAs,
@@ -118,6 +123,7 @@ export default function AppNavigation({
           name={name}
           email={email}
           sections={sections}
+          requests={requests}
           projects={projects}
           myTasks={myTasks}
           signedInAs={signedInAs}
@@ -151,6 +157,7 @@ export default function AppNavigation({
             name={name}
             email={email}
             sections={sections}
+            requests={requests}
             projects={projects}
             myTasks={myTasks}
             signedInAs={signedInAs}

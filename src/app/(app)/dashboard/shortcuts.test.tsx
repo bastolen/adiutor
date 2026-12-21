@@ -1,7 +1,7 @@
 /**
- * @file Tests for the shortcuts on the dashboard: a tile for Requests, one
- * for the requests assigned to the staff who work on them, one for the overdue
- * requests for the staff, Projects and My tasks for who gets them, then one
+ * @file Tests for the shortcuts on the dashboard: a tile for Requests for who
+ * gets it, one for the requests assigned to the staff who work on them, one for
+ * the overdue requests for the staff, Projects and My tasks for who gets them, then one
  * for each of the user's staff sections, named by its title and followed by
  * its description (which sections each role gets is tested in
  * `staff-sections.test.ts`).
@@ -9,11 +9,11 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import Shortcuts, { requestsSpan, wideColumns } from './shortcuts';
+import Shortcuts, { firstTileSpan, wideColumns } from './shortcuts';
 
 describe('Shortcuts', () => {
   it('shows a tile for the requests, then one for each section', () => {
-    render(<Shortcuts sections={['users', 'companies', 'settings', 'logs']} />);
+    render(<Shortcuts requests sections={['users', 'companies', 'settings', 'logs']} />);
 
     const links = screen.getAllByRole('link');
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
@@ -42,7 +42,7 @@ describe('Shortcuts', () => {
   });
 
   it('shows the staff who work on requests what is assigned to them, after Requests', () => {
-    render(<Shortcuts sections={['users']} assigned={3} />);
+    render(<Shortcuts requests sections={['users']} assigned={3} />);
 
     expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
       '/requests',
@@ -54,17 +54,48 @@ describe('Shortcuts', () => {
     );
   });
 
-  it.each([
-    [1, '1 active request is assigned to you.'],
-    [0, 'Nothing is assigned to you right now.'],
-  ])('words %i assigned requests', (assigned, description) => {
-    render(<Shortcuts sections={[]} assigned={assigned} />);
+  it('words one assigned request', () => {
+    render(<Shortcuts requests sections={[]} assigned={1} />);
 
-    expect(screen.getByRole('link', { name: /^Assigned to you/ })).toHaveTextContent(description);
+    expect(screen.getByRole('link', { name: /^Assigned to you/ })).toHaveTextContent(
+      '1 active request is assigned to you.',
+    );
+  });
+
+  it('leaves out Assigned to you, Overdue and My tasks while they count nothing', () => {
+    render(
+      <Shortcuts requests sections={['users']} assigned={0} overdue={0} projects myTasks={0} />,
+    );
+
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/requests',
+      '/projects',
+      '/admin/users',
+    ]);
+  });
+
+  it('starts with the next tile for someone without Requests, which then fills the last row', () => {
+    // Finance on a new installation: Users alone, then with Companies and Reports.
+    const { rerender } = render(<Shortcuts sections={['users']} />);
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/admin/users',
+    ]);
+    expect(screen.getByRole('listitem')).toHaveClass('sm:col-span-2');
+
+    rerender(<Shortcuts sections={['users', 'companies', 'reports']} />);
+    const [first, ...others] = screen.getAllByRole('listitem');
+    expect(first).toHaveClass('sm:col-span-2');
+    others.forEach((tile) => expect(tile.className).toBe(''));
+  });
+
+  it('shows nothing, not an empty list, to someone who gets no tile', () => {
+    const { container } = render(<Shortcuts sections={[]} layout="rows" myTasks={0} />);
+
+    expect(container).toBeEmptyDOMElement();
   });
 
   it('shows the staff how many requests are overdue, linking to them, after Assigned to you', () => {
-    render(<Shortcuts sections={['users']} assigned={3} overdue={2} />);
+    render(<Shortcuts requests sections={['users']} assigned={3} overdue={2} />);
 
     expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
       '/requests',
@@ -79,14 +110,13 @@ describe('Shortcuts', () => {
 
   it.each([
     ['Assigned to you', 3, 'text-foreground'],
-    ['Assigned to you', 0, 'text-muted-foreground'],
     ['Overdue', 1200, 'text-danger'],
-    ['Overdue', 0, 'text-muted-foreground'],
   ])('shows the number of %s large: %i', (title, count, colour) => {
     // The other tile's number is another one, so neither can show the other's.
     const other = count + 7;
     render(
       <Shortcuts
+        requests
         sections={[]}
         assigned={title === 'Overdue' ? other : count}
         overdue={title === 'Overdue' ? count : other}
@@ -104,7 +134,7 @@ describe('Shortcuts', () => {
   });
 
   it('shows the staff how many open requests wait to be picked up, on Requests', () => {
-    render(<Shortcuts sections={['users']} openRequests={4} />);
+    render(<Shortcuts requests sections={['users']} openRequests={4} />);
 
     const tile = screen.getByRole('link', { name: /^Requests/ });
     expect(tile).toHaveAttribute('href', '/requests');
@@ -119,30 +149,24 @@ describe('Shortcuts', () => {
     [1, '1 open request is waiting to be picked up.'],
     [0, 'No requests are waiting to be picked up.'],
   ])('words %i open requests', (openRequests, description) => {
-    render(<Shortcuts sections={[]} openRequests={openRequests} />);
+    render(<Shortcuts requests sections={[]} openRequests={openRequests} />);
 
     expect(screen.getByRole('link', { name: /^Requests/ })).toHaveTextContent(description);
   });
 
   it('shows no number on the other tiles', () => {
-    render(<Shortcuts sections={['users', 'reports']} />);
+    render(<Shortcuts requests sections={['users', 'reports']} />);
 
     screen.getAllByRole('link').forEach((tile) => expect(tile).not.toHaveTextContent(/\d/));
   });
 
-  it('says so when nothing is overdue', () => {
-    render(<Shortcuts sections={[]} overdue={0} />);
-
-    expect(screen.getByRole('link', { name: /^Overdue/ })).toHaveTextContent(
-      'No requests are overdue.',
-    );
-  });
-
   it('shows the Projects tile after the request tiles, only when asked to', () => {
-    const { rerender } = render(<Shortcuts sections={['users']} assigned={0} overdue={0} />);
+    const { rerender } = render(
+      <Shortcuts requests sections={['users']} assigned={2} overdue={1} />,
+    );
     expect(screen.queryByRole('link', { name: /^Projects/ })).not.toBeInTheDocument();
 
-    rerender(<Shortcuts sections={['users']} assigned={0} overdue={0} projects />);
+    rerender(<Shortcuts requests sections={['users']} assigned={2} overdue={1} projects />);
     expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
       '/requests',
       '/requests?assignee=me',
@@ -156,7 +180,7 @@ describe('Shortcuts', () => {
   });
 
   it('shows a company user the Projects tile after Requests, as a row', () => {
-    render(<Shortcuts sections={[]} layout="rows" projects />);
+    render(<Shortcuts requests sections={[]} layout="rows" projects />);
 
     expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
       '/requests',
@@ -166,10 +190,10 @@ describe('Shortcuts', () => {
   });
 
   it('shows My tasks after Projects with the open tasks assigned, only when asked to', () => {
-    const { rerender } = render(<Shortcuts sections={['users']} projects />);
+    const { rerender } = render(<Shortcuts requests sections={['users']} projects />);
     expect(screen.queryByRole('link', { name: /^My tasks/ })).not.toBeInTheDocument();
 
-    rerender(<Shortcuts sections={['users']} projects myTasks={3} />);
+    rerender(<Shortcuts requests sections={['users']} projects myTasks={3} />);
     expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
       '/requests',
       '/projects',
@@ -184,17 +208,16 @@ describe('Shortcuts', () => {
     expect(figure).toHaveClass('text-foreground');
   });
 
-  it.each([
-    [1, '1 open task is assigned to you.'],
-    [0, 'No open tasks are assigned to you.'],
-  ])('words %i open tasks', (myTasks, description) => {
-    render(<Shortcuts sections={[]} projects myTasks={myTasks} />);
+  it('words one open task', () => {
+    render(<Shortcuts requests sections={[]} projects myTasks={1} />);
 
-    expect(screen.getByRole('link', { name: /^My tasks/ })).toHaveTextContent(description);
+    expect(screen.getByRole('link', { name: /^My tasks/ })).toHaveTextContent(
+      '1 open task is assigned to you.',
+    );
   });
 
   it('shows a company user My tasks as a row, its number in the sentence only', () => {
-    render(<Shortcuts sections={[]} layout="rows" projects myTasks={2} />);
+    render(<Shortcuts requests sections={[]} layout="rows" projects myTasks={2} />);
 
     expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
       '/requests',
@@ -209,20 +232,20 @@ describe('Shortcuts', () => {
   it('counts the Projects tile when Requests fills the last row', () => {
     // Requests, Projects and four sections: six tiles, so Requests spans one of two columns.
     const { rerender } = render(
-      <Shortcuts sections={['users', 'companies', 'reports', 'settings']} projects />,
+      <Shortcuts requests sections={['users', 'companies', 'reports', 'settings']} projects />,
     );
     expect(screen.getAllByRole('listitem')).toHaveLength(6);
     expect(screen.getAllByRole('listitem')[0]).not.toHaveClass('sm:col-span-2');
     expect(screen.getByRole('list')).toHaveClass('2xl:grid-cols-3');
 
     // Without Projects there are five, and Requests spans two columns.
-    rerender(<Shortcuts sections={['users', 'companies', 'reports', 'settings']} />);
+    rerender(<Shortcuts requests sections={['users', 'companies', 'reports', 'settings']} />);
     expect(screen.getAllByRole('listitem')).toHaveLength(5);
     expect(screen.getAllByRole('listitem')[0]).toHaveClass('sm:col-span-2');
   });
 
   it('leaves out the sections the user may not see', () => {
-    render(<Shortcuts sections={['users', 'companies', 'logs']} />);
+    render(<Shortcuts requests sections={['users', 'companies', 'logs']} />);
 
     expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
       '/requests',
@@ -233,7 +256,7 @@ describe('Shortcuts', () => {
   });
 
   it('shows company users, who have no staff sections, the requests only, as a row', () => {
-    render(<Shortcuts sections={[]} layout="rows" />);
+    render(<Shortcuts requests sections={[]} layout="rows" />);
 
     expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
       '/requests',
@@ -245,7 +268,7 @@ describe('Shortcuts', () => {
   });
 
   it('words the requests tile so that no staff section is mistaken for it', () => {
-    render(<Shortcuts sections={[]} openRequests={2} />);
+    render(<Shortcuts requests sections={[]} openRequests={2} />);
 
     // Other tests find the staff sections' links by these words.
     expect(screen.getByRole('link')).not.toHaveTextContent(/users|companies|settings|staff|logs/i);
@@ -253,7 +276,11 @@ describe('Shortcuts', () => {
 
   it('uses two columns, and four once the page has its full width', () => {
     render(
-      <Shortcuts sections={['users', 'companies', 'reports', 'settings', 'logs']} assigned={0} />,
+      <Shortcuts
+        requests
+        sections={['users', 'companies', 'reports', 'settings', 'logs']}
+        assigned={2}
+      />,
     );
 
     const list = screen.getByRole('list');
@@ -264,9 +291,9 @@ describe('Shortcuts', () => {
 
   it('uses three columns at full width where four would stretch Requests', () => {
     expect([1, 2, 3, 4, 5, 6, 7, 8].map(wideColumns)).toEqual([3, 3, 4, 4, 3, 3, 4, 4]);
-    expect([1, 2, 5, 6].map((count) => requestsSpan(count, 3))).toEqual([3, 2, 2, 1]);
+    expect([1, 2, 5, 6].map((count) => firstTileSpan(count, 3))).toEqual([3, 2, 2, 1]);
 
-    render(<Shortcuts sections={['users', 'companies', 'reports', 'settings']} />);
+    render(<Shortcuts requests sections={['users', 'companies', 'reports', 'settings']} />);
 
     expect(screen.getByRole('list')).toHaveClass('2xl:grid-cols-3');
     // Five tiles: Requests spans two of the three, beside one, then three.
@@ -274,13 +301,17 @@ describe('Shortcuts', () => {
   });
 
   it('makes Requests as wide as the last row would leave empty', () => {
-    expect([5, 6, 7, 8].map((count) => requestsSpan(count, 2))).toEqual([2, 1, 2, 1]);
-    expect([5, 6, 7, 8].map((count) => requestsSpan(count, 4))).toEqual([4, 3, 2, 1]);
+    expect([5, 6, 7, 8].map((count) => firstTileSpan(count, 2))).toEqual([2, 1, 2, 1]);
+    expect([5, 6, 7, 8].map((count) => firstTileSpan(count, 4))).toEqual([4, 3, 2, 1]);
   });
 
   it('widens the Requests tile with an odd number of tiles, and only it', () => {
     render(
-      <Shortcuts sections={['users', 'companies', 'reports', 'settings', 'logs']} assigned={0} />,
+      <Shortcuts
+        requests
+        sections={['users', 'companies', 'reports', 'settings', 'logs']}
+        assigned={2}
+      />,
     );
 
     const [requests, ...others] = screen.getAllByRole('listitem');
@@ -292,9 +323,10 @@ describe('Shortcuts', () => {
   it('leaves the tiles as they are once they fill every row', () => {
     render(
       <Shortcuts
+        requests
         sections={['users', 'companies', 'reports', 'settings', 'logs']}
-        assigned={0}
-        overdue={0}
+        assigned={2}
+        overdue={1}
       />,
     );
 
@@ -302,7 +334,7 @@ describe('Shortcuts', () => {
   });
 
   it('widens nothing as rows', () => {
-    render(<Shortcuts sections={[]} layout="rows" />);
+    render(<Shortcuts requests sections={[]} layout="rows" />);
 
     expect(screen.getByRole('listitem').className).toBe('');
   });

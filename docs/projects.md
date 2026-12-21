@@ -650,7 +650,8 @@ to the reader across the projects they see, with each task's project (`MY_TASKS_
   visible to them and not archived (`showsMyTasks`, through `worksOnAnyProject`): someone at a
   company that only follows, a Watcher, or a staff member who isn't one of a project's staff
   members doesn't get them. The page itself opens for everyone while projects are on, empty for
-  them.
+  them. The item stays in the menu whatever the count, but the tile is left out while it counts 0
+  (decision 0101).
 - While projects are off it's the 404 page, and there's no item or tile.
 
 ### Subtasks
@@ -967,7 +968,7 @@ requests' deletions are too, and so is `task_deleted`.
   alone doesn't keep the section, though its page still opens.
 - **My tasks** in the menu, right after Projects, and its tile on the dashboard after the Projects
   tile, with the number of open tasks assigned to the reader, for whoever works on a project
-  ([My tasks](#my-tasks)). The menu marks Projects, not My tasks, on a task's page.
+  ([My tasks](#my-tasks)), the tile only while there are any. The menu marks Projects, not My tasks, on a task's page.
 - `/tasks`: **My tasks**, the tasks assigned to the reader: the status links, the search with Sort
   beside it, the Project and Due date menus and the pages, each task with its project's name under
   its title (a link to the project's Tasks tab), and from 1536px in a Project column. Empty, it

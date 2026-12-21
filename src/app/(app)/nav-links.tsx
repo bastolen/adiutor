@@ -1,8 +1,8 @@
 /**
- * @file The main navigation links in the sidebar: the dashboard and Requests
- * for everyone (`requests-section.ts`), Projects and My tasks for who gets
- * them (`projects-section.ts`), then the staff sections the user may see
- * (`staff-sections.ts`).
+ * @file The main navigation links in the sidebar: the dashboard for everyone,
+ * then Requests (`requests-section.ts`), Projects and My tasks
+ * (`projects-section.ts`) and the staff sections (`staff-sections.ts`) for
+ * who gets them (`load-sections.ts`).
  */
 'use client';
 
@@ -67,10 +67,15 @@ function isCurrent({ href, exact = false, alsoUnder = [] }: NavItem, pathname: s
  */
 interface NavLinksProps {
   /**
-   * The staff sections the user may see (`staffSectionKeys`), after the
-   * dashboard and Requests; none for company users.
+   * The staff sections the user gets (`loadSections`), last; none for company
+   * users.
    */
   sections: readonly StaffSectionKey[];
+  /**
+   * Whether the user gets the Requests section (`showsRequests`), after the
+   * dashboard: whoever may raise a request or sees one. Left out, they don't.
+   */
+  requests?: boolean;
   /**
    * Whether the user gets the Projects section (`showsProjects`), after
    * Requests: while projects are on, for the staff who manage them and
@@ -93,6 +98,7 @@ interface NavLinksProps {
  */
 export default function NavLinks({
   sections,
+  requests = false,
   projects = false,
   myTasks = false,
   onNavigate = undefined,
@@ -112,7 +118,7 @@ export default function NavLinks({
   };
   const items: NavItem[] = [
     { href: '/dashboard', key: 'dashboard', icon: LayoutDashboard },
-    REQUESTS_SECTION,
+    ...(requests ? [REQUESTS_SECTION] : []),
     ...(projects ? [PROJECTS_SECTION] : []),
     ...(myTasks ? [MY_TASKS_SECTION] : []),
     ...staffSections(sections),

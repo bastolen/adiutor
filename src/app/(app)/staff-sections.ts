@@ -4,7 +4,9 @@
  * declared once for the sidebar (`NavLinks`) and the dashboard's tiles
  * (`Shortcuts`), with the permission each needs. A new section goes
  * here, and gets its text in `navigation.items` and `dashboard.shortcuts`.
- * Requests, which everyone gets, is in `requests-section.ts`.
+ * Requests is in `requests-section.ts`. A section that can be empty for
+ * someone who can't add to it (Companies, Reports) also has a rule in its
+ * module, which `load-sections.ts` asks (decision 0101).
  */
 import { Building2, ChartColumn, type LucideIcon, ScrollText, Settings, Users } from 'lucide-react';
 
@@ -37,7 +39,8 @@ const STAFF_SECTIONS: readonly StaffSection[] = [
 /**
  * The sections a user may see: every staff member gets Users, Companies and
  * Reports, Admins also Settings, and Admins and Managers Logs. Company users
- * get none.
+ * get none. Which of them are left out while they're empty is up to
+ * `loadSections`.
  *
  * @param permissions - The user's global permissions (`getGlobalPermissions`).
  * @returns The keys of their sections, in order.

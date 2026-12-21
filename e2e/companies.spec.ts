@@ -245,6 +245,10 @@ test('an Admin leaves the company from their own row, and lands on the dashboard
   // Not the Members page's 404: the dashboard, saying what happened.
   await expect(page).toHaveURL('/dashboard?notice=left-company');
   await expect(page.getByRole('status').filter({ hasText: 'You left the company.' })).toBeVisible();
+  // The menu follows at once: they're in no company, so Requests is gone (decision 0101).
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText([
+    'Dashboard',
+  ]);
 });
 
 test('a company opens by its URL name or its ID, and moves with a new URL name', async ({
