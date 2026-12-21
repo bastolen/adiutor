@@ -122,6 +122,7 @@ export {
   type RequestFieldValueView,
 } from './request-fields';
 export { default as changeRequestTags } from './request-tags';
+export { default as deleteRequest } from './delete';
 export { linkRequests, unlinkRequests } from './links';
 export { default as mergeRequest } from './merge';
 export {
