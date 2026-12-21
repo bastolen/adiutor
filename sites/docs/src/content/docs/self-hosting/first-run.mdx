@@ -1,6 +1,6 @@
 ---
 title: 'First run'
-description: 'Setting up the first staff Admin, and the checklist before you share the address.'
+description: 'Setting up the first staff Admin, the optional steps after it, and the checklist before you share the address.'
 sidebar:
   order: 7
 ---
@@ -24,13 +24,23 @@ Until setup is done, `/setup` is open to anyone who can reach the site, and whoe
 2. **Your account:** enter **Your name**, **Email** and **Password**. The password field's hint shows the shortest length allowed. Press **Create account**, and you're signed in as the staff Admin.
 3. **Two-step verification:** press **Add passkey** or **Use an authenticator app**, then **Continue**. Staff Admins can't go on without one ([below](#protect-the-admin-account)).
 4. **Basics:** fill in **Name shown to users**, the name of your staff, such as "Adiutor". Users see it instead of "Adiutor" on every page and in emails, and wherever they see who's helping them.
-5. Still in **Basics**, choose the **Languages people can choose**, the **Default language** for everyone who hasn't chosen one, the **Default time zone** (your browser's to begin with) and the **Default time format**. Press **Save and continue** to go to your dashboard.
+5. Still in **Basics**, choose the **Languages people can choose**, the **Default language** for everyone who hasn't chosen one, the **Default time zone** (your browser's to begin with) and the **Default time format**. Press **Save and continue**.
 
 </Steps>
 
+Those three steps are required. Five more follow, and each can be skipped. Settings' own cards and dialogs are shown in them, and they save as soon as you use them:
+
+- **Email and sign-in:** the mail server, incoming mail, and signing in with GitHub or Google. Without a mail server nobody gets an invitation or a sign-in link.
+- **Branding:** your logo and colours, and light or dark mode. Until you change them, people see Adiutor's.
+- **Requests and features:** how requests are numbered, and what's switched on. Everything works as it is.
+- **Extras:** request types, fields, tags, shared replies, SLAs and integrations. Each is in Settings, on the tab its card is named after.
+- **People:** invite the other staff and add your first company. Without a mail server, nobody can be invited yet, and the step links to **Email and sign-in**.
+
+The steps open in any order. A step's button says **Skip for now** while nothing in it is set, and **Continue** once something is. Press **Finish later** beside a step's heading, or at the foot of **Steps** on a phone, to go to your dashboard. There, **Finish setting up** lists the steps you haven't done or skipped, until you dismiss it.
+
 Two things happen without a field. Your browser's time zone becomes your own. And the address you entered counts as verified, since you run the installation.
 
-You can stop halfway. Sign in again, on any browser, and Adiutor takes you to the step you were at. Until these steps are done, only your account pages open besides them.
+You can stop halfway. Sign in again, on any browser, and Adiutor takes you to the step you were at. Until the three required steps are done, only your account pages open besides them.
 
 The first step works once. As soon as any account exists, `/setup` shows the "not found" page to everyone but a staff Admin, so nobody can use it to take over an installation. If someone fills in the form at the same moment as you, only the first gets the account; the other reads "Someone else has just set this up."
 
@@ -77,7 +87,7 @@ NODE_ENV=production pnpm setup:platform --staff-name "Adiutor" --email admin@adi
 </TabItem>
 </Tabs>
 
-Add `--default-language nl-NL` to choose another default language, and `--time-zone Europe/Amsterdam` to set the time zone. The language must be one of the languages Adiutor has, written as its code (`en-US`, `nl-NL`, `es-ES`); the time zone must be a real one, or UTC. The command tells you what it did and refuses once Adiutor is set up.
+Add `--default-language nl-NL` to choose another default language, and `--time-zone Europe/Amsterdam` to set the time zone. The language must be one of the languages Adiutor has, written as its code (`en-US`, `nl-NL`, `es-ES`); the time zone must be a real one, or UTC. The command tells you what it did and refuses once Adiutor is set up. The other steps of the browser setup aren't lost: **Finish setting up** on the Admin's dashboard leads to them.
 
 An account the command creates has no password. Sign in at `/auth` with an email link, or choose **Forgot password?** on the sign-in page to set one. Both arrive by email, and Settings can't be reached before anyone signs in, so set the mail server in the environment (`SMTP_URL` and `EMAIL_FROM`) before you use the command: see [Email](/self-hosting/email/).
 
@@ -112,7 +122,7 @@ Go through this list on any server people will reach. Each item links to the pag
 
 ## Example
 
-Adiutor runs at `https://adiutor.dev`. Its operator starts it, opens the address and makes the account of the Admin, Alex Admin with `admin@adiutor.dev`. Alex adds a passkey, and in the basics keeps the name "Adiutor" and English (US) as the default language. They then go through the checklist: the mail server in Settings › **General**, a folder for files, the tick every 5 minutes. Only then do they invite Morgan Manager to the staff and add the first company, Adiutor Alpha.
+Adiutor runs at `https://adiutor.dev`. Its operator starts it, opens the address and makes the account of the Admin, Alex Admin with `admin@adiutor.dev`. Alex adds a passkey, and in the basics keeps the name "Adiutor" and English (US) as the default language. They then go through the checklist: the mail server (the step **Email and sign-in**), a folder for files, the tick every 5 minutes. Only then do they invite Morgan Manager to the staff and add the first company, Adiutor Alpha, in the step **People**.
 
 ## Good to know
 

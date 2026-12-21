@@ -25,6 +25,8 @@ interface InviteDialogProps {
   companyId: string | null;
   /** Roles that can be given, named in the reader's language. */
   roles: readonly SelectOption[];
+  /** `secondary` on a page whose one primary button is another. Defaults to `primary`. */
+  variant?: 'primary' | 'secondary';
 }
 
 /**
@@ -34,7 +36,7 @@ interface InviteDialogProps {
  * chosen. The dialog closes once every invitation went out; while some
  * didn't, it stays with what happened to each address.
  */
-export default function InviteDialog({ companyId, roles }: InviteDialogProps) {
+export default function InviteDialog({ companyId, roles, variant = 'primary' }: InviteDialogProps) {
   const t = useTranslations('people.inviteDialog');
   const { askToConfirm } = useRecentConfirmation();
   const buttonState = useChangeButtonState({
@@ -47,6 +49,7 @@ export default function InviteDialog({ companyId, roles }: InviteDialogProps) {
   return (
     <>
       <Button
+        variant={variant}
         size="sm"
         aria-haspopup="dialog"
         {...buttonState}

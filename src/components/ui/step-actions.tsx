@@ -19,6 +19,8 @@ interface StepActionsProps {
   back?: { href: string; label: string } | null;
   /** The text of the button that goes on. */
   forwardLabel: string;
+  /** `secondary` when going on leaves the step as it was, e.g. skipping it. */
+  forwardVariant?: 'primary' | 'secondary';
   /**
    * The next step's page, when nothing has to be saved to go there. Left
    * out, the button submits the form it's in.
@@ -43,6 +45,7 @@ interface StepActionsProps {
 export default function StepActions({
   back = null,
   forwardLabel,
+  forwardVariant = 'primary',
   forwardHref = undefined,
   loading = false,
   blockedReason = '',
@@ -72,12 +75,13 @@ export default function StepActions({
           </p>
         )}
         {forwardHref !== undefined && !blocked ? (
-          <Button asChild className="max-sm:w-full">
+          <Button asChild variant={forwardVariant} className="max-sm:w-full">
             <Link href={forwardHref}>{forward}</Link>
           </Button>
         ) : (
           <Button
             type={forwardHref === undefined ? 'submit' : 'button'}
+            variant={forwardVariant}
             disabled={blocked}
             focusableWhenDisabled
             loading={loading}

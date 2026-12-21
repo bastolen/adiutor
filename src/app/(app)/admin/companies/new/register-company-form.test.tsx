@@ -114,4 +114,25 @@ describe('RegisterCompanyForm', () => {
     await user.type(screen.getByLabelText('Company name'), 'Adiutor');
     expect(screen.getByLabelText('URL name')).toHaveValue('adiutor');
   });
+
+  it('is ready for the next company once one is added in the guided setup', async () => {
+    const user = userEvent.setup();
+    registerCompanyAction.mockResolvedValue({
+      ok: true,
+      message: 'Company added.',
+      data: { companyId: 'company-1', slug: 'adiutor-tests' },
+    });
+    render(<RegisterCompanyForm defaultLocale="en-US" inSetup />);
+
+    await user.type(screen.getByLabelText('Company name'), 'Adiutor Tests');
+    await user.type(screen.getByLabelText("Email of the company's admin"), 'admin@adiutor.test');
+    await user.click(screen.getByRole('button', { name: 'Add company' }));
+
+    expect(await screen.findByText('Company added.')).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Company name')).toHaveValue('');
+    expect(screen.getByLabelText('URL name')).toHaveValue('');
+    expect(screen.getByLabelText("Email of the company's admin")).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Add company' })).toHaveFocus();
+  });
 });

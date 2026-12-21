@@ -335,7 +335,7 @@ import {
   removeSavedReply,
   updateSavedReply,
 } from './requests';
-import { dismissSetupNotice, saveSetupBasics } from './setup';
+import { dismissSetupNotice, isSetupStepSet, passSetupStep, saveSetupBasics } from './setup';
 import { signedInAsWork } from './signed-in-as';
 import {
   addClosedDay,
@@ -957,6 +957,8 @@ function listOperations(): Operation[] {
         }),
     ],
     ['dismiss the setup notice', (w) => dismissSetupNotice(ctx, w.actor)],
+    ['leave a setup step', (w) => passSetupStep(ctx, w.actor, 'branding')],
+    ['see whether a setup step is set', (w) => isSetupStepSet(ctx, w.actor, 'branding')],
     ['rename staff', (w) => renameStaff(ctx, w.actor, 'Adiutor Tests')],
     [
       'set languages',
@@ -2492,6 +2494,7 @@ const OPERATIONS = new Map(listOperations());
  * something is refused unless it's listed here.
  */
 const READS: ReadonlySet<string> = new Set([
+  'see whether a setup step is set',
   'view time settings',
   'view API setting',
   'list own API tokens',
@@ -2831,6 +2834,8 @@ const EXPECTED: Record<string, string> = {
   "confirm another user's provider account": 'NNNNNNN',
   'save the setup basics': 'FFFFFFA',
   'dismiss the setup notice': 'FFFFFFA',
+  'leave a setup step': 'FFFFFFA',
+  'see whether a setup step is set': 'FFFFFFA',
   'rename staff': 'FFFFFFA',
   'set languages': 'FFFFFFA',
   'set default time zone': 'FFFFFFA',

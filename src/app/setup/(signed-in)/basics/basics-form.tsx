@@ -49,9 +49,9 @@ interface BasicsFormProps {
 
 /**
  * One card with a part for the name, one for the languages and one for the
- * times, and the step's buttons under it. Once it's saved, the dashboard
- * loads afresh and says so, and the button stays busy until that page is
- * there.
+ * times, and the step's buttons under it. Once it's saved, the page to go on
+ * with (which the action gives) loads afresh and says so, and the button
+ * stays busy until that page is there.
  */
 export default function BasicsForm({
   name,
@@ -63,15 +63,16 @@ export default function BasicsForm({
   timeFormat,
 }: BasicsFormProps) {
   const t = useTranslations('setup.basics');
+  const tActions = useTranslations('setup.actions');
   const choices = useTimeZoneChoices(timeZones);
   const [leaving, setLeaving] = useTransientState(false);
   const [result, formAction, pending, onSubmit] = useTransientActionState(
-    async (previous: ActionResult | null, formData: FormData) => {
+    async (previous: ActionResult<string> | null, formData: FormData) => {
       const next = await saveBasicsAction(previous, formData);
       if (next.ok) {
         setLeaving(true);
         showToastAfterLoad(t('saved'));
-        loadFresh(DEFAULT_SIGNED_IN_PATH);
+        loadFresh(next.data ?? DEFAULT_SIGNED_IN_PATH);
       }
       return next;
     },
@@ -130,7 +131,7 @@ export default function BasicsForm({
         </div>
       </Card>
       <StepActions
-        back={{ href: setupPath('security'), label: t('back') }}
+        back={{ href: setupPath('security'), label: tActions('back') }}
         forwardLabel={t('submit')}
         loading={pending || leaving}
       />

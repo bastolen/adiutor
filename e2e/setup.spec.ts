@@ -1,13 +1,14 @@
 /**
  * @file End-to-end tests for the guided setup (decision 0097): the first
- * Admin's account, their second step and the basics, on a fresh install. The
- * first tests empty the test database, and it's seeded again afterwards so
- * the other specs keep their data.
+ * Admin's account, their second step, the basics, and the steps that can be
+ * skipped, on a fresh install. The first test empties the test database, and
+ * it's seeded again afterwards so the other specs keep their data.
  */
 import type { Page } from '@playwright/test';
 
 import expectAccessible from './support/axe';
 import {
+  backdateMfaConfirmation,
   defaultTimeZoneNow,
   forgetLimitsOf,
   removeStaffSettings,
@@ -17,11 +18,15 @@ import { PLATFORM_ADMIN } from './support/fixtures';
 import {
   adminStorageState,
   fillAndSubmitSignIn,
+  openSetting,
   pressUntilFocused,
+  sendInvitation,
+  settingRow,
   toasts,
   useOwnClientIp,
   useVirtualAuthenticator,
 } from './support/helpers';
+import { waitForEmail } from './support/outbox';
 import seedTestDatabase, { emptyTestDatabase } from './support/seed';
 import { expect, test } from './support/test';
 
@@ -74,6 +79,20 @@ function stepList(page: Page) {
   return page.getByRole('navigation', { name: 'Setup steps' });
 }
 
+/**
+ * Checks which step the page is on: its address, its heading, which has
+ * focus, and its title.
+ *
+ * @param page - The browser page.
+ * @param path - The step's address.
+ * @param name - The step's name.
+ */
+async function expectStep(page: Page, path: string, name: string): Promise<void> {
+  await expect(page).toHaveURL(path);
+  await expect(page.getByRole('heading', { level: 1, name })).toBeFocused();
+  await expect(page).toHaveTitle(`${name} · Setup · Adiutor Tests`);
+}
+
 test.describe('first run', () => {
   /** Set up from a browser in Amsterdam, whose zone becomes Adiutor's default and the Admin's. */
   test.use({ timezoneId: 'Europe/Amsterdam' });
@@ -104,7 +123,7 @@ test.describe('first run', () => {
       await expect(page).toHaveURL('/setup');
       await expect(page).toHaveTitle('Set up Adiutor');
       await expect(page.getByRole('heading', { level: 1, name: 'Your account' })).toBeFocused();
-      await expect(page.getByText('Step 1 of 3 · Required')).toBeVisible();
+      await expect(page.getByText('Step 1 of 8 · Required')).toBeVisible();
       await expect(stepList(page).getByRole('link')).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
       await expectStepAccessible(page);
@@ -227,13 +246,10 @@ test.describe('first run', () => {
       await page.getByRole('option', { name: 'Nederlands' }).click();
       await page.getByRole('button', { name: 'Save and continue' }).click();
 
-      // On the dashboard, in the language the Admin was reading, under the new name.
-      await expect(page).toHaveURL('/dashboard');
-      await expect(page.getByText('Basics saved.')).toBeVisible();
-      await expect(page).toHaveTitle('Dashboard · Adiutor Tests');
+      // On the next step, in the language the Admin was reading, under the new name.
+      await expectStep(page, '/setup/email', 'Email and sign-in');
+      await expect(toasts(page)).toContainText('Basics saved.');
       await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
-      // Nothing is left, so there's nothing to finish.
-      await expect(page.getByRole('region', { name: 'Setup' })).toHaveCount(0);
       expect(await defaultTimeZoneNow()).toBe('Europe/Amsterdam');
       expect(await savedTimeZoneOf(ADMIN.email)).toBe('Europe/Amsterdam');
 
@@ -245,13 +261,165 @@ test.describe('first run', () => {
       await visitor.close();
     });
 
+    await test.step('the rest can wait: the dashboard says what is left', async () => {
+      await expect(page.getByText('Step 4 of 8 · Optional')).toBeVisible();
+      await page.getByRole('link', { name: 'Finish later' }).click();
+      await expect(page).toHaveURL('/dashboard');
+      await expect(page).toHaveTitle('Dashboard · Adiutor Tests');
+      const notice = page.getByRole('region', { name: 'Setup' });
+      await expect(notice).toContainText('Finish setting up Adiutor Tests');
+      await expect(notice).toContainText(
+        '5 steps left: Email and sign-in, Branding, Requests and features, Extras, and People.',
+      );
+      await expectAccessible(page);
+      await notice.getByRole('link', { name: 'Continue setup' }).click();
+      await expectStep(page, '/setup/email', 'Email and sign-in');
+
+      // On a phone, it's at the foot of the steps.
+      const viewport = page.viewportSize() ?? PHONE;
+      await page.setViewportSize(PHONE);
+      await expect(page.getByRole('link', { name: 'Finish later' })).toBeHidden();
+      await page.getByRole('button', { name: 'Steps' }).click();
+      const sheet = page.getByRole('dialog', { name: 'Setup steps' });
+      await expect(sheet.getByRole('link', { name: 'Finish later' })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await page.setViewportSize(viewport);
+    });
+
+    await test.step('nobody can be invited without a mail server', async () => {
+      // The optional steps open in any order.
+      await stepList(page).getByRole('link', { name: 'People' }).click();
+      await expectStep(page, '/setup/people', 'People');
+      const warning = page.getByRole('region', { name: 'No mail server yet' });
+      await expect(warning).toBeVisible();
+      await expect(page.getByText('1 person has staff access.')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Invite' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Create invite link' })).toHaveCount(0);
+      await expect(page.getByLabel('Company name')).toHaveCount(0);
+      await expect(
+        page.getByText('You can add a company once the mail server is set up.'),
+      ).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Skip for now' })).toBeVisible();
+      await expectStepAccessible(page);
+
+      await warning.getByRole('link', { name: 'Go to Email and sign-in' }).click();
+      await expectStep(page, '/setup/email', 'Email and sign-in');
+    });
+
+    await test.step('a mail server is set up, confirming with the second step first', async () => {
+      await expect(page.getByRole('button', { name: 'Skip for now' })).toBeVisible();
+      await expectStepAccessible(page);
+
+      await backdateMfaConfirmation(ADMIN.email, 20);
+      await page.reload();
+      await page.getByRole('button', { name: 'Set up Mail server' }).click();
+      await expect(page).toHaveURL(
+        '/auth/verify?callbackURL=%2Fsetup%2Femail%23setup-email&for=change',
+      );
+      await page.getByRole('button', { name: 'Confirm with a passkey' }).click();
+      // Back on the setup's own card, not the one in Settings.
+      await expect(page).toHaveURL('/setup/email#setup-email');
+      await expect(page.getByRole('heading', { name: 'Email', exact: true })).toBeFocused();
+
+      const dialog = await openSetting(page, 'Mail server');
+      await dialog.getByRole('textbox', { name: 'Server' }).fill('smtp.adiutor.test');
+      await dialog.getByRole('textbox', { name: 'Sender name' }).fill('Adiutor Tests');
+      await dialog.getByRole('textbox', { name: 'Sender address' }).fill('no-reply@adiutor.test');
+      await dialog.getByRole('button', { name: 'Test and save mail server' }).click();
+      await expect(toasts(page)).toContainText('Mail server saved.');
+      await expect(settingRow(page, 'Mail server')).toContainText('smtp.adiutor.test');
+
+      // Something is set now, so going on is no longer skipping.
+      await expect(page.getByRole('button', { name: 'Skip for now' })).toHaveCount(0);
+      await page.getByRole('button', { name: 'Continue' }).click();
+      await expectStep(page, '/setup/branding', 'Branding');
+      await expect(
+        stepList(page).getByRole('link', { name: 'Email and sign-in Done' }),
+      ).toBeVisible();
+    });
+
+    await test.step('a step can be skipped, with the keyboard alone', async () => {
+      await expect(page.getByRole('heading', { level: 2, name: 'Branding' })).toBeVisible();
+      await expect(settingRow(page, 'Light and dark mode')).toBeVisible();
+      await expectStepAccessible(page);
+      await pressUntilFocused(page, 'Tab', page.getByRole('button', { name: 'Skip for now' }), {
+        presses: 30,
+      });
+      await page.keyboard.press('Enter');
+      await expectStep(page, '/setup/requests', 'Requests and features');
+      await expect(stepList(page).getByRole('link', { name: 'Branding Skipped' })).toBeVisible();
+
+      await expect(settingRow(page, 'Projects')).toBeVisible();
+      await expect(page.getByRole('heading', { level: 2, name: 'Attachments' })).toBeVisible();
+      await expectStepAccessible(page);
+      await page.getByRole('link', { name: 'Back' }).click();
+      await expectStep(page, '/setup/branding', 'Branding');
+      await stepList(page).getByRole('link', { name: 'Requests and features' }).click();
+      await expectStep(page, '/setup/requests', 'Requests and features');
+      await page.getByRole('button', { name: 'Skip for now' }).click();
+      await expectStep(page, '/setup/extras', 'Extras');
+    });
+
+    await test.step('the extras add with the dialogs of Settings', async () => {
+      await expect(settingRow(page, 'Tags')).toContainText('None yet');
+      await expect(settingRow(page, 'Business hours')).toContainText('Monday');
+      await expectStepAccessible(page);
+      await expect(page.getByRole('button', { name: 'Skip for now' })).toBeVisible();
+
+      await page.getByRole('button', { name: 'Add tag' }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByLabel('Name').fill('Hardware');
+      await dialog.getByRole('button', { name: 'Add tag' }).click();
+      await expect(settingRow(page, 'Tags')).toContainText('Hardware');
+      await page.getByRole('button', { name: 'Continue' }).click();
+      await expectStep(page, '/setup/people', 'People');
+    });
+
+    await test.step('the first people are invited', async () => {
+      await expect(page.getByRole('region', { name: 'No mail server yet' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Create invite link' })).toBeVisible();
+      await expectStepAccessible(page);
+
+      await sendInvitation(page, 'setup-support@adiutor.test', 'Support');
+      await expect(page.getByText("1 invitation hasn't been accepted yet.")).toBeVisible();
+      await waitForEmail('setup-support@adiutor.test');
+
+      await page.getByLabel('Company name').fill('Adiutor Tests Setup');
+      await page.getByLabel("Email of the company's admin").fill('setup-company@adiutor.test');
+      await page.getByRole('button', { name: 'Add company' }).click();
+      await expect(
+        toasts(page).getByText('Company added. Invitation sent to setup-company@adiutor.test.'),
+      ).toBeVisible();
+      // The form is ready for another one, with the keyboard where it was.
+      await expect(page.getByLabel('Company name')).toHaveValue('');
+      await expect(page.getByRole('button', { name: 'Add company' })).toBeFocused();
+      await expect(page.getByText('Added: Adiutor Tests Setup')).toBeVisible();
+      await expectStepAccessible(page);
+
+      await page.getByRole('button', { name: 'Continue' }).click();
+      await expect(page).toHaveURL('/dashboard');
+      // Every step is done or skipped, so there's nothing to finish.
+      await expect(page.getByRole('region', { name: 'Setup' })).toHaveCount(0);
+    });
+
     await test.step('the setup guide opens again from Settings', async () => {
       await page.goto('/admin/settings/staff');
       await page.getByRole('link', { name: 'Setup guide' }).click();
       await expect(page).toHaveURL('/setup/basics');
       await expect(page.getByLabel('Name shown to users')).toHaveValue('Adiutor Tests');
-      await stepList(page).getByRole('link', { name: 'Two-step verification Done' }).click();
-      await expect(page).toHaveURL('/setup/security');
+      await expect(stepList(page).getByRole('link', { name: 'Extras Done' })).toBeVisible();
+      await expect(stepList(page).getByRole('link', { name: 'Branding Skipped' })).toBeVisible();
+
+      // A skipped step counts as done once something in it is set after all.
+      await stepList(page).getByRole('link', { name: 'Branding Skipped' }).click();
+      await expectStep(page, '/setup/branding', 'Branding');
+      const dialog = await openSetting(page, 'Light and dark mode');
+      await dialog.getByRole('radio', { name: /^Light mode only/ }).check();
+      await dialog.getByRole('button', { name: /^Save/ }).click();
+      await page.getByRole('button', { name: 'Continue' }).click();
+      await expectStep(page, '/setup/requests', 'Requests and features');
+      await expect(stepList(page).getByRole('link', { name: 'Branding Done' })).toBeVisible();
+
       await page.getByRole('link', { name: 'Go to your dashboard' }).click();
       await expect(page).toHaveURL('/dashboard');
     });
@@ -273,6 +441,15 @@ test.describe('an installation set up before the guided setup', () => {
     await page.goto('/setup');
     await expect(page).toHaveURL('/setup/basics');
     await expect(page.getByText(/^Taken from your browser\./)).toHaveCount(0);
+
+    // Its steps all count as done, and lead through what's there without storing anything.
+    await expect(stepList(page).getByRole('link', { name: / Done$/ })).toHaveCount(7);
+    await stepList(page).getByRole('link', { name: 'People Done' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeFocused();
+    await expect(page.getByText(/^Added: Adiutor Tests/)).toBeVisible();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page).toHaveURL('/dashboard');
+    await expect(page.getByRole('region', { name: 'Setup' })).toHaveCount(0);
     await context.close();
   });
 

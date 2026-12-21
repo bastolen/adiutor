@@ -22,10 +22,11 @@ import StepNav, { type StepNavItem } from '@/components/ui/step-nav';
 import { focusRing } from '@/components/ui/styles';
 import { useTransientState } from '@/components/ui/use-transient-state';
 import type { BuildInfo } from '@/lib/build-info';
-import { type SetupStep, type SetupStepGroup, setupPath } from '@/lib/setup';
+import { DEFAULT_SIGNED_IN_PATH } from '@/lib/redirect';
+import { areRequiredStepsDone, type SetupStep, type SetupStepGroup, setupPath } from '@/lib/setup';
 
 /** The groups of steps, in the order the list shows them. */
-const GROUPS: readonly SetupStepGroup[] = ['required'];
+const GROUPS: readonly SetupStepGroup[] = ['required', 'optional'];
 
 /** Props for {@link SetupNavigation}. */
 interface SetupNavigationProps {
@@ -60,7 +61,7 @@ function SetupLogo({
   }
   return (
     <Link
-      href="/dashboard"
+      href={DEFAULT_SIGNED_IN_PATH}
       aria-label={t('goToDashboard')}
       onClick={onNavigate}
       className={`inline-flex rounded-md ${focusRing}`}
@@ -72,7 +73,9 @@ function SetupLogo({
 
 /**
  * The logo, the steps, and at the foot the theme and language button, Sign
- * out and which version runs, used in both the sidebar and the sheet.
+ * out and which version runs, used in both the sidebar and the sheet. The
+ * sheet also has Finish later, which is beside the step's heading on large
+ * screens (`SetupStepHeader`), once every required step is done.
  */
 function SetupPanel({
   steps,
@@ -84,6 +87,7 @@ function SetupPanel({
   const tSteps = useTranslations('setup.steps');
   const tCommon = useTranslations('common');
   const pathname = usePathname();
+  const mayLeave = areRequiredStepsDone(steps);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutFailed, setSignOutFailed] = useTransientState(false);
   /**
@@ -93,8 +97,8 @@ function SetupPanel({
    * @returns The word.
    */
   const stateOf = (step: SetupStep) => {
-    if (step.state === 'done') {
-      return t('done');
+    if (step.state !== 'left') {
+      return t(step.state);
     }
     return step.href === null ? t('locked') : '';
   };
@@ -106,10 +110,10 @@ function SetupPanel({
       number: index + 1,
       label: tSteps(`${step.key}.name`),
       href: step.href,
-      done: step.state === 'done',
+      status: step.state,
       current,
-      // The step shown is said to be current, which is enough while it isn't done.
-      state: current && step.state !== 'done' ? '' : stateOf(step),
+      // The step shown is said to be current, which is enough while it's left to do.
+      state: current && step.state === 'left' ? '' : stateOf(step),
     };
   });
 
@@ -129,11 +133,7 @@ function SetupPanel({
   return (
     <div className="flex h-full flex-col gap-6 overflow-y-auto p-4">
       <div className="w-fit px-1.5 py-1">
-        <SetupLogo
-          height={26}
-          linked={steps.every(({ state }) => state === 'done')}
-          onNavigate={onNavigate}
-        />
+        <SetupLogo height={26} linked={mayLeave} onNavigate={onNavigate} />
       </div>
       <div className="flex-1">
         <StepNav
@@ -150,6 +150,13 @@ function SetupPanel({
         <Alert tone="error" alsoToast onDismiss={() => setSignOutFailed(false)}>
           {signOutFailed ? tCommon('signOutFailed') : null}
         </Alert>
+        {onNavigate && mayLeave && (
+          <Button asChild variant="secondary" className="w-full">
+            <Link href={DEFAULT_SIGNED_IN_PATH} onClick={onNavigate}>
+              {t('finishLater')}
+            </Link>
+          </Button>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-2 px-1">
           <PreferencesMenu inline />
           {signedIn && (
@@ -184,7 +191,7 @@ export default function SetupNavigation(props: SetupNavigationProps) {
 
       {/* The app's top bar: the same height, which is part of the page's `scroll-padding-top`. */}
       <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-border bg-surface/90 px-4 backdrop-blur-sm lg:hidden">
-        <SetupLogo height={24} linked={steps.every(({ state }) => state === 'done')} />
+        <SetupLogo height={24} linked={areRequiredStepsDone(steps)} />
         <Sheet
           open={open}
           onOpenChange={setOpen}

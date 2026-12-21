@@ -6,13 +6,12 @@
 import { getTranslations } from 'next-intl/server';
 
 import Card from '@/components/ui/card';
-import SettingRow, { SettingList } from '@/components/ui/setting-row';
-import SettingSwitch, { OnOffBadge } from '@/components/ui/setting-switch';
+import { SettingList } from '@/components/ui/setting-row';
 import { getApiEnabled } from '@/server/api';
 import appContext from '@/server/app-context';
 import { requireGlobalPermission } from '@/server/authz';
 
-import { setApiEnabledAction } from './actions';
+import ApiRow from './api-row';
 
 /**
  * Loads and shows the card, with one row that turns access tokens on or
@@ -25,14 +24,7 @@ export default async function ApiCard() {
   return (
     <Card id="api" title={t('title')} description={t('description')} flush>
       <SettingList>
-        <SettingRow name={t('tokens')} value={<OnOffBadge on={on} />} note={t('tokensNote')}>
-          <SettingSwitch
-            name={t('tokens')}
-            on={on}
-            action={setApiEnabledAction}
-            turnOff={{ title: t('turnOffTitle'), description: t('turnOffDescription') }}
-          />
-        </SettingRow>
+        <ApiRow on={on} />
       </SettingList>
     </Card>
   );

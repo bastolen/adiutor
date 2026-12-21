@@ -30,6 +30,15 @@ describe('StepActions', () => {
     expect(screen.getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/three');
   });
 
+  it('looks secondary when going on leaves the step as it was', () => {
+    const { rerender } = render(<StepActions forwardLabel="Go on" />);
+    const primary = screen.getByRole('button', { name: 'Go on' }).className;
+
+    rerender(<StepActions forwardLabel="Go on" forwardVariant="secondary" />);
+
+    expect(screen.getByRole('button', { name: 'Go on' }).className).not.toBe(primary);
+  });
+
   it('keeps the button focusable while it’s blocked, with the reason', () => {
     render(
       <StepActions forwardLabel="Continue" forwardHref="/three" blockedReason="Add one first." />,
