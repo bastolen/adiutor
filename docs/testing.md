@@ -236,3 +236,35 @@ The end-to-end tests keep attached files in `e2e/.attachments`, which the global
 before every run; the seed chooses it as the storage and turns attaching on. A test that needs a
 request with files stores its own with `storeAttachment` (`e2e/support/db.ts`), and one that
 attaches files picks them with the file chooser, drops or pastes them (`e2e/attachments.spec.ts`).
+
+## The upgrade test
+
+`pnpm test:upgrade` upgrades the last release's data with this code, as an operator does, and checks
+the app on the result
+([decision 0098](decisions/0098-every-pull-request-upgrades-the-last-releases-data.md)). CI runs it
+on every pull request; locally it needs `pnpm services:up` and takes about 40 seconds, and a minute
+more when the app has to be built first.
+
+`e2e/upgrade/prepare.ts` runs before the server starts, and the server doesn't start when it fails:
+
+1. It finds the newest release this code builds on (`git fetch --tags` first when yours are old).
+2. It unpacks that release in a temporary folder, installs it, and has it migrate and seed a database
+   of its own, `adiutor_upgrade`.
+3. It notes one request with a reply and a file, and how many rows every table has.
+4. It runs this code's `pnpm db:migrate`, and fails when a table has fewer rows than before.
+
+`e2e/upgrade/upgrade.spec.ts` then opens the staff's pages, the noted request and its file, replies to
+it, signs in as someone at the company, runs the background jobs' tick until no work is left, and
+fails when Adiutor recorded an error (`app_error`) or a failed job meanwhile. In CI, the traces of
+failed tests are in the `upgrade-traces` artifact.
+
+- **Nothing of yours is touched:** it has a database, a port (3300), a folder for files and an outbox
+  of its own, and it refuses to run on a server, as the development seed does. The database stays for a look after a failure; the next run makes it anew.
+- **One run at a time on a computer:** every checkout uses the same database, port and folder, so a
+  second run stops and says so while the first is going.
+- **A migration that removes or renames a table, or deletes rows, on purpose:** list the table in
+  `MAY_LOSE_ROWS` in `prepare.ts`, with why, and take it out once a release has the migration.
+- **A new feature:** give it sample data in the development seed. From the next release on, its
+  upgrades are tested with that data. Add its page to the spec's list once a release has it.
+- **The seeded sign-in values** (`scripts/seed-names.ts`) must stay the same from one release to the
+  next: the test signs in with this code's values to accounts the last release made.

@@ -22,14 +22,15 @@ app's.
 | Unit tests                    | `pnpm test`                                                                                                                                                                                                  | none       |
 | Integration tests             | `pnpm test:integration`, then the migrations applied to a fresh database                                                                                                                                     | PostgreSQL |
 | End-to-end tests (three jobs) | a production build, then the accessibility specs or half of the others (below), with a report per job                                                                                                        | PostgreSQL |
+| Upgrade from the last release | a production build, then `pnpm test:upgrade`: the last release's data, upgraded by this code (below)                                                                                                         | PostgreSQL |
 | Sites                         | in `sites/`: `pnpm audit --prod`, lint, format check, type-check, both builds with their CSP checks, and `pnpm check` (axe and the CSP on every page, light and dark; [sites/README.md](../sites/README.md)) | none       |
 | CI passed                     | passes only when every other job passed; fails when any failed, was cancelled or was skipped                                                                                                                 | none       |
 
 **Locally:** `pnpm ci:local` runs every job's checks one after another, in this order, and stops at
 the first failure: `pnpm check:schema` (the schema checks below), `pnpm audit --prod`, lint, format
-check, type-check, `pnpm sites:check-reference`, the unit, integration and end-to-end tests, and
-then the Sites job's checks (`pnpm --dir sites ci:local`, after installing the sites' workspace).
-Run it on a committed tree with `pnpm services:up` running; it takes about 25 to 30 minutes. Only
+check, type-check, `pnpm sites:check-reference`, the unit, integration and end-to-end tests, the
+upgrade test, and then the Sites job's checks (`pnpm --dir sites ci:local`, after installing the
+sites' workspace). Run it on a committed tree with `pnpm services:up` running; it takes about 25 to 30 minutes. Only
 the PR title check stays on GitHub. When a job in `ci.yml` changes, change the script in
 `package.json` too.
 
@@ -53,6 +54,15 @@ from `main`'s cache and only write their own. Each job then downloads only Playw
 without `--with-deps`: the runner image ships Google Chrome, so the libraries Chromium needs are
 already installed, and installing them again with `apt-get` would fail whenever Ubuntu's package
 servers can't be reached.
+
+**The upgrade job** does what an operator does with a new release
+([decision 0098](decisions/0098-every-pull-request-upgrades-the-last-releases-data.md)). It checks
+out every commit and tag, finds the newest release this code builds on, fills a database with that
+release's own code and seed, runs this code's `pnpm db:migrate` on it, and opens the app on the
+result. It follows the releases by itself: once a release is out, the next pull request that has it
+in its history upgrades from that one. On a release pull request that's still the release before it.
+What it checks, and what to do when a migration removes data on purpose, is in
+[Testing](testing.md#the-upgrade-test).
 
 **PR titles** (`.github/workflows/pr-title.yml`): a squash merge lands on `main` with the pull
 request's title, and Release Please reads it, but the commit-msg hook never sees it. So every pull
