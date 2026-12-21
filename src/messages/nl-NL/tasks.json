@@ -278,7 +278,14 @@
         "versionsTitle": "Eerdere versies",
         "versionsDescription": "Wat deze tekst zei voor de bewerkingen, de nieuwste eerst. Alleen medewerkers zien deze.",
         "versionLine": "{name} heeft dit gewijzigd op {time}.",
-        "olderVersions": "{count, plural, one {# oudere versie wordt niet getoond.} other {# oudere versies worden niet getoond.}}"
+        "olderVersions": "{count, plural, one {# oudere versie wordt niet getoond.} other {# oudere versies worden niet getoond.}}",
+        "deleteVersion": "Verwijderen",
+        "deleteVersionLabel": "Verwijderen: de versie van {time}",
+        "deleteVersionTitle": "Deze eerdere versie definitief verwijderen?",
+        "deleteVersionDescription": "Wat de tekst toen zei, wordt verwijderd, en dit kan niet ongedaan worden gemaakt. De tekst zoals die nu is, blijft, en ook wie hem heeft gewijzigd en wanneer.",
+        "deleteVersionConfirm": "Definitief verwijderen",
+        "versionDeleted": "Deze versie is verwijderd.",
+        "versionDeletedNow": "Eerdere versie verwijderd."
       },
       "comment": {
         "label": "Je opmerking",

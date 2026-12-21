@@ -368,7 +368,14 @@
       "versionLine": "{name} changed this on {time}.",
       "olderVersions": "{count, plural, one {# older version isn't shown.} other {# older versions aren't shown.}}",
       "editNote": "Edit note",
-      "noteLabel": "Note"
+      "noteLabel": "Note",
+      "deleteVersion": "Delete",
+      "deleteVersionLabel": "Delete the version of {time}",
+      "deleteVersionTitle": "Delete this earlier version for good?",
+      "deleteVersionDescription": "What the text said then is deleted, and this can't be undone. The text as it is now stays, and so does who changed it and when.",
+      "deleteVersionConfirm": "Delete for good",
+      "versionDeleted": "This version was deleted.",
+      "versionDeletedNow": "Earlier version deleted."
     },
     "internal": {
       "label": "Internal"
@@ -569,6 +576,17 @@
       "by": "{place, select, note {In an internal note by {name}} other {In a reply by {name}}}: <excerpt></excerpt>",
       "own": "{place, select, note {In your internal note} other {In your reply}}: <excerpt></excerpt>",
       "unnamed": "{place, select, note {In an internal note} other {In a reply}}: <excerpt></excerpt>"
+    },
+    "deletion": {
+      "open": "Delete request…",
+      "title": "Delete {reference} for good?",
+      "description": "The request goes with everything on it: its replies, internal notes, files and history. This can't be undone. Nobody is told, and emails that were already sent stay where they are.",
+      "timeStays": "The time logged on it stays in the hours report, and in any balance it counts in, without saying what it was for.",
+      "tasksStay": "A task made from it keeps the title and description it was given. Change those on the task itself.",
+      "confirm": "Delete for good",
+      "numberLabel": "This request's number",
+      "numberHint": "Type {reference} to confirm.",
+      "done": "Request deleted."
     }
   }
 }

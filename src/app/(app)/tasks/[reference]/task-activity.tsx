@@ -397,17 +397,20 @@ const RELATION_ICONS: Record<TaskRelationKind, Record<'added' | 'removed', Lucid
  * @param props.entry - The comment.
  * @param props.address - The whole address of the task's page, for the note above copied code.
  * @param props.attaching - What attaching needs, while people can attach files.
+ * @param props.deletesVersions - Whether the reader may delete an earlier version for good.
  */
 function CommentEntry({
   task,
   entry,
   address,
   attaching,
+  deletesVersions,
 }: {
   task: string;
   entry: TaskEntryView;
   address: string;
   attaching: Attaching | null;
+  deletesVersions: boolean;
 }) {
   const nameOf = useTaskPersonName();
   const { body } = entry;
@@ -436,7 +439,14 @@ function CommentEntry({
         <TaskPersonLine person={entry.author}>
           <span className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
             <RelativeTime date={entry.createdAt} />
-            {body && <TaskEditedNote text={body} id={entry.id} source={source} />}
+            {body && (
+              <TaskEditedNote
+                text={body}
+                id={entry.id}
+                source={source}
+                deleteFrom={deletesVersions ? task : null}
+              />
+            )}
           </span>
         </TaskPersonLine>
         {body?.edit ? (
@@ -531,6 +541,7 @@ export default function TaskActivity({
               entry={entry}
               address={address}
               attaching={attaching}
+              deletesVersions={task.permissions.includes('project:delete')}
             />
           );
         }

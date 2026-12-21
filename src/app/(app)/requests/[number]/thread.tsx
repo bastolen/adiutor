@@ -477,6 +477,7 @@ export default function Thread({
                       source={source}
                       names={names}
                       staffOnly={staffOnly}
+                      deleteFrom={detail.permissions.has('requests:delete') ? detail.number : null}
                     />
                   )}
                 </>

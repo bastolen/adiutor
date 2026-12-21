@@ -368,7 +368,14 @@
       "versionLine": "{name} lo cambió el {time}.",
       "olderVersions": "{count, plural, one {No se muestra # versión más antigua.} other {No se muestran # versiones más antiguas.}}",
       "editNote": "Editar nota",
-      "noteLabel": "Nota"
+      "noteLabel": "Nota",
+      "deleteVersion": "Eliminar",
+      "deleteVersionLabel": "Eliminar la versión del {time}",
+      "deleteVersionTitle": "¿Eliminar esta versión anterior definitivamente?",
+      "deleteVersionDescription": "Lo que decía el texto entonces se elimina, y no se puede deshacer. El texto tal como está ahora se queda, y también quién lo cambió y cuándo.",
+      "deleteVersionConfirm": "Eliminar definitivamente",
+      "versionDeleted": "Esta versión se eliminó.",
+      "versionDeletedNow": "Versión anterior eliminada."
     },
     "internal": {
       "label": "Interna"
@@ -569,6 +576,17 @@
       "by": "{place, select, note {En una nota interna de {name}} other {En una respuesta de {name}}}: <excerpt></excerpt>",
       "own": "{place, select, note {En tu nota interna} other {En tu respuesta}}: <excerpt></excerpt>",
       "unnamed": "{place, select, note {En una nota interna} other {En una respuesta}}: <excerpt></excerpt>"
+    },
+    "deletion": {
+      "open": "Eliminar solicitud…",
+      "title": "¿Eliminar {reference} definitivamente?",
+      "description": "La solicitud desaparece con todo lo que contiene: sus respuestas, notas internas, archivos e historial. No se puede deshacer. No se avisa a nadie, y los correos que ya se enviaron se quedan donde están.",
+      "timeStays": "El tiempo registrado en ella sigue en el informe de horas y en cualquier saldo en el que cuente, sin decir para qué fue.",
+      "tasksStay": "Una tarea creada a partir de ella conserva el título y la descripción que recibió. Cámbialos en la propia tarea.",
+      "confirm": "Eliminar definitivamente",
+      "numberLabel": "Número de esta solicitud",
+      "numberHint": "Escribe {reference} para confirmar.",
+      "done": "Solicitud eliminada."
     }
   }
 }

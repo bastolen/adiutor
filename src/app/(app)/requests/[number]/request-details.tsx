@@ -80,7 +80,7 @@ const MAX_SUBSCRIBER_AVATARS = 4;
  * @param props.ratingControls - The company's "Rate this request" or "Change rating" button.
  * @param props.editFields - The button that changes the custom fields.
  * @param props.controls - What can be done with the request as a whole, in the card's footer:
- *   Mark as done, Cancel request and Reopen, or the staff's Merge. Nothing for no footer.
+ *   Mark as done, Cancel request and Reopen, the staff's Merge, or a staff Admin's Delete. Nothing for no footer.
  */
 export default async function RequestDetails({
   detail,

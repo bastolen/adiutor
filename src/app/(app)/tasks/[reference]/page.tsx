@@ -247,7 +247,12 @@ function TaskDescription({
           <TaskPersonLine person={task.createdBy}>
             <span className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
               <RelativeTime date={task.createdAt} />
-              <TaskEditedNote text={description} id="description" source={source} />
+              <TaskEditedNote
+                text={description}
+                id="description"
+                source={source}
+                deleteFrom={task.permissions.includes('project:delete') ? task.reference : null}
+              />
             </span>
           </TaskPersonLine>
         </div>

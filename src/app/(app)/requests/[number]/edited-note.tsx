@@ -2,17 +2,20 @@
  * @file What follows the time of a description or reply that was edited: a
  * separator and the "Edited" mark, with the text's earlier versions rendered
  * for the staff, and the mark of an edit made while signed in as its editor
- * for the readers who may know. Its text comes from `requests.edit` (and the
+ * for the readers who may know. A staff Admin deletes a version for good
+ * there (decision 0099), and a deleted one says so. Its text comes from `requests.edit` (and the
  * mark's from `requests.signedInAs`).
  */
 import { useTranslations } from 'next-intl';
 
+import RowAction from '@/components/ui/row-action';
 import useReaderTimes from '@/lib/i18n/reader-times';
 import type { RequestText as RequestTextValue } from '@/server/requests';
 
 import { personName, type SideNames } from '../../_requests/request-person';
 import RequestText, { type TextSource } from '../../_requests/request-text';
 import SignedInAsMark from '../../_requests/signed-in-as-mark';
+import { deleteVersionAction } from './actions';
 import EditedMark from './edited-mark';
 
 /**
@@ -32,6 +35,8 @@ import EditedMark from './edited-mark';
  * @param props.names - The names of the two sides.
  * @param props.staffOnly - Whether only the staff read the text (an internal note, or an internal
  *   request's), whose versions link to the staff's pages as it does.
+ * @param props.deleteFrom - The request's number, for a reader who may delete its versions for
+ *   good (`requests:delete`); `null` for everyone else.
  * @returns The note, or nothing.
  */
 export default function EditedNote({
@@ -40,12 +45,14 @@ export default function EditedNote({
   source,
   names,
   staffOnly = false,
+  deleteFrom = null,
 }: {
   text: RequestTextValue;
   id: string;
   source: TextSource;
   names: SideNames;
   staffOnly?: boolean;
+  deleteFrom?: number | null;
 }) {
   const t = useTranslations('requests.edit');
   const times = useReaderTimes();
@@ -55,15 +62,31 @@ export default function EditedNote({
   const versions = text.versions && (
     <div className="flex flex-col gap-5">
       <ol className="flex flex-col gap-5">
-        {text.versions.map((version, index) => (
-          // eslint-disable-next-line react/no-array-index-key -- Versions only ever come newest first, and none has an ID of its own on the page.
-          <li key={index} className="flex flex-col gap-2">
-            <p className="text-xs text-muted-foreground">
-              {t('versionLine', {
-                name: personName(version.editedBy, names),
-                time: times.dateTime(version.at),
-              })}
-            </p>
+        {text.versions.map((version) => (
+          <li key={version.id} className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-muted-foreground">
+                {t('versionLine', {
+                  name: personName(version.editedBy, names),
+                  time: times.dateTime(version.at),
+                })}
+              </p>
+              {deleteFrom !== null && !version.deleted && (
+                <RowAction
+                  action={deleteVersionAction}
+                  fields={{ request: String(deleteFrom), version: version.id }}
+                  label={t('deleteVersion')}
+                  ariaLabel={t('deleteVersionLabel', { time: times.dateTime(version.at) })}
+                  variant="danger-subtle"
+                  confirm={{
+                    title: t('deleteVersionTitle'),
+                    description: t('deleteVersionDescription'),
+                    confirmLabel: t('deleteVersionConfirm'),
+                  }}
+                  confirmFirst
+                />
+              )}
+            </div>
             {version.signedInAs && (
               <p className="text-xs">
                 <SignedInAsMark
@@ -75,14 +98,18 @@ export default function EditedNote({
                 />
               </p>
             )}
-            <RequestText
-              text={{ text: version.text, format: version.format }}
-              id={`${id}-version-${index}`}
-              className="rounded-lg bg-muted px-3 py-2 text-sm text-foreground"
-              source={source}
-              names={names}
-              staffOnly={staffOnly}
-            />
+            {version.deleted ? (
+              <p className="text-sm text-muted-foreground italic">{t('versionDeleted')}</p>
+            ) : (
+              <RequestText
+                text={{ text: version.text, format: version.format }}
+                id={`${id}-version-${version.id}`}
+                className="rounded-lg bg-muted px-3 py-2 text-sm text-foreground"
+                source={source}
+                names={names}
+                staffOnly={staffOnly}
+              />
+            )}
           </li>
         ))}
       </ol>

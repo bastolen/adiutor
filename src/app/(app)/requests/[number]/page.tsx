@@ -119,6 +119,7 @@ import { ActivityControls, ActivityError, ActivityViewProvider } from './activit
 import ChangeAssignees, { type AssigneeChoice } from './change-assignees';
 import ChangeSubscribers from './change-subscribers';
 import ChangeTags, { type TagChoice } from './change-tags';
+import DeleteRequestDialog from './delete-request-dialog';
 import EditDetails, { type EditableType } from './edit-details';
 import EditFields, { type EditableField } from './edit-fields';
 import EditableText from './editable-text';
@@ -367,6 +368,8 @@ async function RequestContent({
     detail.fields.some((field) => field.editable && field.placement === placement);
   // The staff merge a duplicate while it's still worked on.
   const mayMerge = manages && !detail.company?.deactivated && mayBeMerged(detail);
+  // Staff Admins delete a request for good, whatever its status or its company's (decision 0099).
+  const deletes = detail.permissions.has('requests:delete');
   // Whose subscriptions the viewer changes besides their own, and who they can subscribe then.
   const scope = detail.company?.deactivated ? 'self' : subscriberScope(detail.permissions);
   const subscriberChoices =
@@ -531,6 +534,7 @@ async function RequestContent({
                         source={descriptionSource}
                         names={names}
                         staffOnly={internal}
+                        deleteFrom={deletes ? detail.number : null}
                       />
                     </span>
                   </PersonLine>
@@ -673,7 +677,7 @@ async function RequestContent({
               }
               editFields={mayEditIn('details') && editFields}
               controls={
-                (choices.length > 0 || mayMerge) && (
+                (choices.length > 0 || mayMerge || deletes) && (
                   <>
                     {choices.includes('done') && (
                       <RowAction
@@ -710,6 +714,14 @@ async function RequestContent({
                         allowedWhileSignedInAs
                         fields={{ ...fields, status: 'open', from: detail.status }}
                         label={tRequests('controls.reopen')}
+                      />
+                    )}
+                    {deletes && (
+                      <DeleteRequestDialog
+                        request={detail.number}
+                        reference={reference}
+                        hasTime={(detail.time?.entries.length ?? 0) > 0}
+                        hasTasks={tasks.tasks.length > 0}
                       />
                     )}
                   </>

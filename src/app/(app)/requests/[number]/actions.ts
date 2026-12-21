@@ -1,9 +1,10 @@
 /**
  * @file Server actions for a request's page: replying, adding an internal
  * note, changing the status, changing the details, changing its custom
- * fields, changing who it's assigned to, changing its tags, editing a text, removing an attachment, subscribing to it,
- * logging, correcting and removing time on it, and saving how the reader
- * reads its activity. The services check who may do what; these read the
+ * fields, changing who it's assigned to, changing its tags, editing a text,
+ * removing an attachment, subscribing to it, logging, correcting and removing
+ * time on it, saving how the reader reads its activity, and deleting it or an
+ * earlier version of a text for good. The services check who may do what; these read the
  * form, refresh the page and word the confirmation in the request's language
  * (`requests.reply`, `requests.note`, `requests.saved`, `requests.time`).
  */
@@ -26,6 +27,8 @@ import {
   changeRequestTags,
   changeSubscribers,
   changeTime,
+  deleteRequest,
+  deleteRequestTextVersion,
   editReply,
   type FieldValueChange,
   editRequestDescription,
@@ -43,6 +46,7 @@ import {
   updateRequestDetails,
 } from '@/server/requests';
 
+import confirmFirstIfNeeded from '../../_people/confirm-grant';
 import { sentFields } from '../../_requests/field-form';
 import refreshOnConflict from '../../refresh-on-conflict';
 
@@ -621,5 +625,62 @@ export async function saveActivityViewAction(view: {
     await setActivityView(appContext, actor, view);
     refresh();
     return { ok: true };
+  });
+}
+
+/**
+ * Deletes one earlier version of a text on the request for good
+ * (`deleteRequestTextVersion`). Without a recent confirmation, it sends the
+ * staff Admin to confirm it's them first.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Fields `request` (its number), `version` (its ID) and `returnTo`.
+ * @returns A confirmation, or why it failed.
+ */
+export async function deleteVersionAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    const request = field(formData, 'request');
+    await confirmFirstIfNeeded(formData, `/requests/${encodeURIComponent(request)}`, () =>
+      refreshOnConflict(
+        deleteRequestTextVersion(appContext, actor, {
+          request,
+          version: field(formData, 'version'),
+        }),
+      ),
+    );
+    refresh();
+    const t = await getTranslations('requests.edit');
+    return { ok: true, message: t('versionDeletedNow') };
+  });
+}
+
+/**
+ * Deletes the request for good (`deleteRequest`). Its page is gone with it,
+ * so the dialog loads the requests list afresh (`loadOnSuccess`). Without a
+ * recent confirmation, it sends the staff Admin to confirm it's them first.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Fields `request` (its number), `confirmNumber` and `returnTo`.
+ * @returns A confirmation, for the list to show, or why it failed.
+ */
+export async function deleteRequestAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    const request = field(formData, 'request');
+    await confirmFirstIfNeeded(formData, `/requests/${encodeURIComponent(request)}`, () =>
+      deleteRequest(appContext, actor, {
+        request,
+        confirmNumber: field(formData, 'confirmNumber'),
+      }),
+    );
+    const t = await getTranslations('requests.deletion');
+    return { ok: true, message: t('done') };
   });
 }

@@ -16,6 +16,7 @@ import TaskActivity from './task-activity';
 
 // An editable comment's editor sends its text through a server action.
 vi.mock('./actions', () => ({
+  deleteTaskVersionAction: vi.fn(),
   editTaskCommentAction: vi.fn(),
   editTaskDescriptionAction: vi.fn(),
   removeTaskAttachmentAction: vi.fn(),
@@ -721,7 +722,7 @@ describe('TaskActivity', () => {
               editedAt: new Date('2026-12-16T11:00:00Z'),
               versions: [
                 {
-                  id: 'version-723',
+                  id: 'first',
                   deleted: false,
                   text: 'On it.',
                   format: 'markdown',
@@ -761,7 +762,7 @@ describe('TaskActivity', () => {
               editedAt: new Date('2026-12-16T11:00:00Z'),
               versions: [
                 {
-                  id: 'version-761',
+                  id: 'first',
                   deleted: false,
                   text: 'On it.',
                   format: 'markdown',
