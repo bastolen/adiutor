@@ -95,7 +95,7 @@ export default function Banner({
         {children}
       </div>
       {(actions || onDismiss) && (
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex max-w-full shrink-0 items-center gap-2 sm:max-w-1/2">
           {actions}
           {onDismiss && (
             <Button

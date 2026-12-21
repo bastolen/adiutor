@@ -20,6 +20,7 @@ import { getActor, getGlobalPermissions, getOptionalActor } from '@/server/authz
 import { isWebSetupOpen, readSetupGuide, setupProgressOf } from '@/server/setup';
 
 import AccountForm from './account-form';
+import OtherAddressNotice from './other-address-notice';
 import SetupStepHeader from './setup-step-header';
 
 /**
@@ -61,6 +62,7 @@ async function AccountStep() {
   return (
     <>
       <SetupStepHeader step="account" />
+      <OtherAddressNotice origin={new URL(appContext.baseUrl).origin} />
       <AccountForm />
     </>
   );
@@ -68,12 +70,12 @@ async function AccountStep() {
 
 /**
  * The first step's page. The form's text comes with it (`setup.account` and
- * `auth.fields`).
+ * `auth.fields`), and the warning about another address's.
  */
 export default function SetupPage() {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <ClientMessages namespaces={['setup.account', 'auth.fields']}>
+      <ClientMessages namespaces={['setup.account', 'setup.otherAddress', 'auth.fields']}>
         <AccountStep />
       </ClientMessages>
     </Suspense>

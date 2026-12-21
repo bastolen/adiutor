@@ -154,6 +154,28 @@ describe('isBasicsMissing', () => {
   });
 });
 
+describe('the server check', () => {
+  /**
+   * The last step, as the list shows it.
+   *
+   * @param of - How far the setup is.
+   * @returns The step.
+   */
+  const last = (of: SetupProgress) => setupSteps(of).at(-1);
+
+  it('is done once the setup is finished, and opens with the steps that can be skipped', () => {
+    expect(last(progress({ guide: STARTED }))).toMatchObject({ state: 'left', href: null });
+    expect(last(progress())).toEqual({
+      key: 'checks',
+      group: 'finish',
+      state: 'left',
+      href: '/setup/checks',
+    });
+    expect(last(progress({ guide: { ...HALFWAY, finishedAt: new Date() } }))?.state).toBe('done');
+    expect(last(progress({ guide: null }))?.state).toBe('done');
+  });
+});
+
 describe('leftSetupPath', () => {
   it('is the first step left, past those done and skipped', () => {
     expect(leftSetupPath(progress({ secured: false, guide: STARTED }))).toBe('/setup/security');
@@ -162,17 +184,22 @@ describe('leftSetupPath', () => {
     expect(leftSetupPath(progress({ guide: HALFWAY }))).toBe('/setup/requests');
   });
 
-  it('is nothing once none is left, the setup is finished, or there is no guided setup', () => {
-    expect(leftSetupPath(progress({ guide: EVERY_STEP }))).toBeNull();
+  it('is the server check once every other step was left', () => {
+    expect(leftSetupPath(progress({ guide: EVERY_STEP }))).toBe('/setup/checks');
+  });
+
+  it('is nothing once the setup is finished, or without a guided setup', () => {
     expect(leftSetupPath(progress({ guide: { ...HALFWAY, finishedAt: new Date() } }))).toBeNull();
     expect(leftSetupPath(progress({ guide: null }))).toBeNull();
   });
 });
 
 describe('nextSetupPath', () => {
-  it('is the first step left, or the basics once none is', () => {
+  it('is the first step left, or the basics once the setup is finished', () => {
     expect(nextSetupPath(progress({ guide: HALFWAY }))).toBe('/setup/requests');
-    expect(nextSetupPath(progress({ guide: EVERY_STEP }))).toBe('/setup/basics');
+    expect(nextSetupPath(progress({ guide: { ...EVERY_STEP, finishedAt: new Date() } }))).toBe(
+      '/setup/basics',
+    );
     expect(nextSetupPath(progress({ guide: null }))).toBe('/setup/basics');
   });
 });
@@ -184,8 +211,9 @@ describe('setupPathAfter', () => {
       '/setup/requests',
       '/setup/extras',
       '/setup/people',
-      null,
+      '/setup/checks',
     ]);
+    expect(setupPathAfter('checks')).toBeNull();
     expect(setupPathAfter('basics')).toBe('/setup/email');
   });
 });
@@ -208,9 +236,14 @@ describe('isOptionalStep', () => {
 
 describe('setupStepsLeft', () => {
   it('names the steps nobody did or skipped, while the setup is not finished', () => {
-    expect(setupStepsLeft(progress())).toEqual([...OPTIONAL_STEP_KEYS]);
-    expect(setupStepsLeft(progress({ guide: HALFWAY }))).toEqual(['requests', 'extras', 'people']);
-    expect(setupStepsLeft(progress({ guide: EVERY_STEP }))).toEqual([]);
+    expect(setupStepsLeft(progress())).toEqual([...OPTIONAL_STEP_KEYS, 'checks']);
+    expect(setupStepsLeft(progress({ guide: HALFWAY }))).toEqual([
+      'requests',
+      'extras',
+      'people',
+      'checks',
+    ]);
+    expect(setupStepsLeft(progress({ guide: EVERY_STEP }))).toEqual(['checks']);
   });
 
   it('names none without a guided setup, or once it is finished', () => {

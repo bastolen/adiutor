@@ -29,6 +29,7 @@ export {
   type SetupStepKey,
   type SetupStepState,
   SETUP_STEPS,
+  SETUP_DONE_PATH,
   setupPath,
   setupPathAfter,
   setupPathBefore,

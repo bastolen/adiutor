@@ -22,6 +22,7 @@ import { globalPermissionMetadata } from '@/server/page-metadata';
 
 import PasskeysCard from '../../../(app)/account/security/passkeys-card';
 import TwoFactorCard from '../../../(app)/account/security/two-factor-card';
+import OtherAddressNotice from '../../other-address-notice';
 import SetupStepHeader from '../../setup-step-header';
 
 /**
@@ -60,6 +61,7 @@ async function SecurityStep() {
   return (
     <>
       <SetupStepHeader step="security" />
+      <OtherAddressNotice origin={new URL(appContext.baseUrl).origin} />
       <RecentConfirmationProvider
         required={actor.canConfirmSessions}
         returnTo={setupPath('security')}
@@ -102,7 +104,7 @@ async function SecurityStep() {
 export default function SetupSecurityPage() {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <ClientMessages namespaces={['account.security', 'auth']}>
+      <ClientMessages namespaces={['setup.otherAddress', 'account.security', 'auth']}>
         <SecurityStep />
       </ClientMessages>
     </Suspense>

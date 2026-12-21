@@ -5,6 +5,7 @@
  */
 'use client';
 
+import { CircleCheck } from 'lucide-react';
 import { type ReactNode, useEffect, useRef } from 'react';
 
 import cn from '@/lib/cn';
@@ -14,12 +15,15 @@ import { readableWidth } from './styles';
 
 /** Props for {@link StepHeader}. */
 interface StepHeaderProps {
-  /** Where the step is, in words, e.g. "Step 2 of 3 · Required". */
+  /** Where the step is, in words, e.g. "Step 2 of 3 · Required"; once all are done, that they are. */
   position: string;
-  /** The step's number, for the bar. */
-  step: number;
-  /** How many steps there are, for the bar. */
-  total: number;
+  /** How far along the step is, for the bar; left out once every step is done, for a check instead. */
+  progress?: {
+    /** The step's number. */
+    step: number;
+    /** How many steps there are. */
+    total: number;
+  } | null;
   /** The page's `h1`. */
   title: string;
   /** What the step is for. */
@@ -32,7 +36,8 @@ interface StepHeaderProps {
  * The step's position, its `h1` and its intro, like a `PageHeader`. Below
  * `lg`, where the list of steps is behind a button, a thin bar between the
  * position and the title shows how far along it is (decorative: the position
- * says it in words).
+ * says it in words). After the last step, a check stands before the words
+ * instead.
  *
  * The title takes focus when the step is shown, also when the browser comes
  * back to a page kept alive: going to the next step replaces the page under
@@ -42,8 +47,7 @@ interface StepHeaderProps {
  */
 export default function StepHeader({
   position,
-  step,
-  total,
+  progress = null,
   title,
   intro,
   actions = null,
@@ -59,8 +63,21 @@ export default function StepHeader({
   return (
     <div className="flex items-start gap-4">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className="text-sm font-medium text-muted-foreground">{position}</p>
-        <ProgressBar value={step} max={total} className="mt-1 mb-2 h-1.5 border-0 lg:hidden" />
+        {progress ? (
+          <>
+            <p className="text-sm font-medium text-muted-foreground">{position}</p>
+            <ProgressBar
+              value={progress.step}
+              max={progress.total}
+              className="mt-1 mb-2 h-1.5 border-0 lg:hidden"
+            />
+          </>
+        ) : (
+          <p className="flex items-center gap-1.5 text-sm font-medium text-success">
+            <CircleCheck aria-hidden="true" className="size-4 shrink-0" />
+            {position}
+          </p>
+        )}
         <h1
           ref={headingRef}
           // Focusable from script only (see above), so it needs no ring: nothing can be done with it.

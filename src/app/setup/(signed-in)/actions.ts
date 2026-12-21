@@ -19,7 +19,7 @@ import { passSetupStep } from '@/server/setup';
 
 /**
  * Stores that a step was done or skipped, which the server works out, and
- * goes to the next one, or to the dashboard after the last.
+ * goes to the next one (the server check after the last that can be skipped).
  *
  * It refreshes before it redirects, so the list of steps beside the page,
  * and a dashboard kept alive, show how the step was left.

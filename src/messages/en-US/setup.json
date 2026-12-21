@@ -12,11 +12,13 @@
       "required": "Required",
       "skipped": "Skipped",
       "optional": "Optional",
-      "finishLater": "Finish later"
+      "finishLater": "Finish later",
+      "finish": "Finish"
     },
     "position": {
       "required": "Step {step, number} of {total, number} · Required",
-      "optional": "Step {step, number} of {total, number} · Optional"
+      "optional": "Step {step, number} of {total, number} · Optional",
+      "finish": "Step {step, number} of {total, number} · Last step"
     },
     "steps": {
       "account": {
@@ -36,27 +38,37 @@
       "email": {
         "name": "Email and sign-in",
         "pageTitle": "Email and sign-in · Setup",
-        "intro": "Without a mail server nobody gets an invitation or a sign-in link. Signing in with GitHub or Google is extra."
+        "intro": "Without a mail server nobody gets an invitation or a sign-in link. Signing in with GitHub or Google is extra.",
+        "summary": "The mail server, and signing in with GitHub or Google."
       },
       "branding": {
         "name": "Branding",
         "pageTitle": "Branding · Setup",
-        "intro": "Your logo and colours on every page and email. Until you change them, people see Adiutor's."
+        "intro": "Your logo and colours on every page and email. Until you change them, people see Adiutor's.",
+        "summary": "Your logo and colours on every page and email."
       },
       "requests": {
         "name": "Requests and features",
         "pageTitle": "Requests and features · Setup",
-        "intro": "How requests are numbered, and what's switched on. Everything here works as it is."
+        "intro": "How requests are numbered, and what's switched on. Everything here works as it is.",
+        "summary": "How requests are numbered, and what's switched on."
       },
       "extras": {
         "name": "Extras",
         "pageTitle": "Extras · Setup",
-        "intro": "Lists and connections most staff add later. Add one now or leave them: each is in Settings, on the tab its card is named after."
+        "intro": "Lists and connections most staff add later. Add one now or leave them: each is in Settings, on the tab its card is named after.",
+        "summary": "Lists and connections most staff add later."
       },
       "people": {
         "name": "People",
         "pageTitle": "People · Setup",
-        "intro": "Invite the staff you work with and add your first company. Both get an invitation by email."
+        "intro": "Invite the staff you work with and add your first company. Both get an invitation by email.",
+        "summary": "Invite the staff you work with and add your first company."
+      },
+      "checks": {
+        "name": "Server check",
+        "pageTitle": "Server check · Setup",
+        "intro": "What the server needs to run well, and what to fix. Nothing here stops you from finishing."
       }
     },
     "actions": {
@@ -114,6 +126,87 @@
         "description": "Companies raise requests with you. Each one starts with its Admin, who gets an invitation and brings in their colleagues.",
         "added": "Added: {names}"
       }
+    },
+    "otherAddress": {
+      "title": "This isn't the server's address",
+      "description": "You opened this page at {opened}, but the server is set to {origin}. Passkeys and signing in with GitHub or Google only work there.",
+      "action": "Open {origin}"
+    },
+    "checks": {
+      "title": "Checks",
+      "checked": "Checked at {time}.",
+      "again": "Check again",
+      "checkedAgain": "The server was checked again.",
+      "banner": {
+        "label": "Server check",
+        "attention": "{count, plural, one {# thing needs attention} other {# things need attention}}",
+        "attentionDescription": "{count, plural, one {You can fix it now or later: this check stays in the setup guide, which you open from Settings.} other {You can fix them now or later: this check stays in the setup guide, which you open from Settings.}}",
+        "fine": "Everything's fine",
+        "fineDescription": "The server has what it needs to run well.",
+        "notSetUpDescription": "What isn't set up yet can be added whenever you need it.",
+        "waitingDescription": "The background jobs haven't started yet, so check again in a few minutes."
+      },
+      "status": {
+        "fine": "Fine",
+        "attention": "Needs attention",
+        "notSetUp": "Not set up"
+      },
+      "address": {
+        "name": "Address",
+        "secure": "People reach {staff} at {origin}, over a secure connection.",
+        "local": "{staff} is at {origin}, which only this computer reaches.",
+        "insecure": "The address is {origin}, without a secure connection. Passkeys and signing in with GitHub or Google need https.",
+        "other": "You opened this page at {opened}, but the server is set to {origin}. Links in emails go there, and passkeys and signing in with GitHub or Google only work there."
+      },
+      "jobs": {
+        "name": "Background jobs",
+        "fine": "The last tick started {time}.",
+        "waiting": "Waiting for the first run. A tick starts the background jobs every few minutes, so check again in a moment."
+      },
+      "ip": {
+        "name": "Your IP address",
+        "address": "The server sees you at {address}. If that isn't your address, the server is behind a proxy it doesn't know of.",
+        "network": "The server sees you on the network {address}. If your address doesn't start like that, the server is behind a proxy it doesn't know of.",
+        "local": "You're on the same computer as the server, so there's no address to compare.",
+        "private": "The server sees you at {address}, a private address. That's right if you're on the same private network. Otherwise everyone counts as one visitor, and the server has to be told of the proxy it's behind.",
+        "unknown": "The server can't read your IP address, so everyone counts as one visitor. It has to be told of the proxy it's behind."
+      },
+      "mail": {
+        "name": "Mail server",
+        "fine": "Sends through {host} as {from}.",
+        "unreadable": "The server's environment names a mail server (SMTP_URL) that can't be read, so no email is sent.",
+        "missing": "No mail server yet, so no invitation or sign-in link is sent.",
+        "sendTest": "Send a test email",
+        "sent": "Test email sent to {address}.",
+        "setUp": "Set up mail server"
+      },
+      "storage": {
+        "name": "File storage",
+        "fine": "Files are kept in {place}.",
+        "fineButOff": "Files would be kept in {place}, but attaching files is turned off.",
+        "bucketNotContacted": "A bucket isn't contacted here: test it by saving it again in its step.",
+        "unreachable": "{place} can't be reached, so files can't be attached or opened.",
+        "notSetUp": "{place} isn't set up for files, so nothing can be kept or opened there.",
+        "off": "The server's environment turned attachments off.",
+        "setUp": "Set up file storage",
+        "openStep": "Open step: file storage"
+      },
+      "setUp": "Set up",
+      "openStep": "Open step",
+      "finish": "Finish setup"
+    },
+    "done": {
+      "title": "Setup finished",
+      "heading": "{staff} is ready",
+      "intro": "You can change everything in Settings, and open this guide again from there.",
+      "skipped": {
+        "title": "Skipped for now",
+        "description": "Pick these up whenever you like, here or in Settings."
+      },
+      "openStep": "Open step",
+      "openStepNamed": "Open step: {step}",
+      "dashboard": "Go to your dashboard",
+      "settings": "Open Settings"
     }
   }
 }
