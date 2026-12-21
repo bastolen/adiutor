@@ -17,7 +17,12 @@ import {
 } from '@/lib/sign-in/providers';
 import { signInProviderFormSchema } from '@/lib/validation';
 
-import { getGlobalPermissions, assertNotSignedInAs, assertPermission } from '../access';
+import {
+  assertNotSignedInAs,
+  assertPermission,
+  assertStillManages,
+  getGlobalPermissions,
+} from '../access';
 import type { Actor } from '../actor';
 import { recordEvent } from '../audit';
 import checkBeforeSaving from '../check-before-save';
@@ -184,7 +189,8 @@ function assertMayChange(
  * @param check - Checks credentials with their provider (`checkProviderCredentials`).
  * @throws {ServiceError} `conflict` when the environment chooses them or the saved secret it would
  *   keep changed meanwhile, `confirmation_required`
- *   without a recent confirmation, `rate_limited`, or `invalid` when the secret is needed or the
+ *   without a recent confirmation, `rate_limited`, `forbidden` when the actor stopped being a staff
+ *   Admin meanwhile, or `invalid` when the secret is needed or the
  *   provider doesn't accept them.
  * @throws {ZodError} When the form doesn't pass its schema.
  */
@@ -225,6 +231,8 @@ export async function saveSignInProvider(
   );
   const sealed = { clientId, clientSecret: await sealSecret(clientSecret) };
   await ctx.db.transaction(async (tx) => {
+    // Someone who stopped being a staff Admin during the check saves nothing.
+    await assertStillManages(tx, actor, null, 'staff:manage');
     const { [key]: before } = await writeSettings(tx, { [key]: sealed });
     const keptIsCurrent =
       before?.clientId === stored?.clientId && before?.clientSecret === stored?.clientSecret;
@@ -264,7 +272,7 @@ export async function saveSignInProvider(
  * @param environment - The credentials the server's environment gives.
  * @throws {ServiceError} `conflict` when the environment chooses them or another change to how the
  *   actor signs in is being made, `confirmation_required` without a recent confirmation, or
- *   `forbidden` when it would take away the actor's own MFA.
+ *   `forbidden` when it would take away the actor's own MFA or they aren't a staff Admin any more.
  * @throws {ZodError} For a provider that doesn't exist.
  */
 export async function turnOffSignInProvider(
@@ -284,6 +292,7 @@ export async function turnOffSignInProvider(
     }
     const key = PROVIDER_SETTINGS[chosen];
     await ctx.db.transaction(async (tx) => {
+      await assertStillManages(tx, actor, null, 'staff:manage');
       const before = await writeSettings(tx, { [key]: null });
       if (!before[key]) {
         return;

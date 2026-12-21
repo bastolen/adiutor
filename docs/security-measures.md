@@ -689,7 +689,8 @@ server's environment has a provider's client ID and secret
 - **Changing it needs the staff Admin's second step from the last 15 minutes**, and is in the audit
   log (`sign_in_provider_changed`, `sign_in_provider_turned_off`, with the provider only). Every
   active staff Admin is told by email, the one who made it too (`tellStaffAdminsOfProviderChange`,
-  queued in the change's transaction as `sign-in-provider-changed`).
+  queued in the change's transaction as `sign-in-provider-changed`). The transaction checks first that
+  they're still a staff Admin (`assertStillManages`), since trying the credentials takes seconds.
 - **The client secret is sealed** (`sealSecret`), never sent back to a browser, and kept only for
   the client ID it was saved for (`secretToSave`), and only while it's still the saved one once the
   provider has answered, so a save can't undo someone else's turning it off.

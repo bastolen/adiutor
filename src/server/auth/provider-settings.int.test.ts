@@ -9,7 +9,7 @@ import { asc, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ZodError } from 'zod';
 
-import { queuedJob, setting } from '@/db/schema';
+import { queuedJob, setting, user } from '@/db/schema';
 import { environmentCredentials, type ProviderCredentials } from '@/lib/sign-in/providers';
 
 import {
@@ -142,6 +142,17 @@ describe('saveSignInProvider', () => {
     await expect(save({ clientSecret: '' })).rejects.toMatchObject({ code: 'conflict' });
 
     expect(await openSecret((await stored())?.clientSecret ?? '')).toBe('newer-secret');
+  });
+
+  it('saves nothing for someone who stopped being a staff Admin while it was being tried', async () => {
+    check.mockImplementation(async () => {
+      await db.update(user).set({ platformRole: 'support' }).where(eq(user.id, admin.id));
+    });
+
+    await expect(save()).rejects.toMatchObject({ code: 'forbidden' });
+
+    expect(await stored()).toBeNull();
+    expect(await auditEvents(db, { action: 'sign_in_provider_changed' })).toHaveLength(0);
   });
 
   it('asks for the secret again when the saved one can’t be decrypted', async () => {
