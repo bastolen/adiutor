@@ -113,7 +113,8 @@ user may correct and remove that user's time, and each change records them.
 
 ## What it leaves
 
-- **The entry** (`request_time`): the request, who worked (`user_id`, empty once their account is
+- **The entry** (`request_time`): the request (empty once it was deleted, see [When a request is
+  deleted](#when-a-request-is-deleted)), who worked (`user_id`, empty once their account is
   gone), the day (`worked_on`), the time as typed (`minutes`), the rounding it got and the rounded
   time (`rounded_minutes`, checked against the two in the database), whether it counts, what was
   done, whether it's shown to the company although it doesn't count (`shown`, which the database
@@ -131,6 +132,28 @@ user may correct and remove that user's time, and each change records them.
   number, tied to the history entry (`entry_id`, one each). Every change leaves one, the first too,
   so each version can be read with who made it and when; a removal's is the entry as it was when it
   was removed.
+
+## When a request is deleted
+
+Deleting a request for good ([decision 0099](decisions/0099-permanent-deletion.md), see
+[Requests](requests.md#deleting-a-request)) keeps the time logged on it, so a company's balance,
+usage and months and the hours report are the same before and after.
+
+- **What stays:** every entry that wasn't removed. It loses its request (`request_id` is empty) and
+  its description (empty), and keeps who worked, the day, the times, whether it counts and whether
+  it's shown. `deleted_from` says what the request was (`company` or `internal`), and `company_id`
+  names its company for a company's request, while that exists. The database checks the three
+  together (`request_time_deleted_from_fits`, `request_time_company_fits`).
+- **What goes:** the entries that were removed, since they counted for nothing, and the versions of
+  every entry, with the request's history.
+- **How it shows:** the Hours tab's list of time and the hours report's CSV file name it "A deleted
+  request", without a number or a link; the file leaves the number's cell empty and its type and
+  description empty. Time from a deleted internal request still never counts, and nobody at a
+  company sees it. The staff can't correct or remove such an entry anymore.
+- **In the code:** every query of time joins its request with a left join and takes the company
+  from `companyOfTime` (`coalesce` of the request's company and `request_time.company_id`), or
+  filters with `timeOfCompany`, in `src/server/hours/company-time.ts`; `seenByCompany` takes it
+  too.
 
 ## Who sees it
 
@@ -303,7 +326,8 @@ begin a cell: a spreadsheet never reads someone's text as a formula. Numbers sta
   (none once their account is deleted), the minutes as typed and as counted, whether it counts,
   whether the company sees it (as its own views decide, `seenByCompany`: it counts or is shown to
   the company, and was worked from its first bundle's first day on; never on an internal request),
-  and what was done. Named `time-2026-11.csv`, or
+  and what was done. Time from a deleted request has no number, "A deleted request" as its title
+  and nothing else of the request. Named `time-2026-11.csv`, or
   `time-2026-01_2026-12.csv` for the 12 months.
 - **The bundles** (`/admin/reports/hours/bundles`): every bundle, the removed ones too, by company
   name ignoring case and first day: the company and its URL name, the minutes reserved, the first
@@ -398,6 +422,7 @@ logged time again, wherever it sends by then.
 - `src/lib/hours/report.ts`: the report's months and the period a month chooses; `src/lib/csv.ts`:
   the CSV text, safe against formulas.
 - `src/lib/hours/seen.ts`: the pure mirror of `seenByCompany` the bundle dialog works with.
+- `src/server/requests/delete.ts` keeps the time of a request that's deleted (`keepTime`).
 - `src/server/requests/time.ts`: logging, correcting and removing time; `detail-time.ts`: the Time
   card's data, the staff's with each changed entry's versions and the company's;
   `read-webhook-news.ts`: what a webhook is told of a change of time.

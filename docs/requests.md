@@ -14,7 +14,8 @@ in [decision 0047](decisions/0047-staff-raise-a-request-for-someone.md), for int
 in [decision 0048](decisions/0048-internal-requests-have-no-company.md), for its attachments
 in [decision 0044](decisions/0044-attachments.md), for its custom fields in
 [decision 0078](decisions/0078-custom-fields.md), and for the search of what's written in
-[decision 0080](decisions/0080-search-what-is-written.md).
+[decision 0080](decisions/0080-search-what-is-written.md), and for deleting one for good in
+[decision 0099](decisions/0099-permanent-deletion.md).
 
 ## Words
 
@@ -38,7 +39,7 @@ in [decision 0044](decisions/0044-attachments.md), for its custom fields in
 
 ## Who may do what
 
-Five permissions in the request's company (`src/lib/authz/permissions.ts`):
+Six permissions in the request's company (`src/lib/authz/permissions.ts`):
 
 | Permission               | What it allows                                                                                                                                                                                                                         | Who has it                                         |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
@@ -47,6 +48,7 @@ Five permissions in the request's company (`src/lib/authz/permissions.ts`):
 | `requests:manage`        | Work on requests as the staff: any status, a solution, the title, the type, the priority, who's assigned, internal notes, tags, links, every field                                                                                     | Staff Admin, Manager and Support                   |
 | `requests:view-internal` | See what only the staff see: the priority, internal notes, tags, links, the staff's own fields, and logged time beyond what the company sees                                                                                           | Every staff role (Finance reads, but doesn't work) |
 | `requests:manage-time`   | Log time on a request for a colleague, besides one's own ([Logged time](hours.md))                                                                                                                                                     | Staff Admin and Manager                            |
+| `requests:delete`        | Delete a request for good, and an earlier version of one of its texts ([Deleting a request](#deleting-a-request)); also for internal requests                                                                                          | Staff Admin only                                   |
 
 - Everyone in a company sees all of the company's requests. A **Watcher** only reads.
 - **Finance** reads every company's requests, with the priority, the internal notes and the tags,
@@ -81,9 +83,11 @@ Five permissions in the request's company (`src/lib/authz/permissions.ts`):
   [Related and merged requests](#related-and-merged-requests)).
 - **Ratings** are the company's: its Admins and Clients rate a done request (`requests:contribute`
   without `requests:manage`), and every reader sees the rating (see [Ratings](#ratings)).
+- **Deleting for good** is for staff Admins alone (`requests:delete`), with their second step from
+  the last 15 minutes (see [Deleting a request](#deleting-a-request)).
 - While a staff member is **signed in as a user**, they can do that user's request work, which
   records them (see [Signed in as a user](#signed-in-as-a-user)), changing fields too; managing
-  request types, tags and fields stays off.
+  request types, tags and fields stays off, and so does deleting.
 - The services check all of this themselves (`src/server/requests/`), and every operation has a
   row in `src/server/authorization-matrix.int.test.ts`.
 
@@ -704,6 +708,58 @@ alone, however many the request has. A page of the API's history asks
 `getRequest` for a `window` (every entry the reader may see, oldest first, whatever view they
 saved on the page).
 
+## Deleting a request
+
+Why it works this way is in [decision 0099](decisions/0099-permanent-deletion.md). A request, or
+an earlier version of one of its texts, that must be gone (a password someone typed and edited
+out, or a company's request to have its data deleted) is deleted for good: there is no bin to take
+it back from.
+
+- **Who:** staff Admins only (`requests:delete`, in a company's requests and in internal ones),
+  never while signed in as someone, with their second step from the last 15 minutes
+  (`assertMayDeleteForGood`), and at most 60 deletions an hour per person (see
+  [Rate limits](security-measures.md#rate-limits)).
+- **How:** **Delete request…**, a red button in the footer of Details on the request's page, for
+  any status and also for a request of a deactivated company. The dialog asks for the request's
+  number, with or without the prefix, and says what stays. Afterwards the requests list opens with
+  the toast "Request deleted.". It's gone at once. Nobody is emailed, the webhooks aren't told and
+  the API has no way to do it.
+- **What goes:** the description, the replies, the internal notes, the history and the versions of
+  its texts, the people on it, the mentions, the tags, the values of the custom fields, its links
+  (the other request's history then says "a request that's gone"), the merges into it (the
+  duplicates stay cancelled and point at nothing), the rows of its attachments, the held email it
+  was raised from, and the time entries that were removed with every version of the time.
+- **What stays:** the time logged on it, without saying what it was for. The entry loses its
+  request and its description and keeps its company, or that it was internal
+  (`request_time.deleted_from`, `company_id`), so a company's balance, its usage, its months and
+  the hours report don't change; lists and CSV files show "A deleted request" (see
+  [Logged time](hours.md#when-a-request-is-deleted)). The webhooks' deliveries stay as the record
+  of what was sent, without their request, and the ones still waiting are cancelled. An audit
+  event (`request_deleted`, `text_version_deleted`, in the Companies group) says who deleted what
+  and when, by the request's number or the task's reference only, never by a title. The number
+  isn't used again.
+- **The API's kept answers** (`api_idempotency`): an answer kept for a call sent again quotes the
+  request it raised, or the time it logged. `forgetKeptAnswers` (`kept-answers.ts`) empties those, for
+  a deleted version of a text too, and keeps the key, so the same call is told its answer wasn't kept
+  and never raises the request again.
+- **Files:** each file is noted in `deleted_file` in the transaction that deletes its row. The
+  hourly `attachment-files` job deletes the file and its previews at least 10 minutes later, then
+  the row (see [Background jobs](jobs.md)).
+- **An earlier version of a text:** see [Editing a text](#editing-a-text). Its text is emptied, not
+  its row.
+- **What can't be taken back:** emails that were sent, mails in the support mailbox, deliveries a
+  webhook already took and the operator's backups still hold what was deleted.
+- **A task made from it** keeps the title and description it was given, which the dialog says when
+  tasks are linked to the request: change them on the task, and delete the earlier version there.
+- **Other reports** (raised and solved, SLAs, ratings) count what there is, so a past month can go
+  down. Only the hours stay.
+- **In the code:** `deleteRequest` takes the typed number (`errors.deletion.wrongNumber`),
+  `assertMayDeleteForGood`, and then a transaction that starts with `assertStillManages` (the
+  actor's user row), then locks the request and the duplicates merged into it, in ID order,
+  `FOR UPDATE` (see [Lock order](security-measures.md#lock-order)). `deleteRequestTextVersion`
+  locks the request `FOR NO KEY UPDATE`, as every change to its texts does. `delete.int.test.ts`
+  looks through every table for what was written on the request.
+
 ## Numbers
 
 - Requests are numbered in **one series** across Adiutor, internal ones too: 1, 2, 3. The number
@@ -729,6 +785,7 @@ saved on the page).
   (`requestNumberStartInSearch` in `src/lib/requests/number.ts`). The list keeps its own order.
 - Page titles carry the number, never the request's title ("Request AD-142 · Adiutor"): titles end
   up in the browser's history.
+- A deleted request's number is never used again (see [Deleting a request](#deleting-a-request)).
 
 ## Search
 
@@ -1623,12 +1680,22 @@ Why it works this way is in [decision 0024](decisions/0024-edit-replies-and-desc
   [Attachments](#attachments)), up to the 10 a text may have. The version check comes first, then
   the files are claimed, then the text is saved; an edit that only adds files keeps no version
   and doesn't mark the text edited, and the toast says how many were added.
+- **Deleting an earlier version:** staff Admins (`requests:delete`) see **Delete** beside each
+  version in Earlier versions, for one that held something that shouldn't be kept, such as a
+  password. Its text is emptied and `deleted_at` is set; the dialog then says "This version was
+  deleted." The row stays, with who changed the text and when, since how many versions a text has
+  is what the check above counts. An audit event (`text_version_deleted`) says who did it, by the
+  request's number. It works at any status and at a deactivated company, and it doesn't touch the
+  text as it is now: edit that first, then delete the version that held it. Only the 20 newest
+  versions are shown, so an older one can't be deleted from the page. See
+  [Deleting a request](#deleting-a-request) for the rules that go with it.
 - **Not activity:** an edit doesn't move the request's last activity, and it adds nothing to the
   conversation.
 - **In the code:** `editRequestDescription` and `editReply`, through `changeRequest` like every
   change: refused for a deactivated company, past the rate limit of request changes, and for a
   closed request (`errors.requests.closedNoEdit`). An edit a staff member makes while signed in
-  as the editor says so (see [Signed in as a user](#signed-in-as-a-user)).
+  as the editor says so (see [Signed in as a user](#signed-in-as-a-user)). Deleting a version is
+  `deleteRequestTextVersion` in `delete-version.ts` (see [Deleting a request](#deleting-a-request)).
 
 ### Internal notes
 
@@ -2286,9 +2353,16 @@ no Move menu.
   to the same request is timed after it, as the conversation shows it. A new request's two times
   (raised, last activity) are one reading, taken with its number.
 - Request work writes **no audit events**: the request's own conversation is the record, and
-  nothing in it is a change of sign-in, role or account. The one exception is a change of
+  nothing in it is a change of sign-in, role or account. The exceptions are a change of
   subscriptions while signed in as a user, which the conversation doesn't show (see
-  [Signed in as a user](#signed-in-as-a-user)).
+  [Signed in as a user](#signed-in-as-a-user)), and deleting for good (`request_deleted`,
+  `text_version_deleted`), since the request's conversation is gone with it (see
+  [Deleting a request](#deleting-a-request)).
+- Deleting a request or an earlier version of a text is in `delete.ts` (`deleteRequest`,
+  `eraseRequest`) and `delete-version.ts` (`deleteRequestTextVersion`). A new table that points at
+  a request, or holds something of one, decides there what a deletion does with it. Every query of
+  logged time joins the request with a left join and takes the company from `companyOfTime`
+  (`src/server/hours/company-time.ts`).
 - `src/app/(app)/_requests/`: what the request pages share (the list, its filters
   (`parseRequestFilters` and `RequestFilterBar` in `request-filters.tsx`, and
   `loadRequestFilters`, which loads what they need for the list and the board), the header and its

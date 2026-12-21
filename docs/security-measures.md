@@ -25,7 +25,10 @@ and staff signing in as a user (`impersonation_started`, with the optional reaso
 `impersonation_ended`, with why it ended: going back, its time being up, no longer being allowed, or
 the staff member's session ending; and users turning sign-ins by staff off or on,
 `staff_sign_in_turned_off` and `staff_sign_in_turned_on`; see `src/server/auth/impersonation.ts` and
-[decision 0017](decisions/0017-staff-sign-in-as-users.md)), each
+[decision 0017](decisions/0017-staff-sign-in-as-users.md)), and deleting a request for good
+(`request_deleted`) or an earlier version of a request's or task's text (`text_version_deleted`),
+with the request's number or the task's reference, never a title (see
+[Deleting for good](#deleting-for-good)), each
 with who, whom, which company, IP address and browser. It's kept for a year. The reasons for
 signing in as a user show only under **Logs**; the user sees both events in their own activity,
 naming the staff member.
@@ -66,6 +69,7 @@ code is the source if they ever differ.
 | Wrong secrets sent to the jobs' endpoint (`jobTickMissesPerIp`) | 20    | 15 minutes  | IP address            |
 | Starting to sign in as a user (`impersonationsPerUser`)         | 10    | 1 hour      | staff member          |
 | Requests raised (`requestsPerUser`)                             | 60    | 1 hour      | user                  |
+| Deleting for good (`deletionsPerUser`)                          | 60    | 1 hour      | user                  |
 | Replies and internal notes (`requestRepliesPerUser`)            | 200   | 1 hour      | user                  |
 | Notices of replies by email not added (`replyNoticesPerUser`)   | 10    | 1 hour      | user                  |
 | Other changes to requests (`requestChangesPerUser`)             | 300   | 1 hour      | user                  |
@@ -440,6 +444,29 @@ load or mislead in a reader's browser:
   which goes through everything above like text typed into a plain field. Its libraries are kept
   current like every dependency (`pnpm audit`): a paste into an editor is input from elsewhere.
 
+## Deleting for good
+
+Only staff Admins delete for good ([decision 0099](decisions/0099-permanent-deletion.md);
+[Requests](requests.md#deleting-a-request), [Projects](projects.md#editing-texts)): a request, and
+an earlier version of a text of a request or a task.
+
+- **Who:** `requests:delete` (a company's requests and internal ones) and `project:delete` (from
+  `projects:delete`, in every project, archived ones too). It isn't a person's own work, so it's
+  refused while signed in as someone (`assertNotSignedInAs`).
+- **A recent second step and a limit:** each deletion needs the actor's second step from the last 15
+  minutes (`needsRecentConfirmation`, code `confirmation_required`), and at most 60 deletions an
+  hour per person count (`deletionsPerUser`); both are checked by `assertMayDeleteForGood`
+  (`src/server/access.ts`) before the transaction starts. A request is also deleted only after its
+  number is typed.
+- **Gone at once:** there's no bin. Nobody is emailed, no webhook is told and the API can't do it.
+  Logged time stays without the request or what was done, so balances don't change (see
+  [Logged time](hours.md#when-a-request-is-deleted)); a webhook's deliveries stay without their
+  request, and the ones waiting are cancelled.
+- **The audit log** says who deleted what and when, with the number or the reference only. It's the
+  one request work that records an audit event, since the request's history goes with it.
+- **What can't be taken back:** emails that were sent, mails in the support mailbox, deliveries a
+  webhook already took and the operator's backups still hold what was deleted.
+
 ## Spreadsheet files
 
 The hours report's CSV files (see [The CSV files](hours.md#the-csv-files)) hold text people typed,
@@ -581,6 +608,11 @@ its text (see [decision 0044](decisions/0044-attachments.md); a task's files sha
   have attached (a password in a screenshot), and its bytes, its preview and a PDF's large page are
   deleted from the storage once that's saved, or by the `attachment-files` job if the storage fails then. The row
   stays as the mark of who removed it, with no name of whoever uploaded it.
+- **Deleting a request deletes its files:** the files of a request that's deleted for good are
+  noted in `deleted_file` in the transaction that deletes their rows, and the `attachment-files`
+  job deletes each file with its previews at least 10 minutes later (so a preview that was being
+  drawn is cleared away too), then the note. So no file is left without something that names it,
+  and a storage that fails never stops a deletion (see [Deleting for good](#deleting-for-good)).
 - **Always a download** (`GET /attachments/<id>`): `Content-Disposition: attachment` with the
   name (`attachmentDisposition`: `filename*` in UTF-8, and a plain ASCII `filename` without
   quotes or backslashes), its type from the allow-list with `nosniff`, and
@@ -966,7 +998,13 @@ deadlocking:
 7. The `requests.last_number` row of `setting` (`incrementSetting`, which `raiseRequest` in
    `src/server/requests/` calls right before it stores the request, so nothing waits for a number
    longer than the insert takes), then `request` rows,
-   `FOR NO KEY UPDATE`: the request a reply or a change is about (`changeRequest`). Every change
+   `FOR NO KEY UPDATE`: the request a reply or a change is about (`changeRequest`).
+   Deleting a request (`deleteRequest`) takes the request and the duplicates merged into it
+   `FOR UPDATE`, in ID order, after the actor's `user` row (`assertStillManages`, step 2); it then
+   writes the `webhook_delivery` rows about it without their webhook's row (step 8), which is safe,
+   since nothing that holds a delivery waits for a request. Deleting an earlier version of a
+   request's text takes the request `FOR NO KEY UPDATE` like any change to its texts; a task's
+   version is deleted as every task change is (step 9). Every change
    to a request starts with `assertStillManages`, so it has its `user` and `membership` locks
    (steps 2 and 3) before the request's. A change writes the request's `request_deadline` rows
    under that lock (`syncDeadlines`), and the `request-deadlines` and `missed-deadlines` jobs lock

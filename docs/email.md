@@ -523,7 +523,9 @@ transaction, so a second press raises nothing, and the uploads of a press that d
 files are deleted once it's used. The hourly `attachment-files` job deletes the held files of mails
 that are used, expired or deleted, or left unfinished for an hour, and the `expired-sign-in-data`
 job clears the title and text of mails whose link expired or ended, and deletes held mails 30 days
-after they're used or expire (`KEPT_HELD_MAIL_DAYS`), and an unfinished one after an hour.
+after they're used or expire (`KEPT_HELD_MAIL_DAYS`), and an unfinished one after an hour. Deleting the
+request a held mail became, or was added to, ends it sooner: the held mail goes with the request
+([decision 0099](decisions/0099-permanent-deletion.md)), and its files with the job above.
 
 A held mail whose subject names a request becomes a reply to it instead. `holdMail` reads the first
 number written with the staff's prefix in any case and standing on its own (`subjectRequestNumber`

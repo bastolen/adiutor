@@ -86,7 +86,10 @@ A webhook is a recipient of the news about requests, like a person on a request
   sending the news as a second delivery. An attempt goes on only while the delivery is still at
   the attempt before it, and records only if that still holds, so the safety net does nothing once
   the first attempt recorded, and an attempt run twice never records twice. Deliveries are kept
-  for 30 days (the `retention` job, see [Background jobs](jobs.md#the-jobs)).
+  for 30 days (the `retention` job, see [Background jobs](jobs.md#the-jobs)). When a request is
+  deleted for good ([decision 0099](decisions/0099-permanent-deletion.md)) its deliveries stay, as
+  the record of what was sent, without their request (`request_id` becomes empty), and the ones
+  still waiting are cancelled. A webhook isn't told of the deletion.
 - **A failing receiver doesn't hold up the emails:** the batch that makes the first attempt also
   sends the emails about requests, so while a webhook is failing (`failing_since` is set) the job
   only stores its delivery and leaves the first attempt to the queued one. An attempt gives up
