@@ -25,9 +25,11 @@ and staff signing in as a user (`impersonation_started`, with the optional reaso
 `impersonation_ended`, with why it ended: going back, its time being up, no longer being allowed, or
 the staff member's session ending; and users turning sign-ins by staff off or on,
 `staff_sign_in_turned_off` and `staff_sign_in_turned_on`; see `src/server/auth/impersonation.ts` and
-[decision 0017](decisions/0017-staff-sign-in-as-users.md)), and deleting a request for good
-(`request_deleted`) or an earlier version of a request's or task's text (`text_version_deleted`),
-with the request's number or the task's reference, never a title (see
+[decision 0017](decisions/0017-staff-sign-in-as-users.md)), and deleting a request or a task for good
+(`request_deleted`, `task_deleted`) or an earlier version of a request's or task's text
+(`text_version_deleted`), and planning, cancelling and finishing a project's deletion
+(`project_deletion_planned`, `project_deletion_cancelled`, `project_deleted`), with the request's
+number, the task's reference or the project's key, never a title or a name (see
 [Deleting for good](#deleting-for-good)), each
 with who, whom, which company, IP address and browser. It's kept for a year. The reasons for
 signing in as a user show only under **Logs**; the user sees both events in their own activity,
@@ -446,23 +448,31 @@ load or mislead in a reader's browser:
 
 ## Deleting for good
 
-Only staff Admins delete for good ([decision 0099](decisions/0099-permanent-deletion.md);
-[Requests](requests.md#deleting-a-request), [Projects](projects.md#editing-texts)): a request, and
-an earlier version of a text of a request or a task.
+Only staff Admins delete for good ([decision 0099](decisions/0099-permanent-deletion.md) and
+[decision 0100](decisions/0100-deleting-a-project-waits-14-days.md);
+[Requests](requests.md#deleting-a-request), [Projects](projects.md#editing-texts)): a request, a
+task, a project, and an earlier version of a text of a request or a task.
 
 - **Who:** `requests:delete` (a company's requests and internal ones) and `project:delete` (from
-  `projects:delete`, in every project, archived ones too). It isn't a person's own work, so it's
+  `projects:delete`, in every project, archived ones too: a task, a version of its text, or the
+  project). It isn't a person's own work, so it's
   refused while signed in as someone (`assertNotSignedInAs`).
 - **A recent second step and a limit:** each deletion needs the actor's second step from the last 15
   minutes (`needsRecentConfirmation`, code `confirmation_required`), and at most 60 deletions an
   hour per person count (`deletionsPerUser`); both are checked by `assertMayDeleteForGood`
   (`src/server/access.ts`) before the transaction starts. A request is also deleted only after its
   number is typed.
-- **Gone at once:** there's no bin. Nobody is emailed, no webhook is told and the API can't do it.
+- **A project waits 14 days:** it must be archived and its key typed, planning it needs the same
+  second step, any staff Admin can cancel it without one (it gives nothing away), and only the other
+  staff Admins are emailed (`deletion-planned`, which can't be paused). The `planned-deletions` job
+  then deletes it in batches, and from its start the project is "not found" for everyone and can't
+  be cancelled. Its key is kept as taken (`retired_project_key`) and the audit events name it by its
+  key only ([Deleting a project](projects.md#deleting-a-project)).
+- **A request or a task is gone at once:** there's no bin. Nobody is emailed, no webhook is told and the API can't do it.
   Logged time stays without the request or what was done, so balances don't change (see
   [Logged time](hours.md#when-a-request-is-deleted)); a webhook's deliveries stay without their
   request, and the ones waiting are cancelled.
-- **The audit log** says who deleted what and when, with the number or the reference only. It's the
+- **The audit log** says who deleted what and when, with the number, the reference or the key only. It's the
   one request work that records an audit event, since the request's history goes with it.
 - **What can't be taken back:** emails that were sent, mails in the support mailbox, deliveries a
   webhook already took and the operator's backups still hold what was deleted.
@@ -1093,6 +1103,18 @@ deadlocking:
    A change to a request never locks a project or a task, so it never waits the other way. Deleting
    an account clears its person from requests and tasks in Postgres's own order, so should it meet
    a link being made, Postgres ends one of them and the user is asked to try again, as above.
+
+   Deleting a task ([decision 0100](decisions/0100-deleting-a-project-waits-14-days.md),
+   `deleteTask`) takes the project's row `FOR NO KEY UPDATE` instead of `FOR SHARE`, so it waits for
+   every other change to the project's tasks and they wait for it: emptying its subtasks' parent
+   and the `other_task_id` of the histories that name it touches other tasks' rows, which a change
+   to those would otherwise hold in the opposite order. Deleting a project (`src/server/projects/deletion.ts`)
+   plans, cancels and starts under the project's row (`lockProjectForChange`, and `FOR NO KEY UPDATE`
+   for starting it, which takes turns with cancelling); the `planned-deletions` job then deletes its
+   tasks 25 at a time under the project's row `FOR UPDATE` (`lockProjectBeingDeleted`), and finishes
+   with the `project-key` lock first, then the project's row, as creating a project takes them, so
+   nobody takes the key in between. Nothing can change a started deletion's project: it's "not
+   found" for everyone.
 
    Taking people off tasks once they lost their place (`tidyTaskPeople` in `src/server/tasks/`)
    comes last in the change that took it away: after a change to who's in a project (through the

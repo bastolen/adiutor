@@ -164,6 +164,7 @@ Admins of a company manage its people, as [Your company](/using/your-company/) d
 | Create projects, and see and manage every project without being in it  | Yes   | Yes     | No      | No      |
 | Set up a project: its name, lead, staff members, companies, archiving  | Yes   | Yes     | No      | No      |
 | Edit a project's description, milestones and labels                    | Yes   | Yes     | No      | No      |
+| Delete a task or an archived project for good, or cancel that          | Yes   | No      | No      | No      |
 | See a project they are a staff member of                               | Yes   | Yes     | Yes     | Yes     |
 | Create, change, assign and comment on tasks, and log time, as a member | Yes   | Yes     | No      | Yes     |
 | Read and comment on its tasks, and follow them, as a member            | Yes   | Yes     | Yes     | Yes     |
@@ -183,7 +184,7 @@ Staff Admins and Managers work on a project's tasks once they add themselves to 
 
 Someone at two companies with access gets the higher level. A deactivated company's people lose its access, and get it back when the company is active again.
 
-An archived project is only read, apart from restoring it. While you're signed in as a user, every project is read-only, the user's own work included: [Signing in as a user](#signing-in-as-a-user) allows request work only.
+An archived project is only read, apart from restoring it and, for staff Admins, deleting it or its tasks. While you're signed in as a user, every project is read-only, the user's own work included: [Signing in as a user](#signing-in-as-a-user) allows request work only.
 
 ## Who must use two-step verification
 

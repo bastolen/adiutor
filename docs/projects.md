@@ -20,8 +20,9 @@ overview is worked out when it's read in [decision
 
 ## Words
 
-- **Project:** the staff's own piece of work with a key, which staff Admins and Managers create. It's
-  never deleted: archived, it's only read until it's restored. Its description is stored like a
+- **Project:** the staff's own piece of work with a key, which staff Admins and Managers create.
+  Archived, it's only read until it's restored; a staff Admin can delete an archived one for good
+  ([Deleting a project](#deleting-a-project)). Its description is stored like a
   request's text: cleaned with `cleanMultilineText`, with its format marker (`description_format`,
   `WRITTEN_TEXT_FORMAT` for every new one: Markdown), and, since companies read it, with links to
   the staff's pages kept as their text only (`withoutStaffPageLinks`).
@@ -68,8 +69,8 @@ for when it's turned on again.
   is put in capitals, so a letter such as "ß" can't turn into "SS") and is saved in capitals
   (`projectKeySchema`). An address finds a project in either case: `/projects/web` is WEB.
 - A key is chosen when the project is created and never changes, and no other project ever gets it,
-  an archived one's either (`project_key_idx`; `errors.projects.keyTaken`), so a task's number
-  always names the same task.
+  an archived one's or a deleted one's either (`project_key_idx` and `retired_project_key`;
+  `errors.projects.keyTaken`), so a task's number always names the same task.
 - A key is never the prefix request numbers are shown with ("AD" in "AD-142"; see
   [Numbers](requests.md#numbers)), so a number never names a task and a request at once. Creating a
   project refuses the prefix (`errors.projects.keyIsPrefix`), and changing the prefix refuses a
@@ -94,7 +95,7 @@ Seven permissions in a project (`PROJECT_PERMISSIONS` in `src/lib/authz/projects
 | `project:work`      | Work on its tasks: create them, assign them, be assigned and change them        | Its staff members who are Admins, Managers or Support; Admins and Clients at a company with Work access |
 | `project:edit`      | Edit what the project holds: its description, milestones and labels             | Staff Admins and Managers; its lead, while they work on it                                              |
 | `project:manage`    | Manage the project: its name, its lead, who's in it, archiving and restoring it | Staff Admins and Managers (`projects:manage`)                                                           |
-| `project:delete`    | Delete what the project holds for good: an earlier version of a task's text     | Staff Admins (`projects:delete`), also once the project is archived                                     |
+| `project:delete`    | Delete for good: a task, an earlier version of a task's text, or the project    | Staff Admins (`projects:delete`), also once the project is archived                                     |
 
 - **Staff Admins and Managers** have the one global permission, `projects:manage`
   (`src/lib/authz/permissions.ts`): they create projects, see and manage every one without being in
@@ -118,10 +119,11 @@ Seven permissions in a project (`PROJECT_PERMISSIONS` in `src/lib/authz/projects
   manage projects. Leading a project changes nothing about its tasks: the lead isn't subscribed to
   them or put first anywhere.
 - **Staff Admins** also have `projects:delete`, so `project:delete` in every project (see
-  [Deleting an earlier version](#editing-texts)).
+  [Deleting an earlier version](#editing-texts), [Deleting a task](#deleting-a-task) and
+  [Deleting a project](#deleting-a-project)).
 - **An archived project** is only read: `project:view`, `project:manage` and `project:delete` are
   all that's left, so the staff who manage projects can restore it, and staff Admins can still
-  delete what it holds. Who's in it doesn't change either (its staff
+  delete what it holds, or the project. Who's in it doesn't change either (its staff
   members, its companies, its lead), on purpose: people and companies that are deactivated lose
   their access anyway. A change that's possible once it's restored is refused with
   `errors.projects.archived`.
@@ -303,7 +305,28 @@ reaches a request list, a report, logged time, a webhook or the API.
   an older version than the 20 shown can't be deleted from the page. It's `deleteTaskTextVersion`
   in `src/server/tasks/delete-version.ts`, task work through `changeTask` like every task change,
   with an audit event (`text_version_deleted`, in the Companies and staff group, with the task's
-  reference only). Tasks themselves can't be deleted.
+  reference only).
+
+### Deleting a task
+
+Staff Admins (`project:delete`) see **Delete task…** on a task's page
+([decision 0100](decisions/0100-deleting-a-project-waits-14-days.md)). The task is deleted at once,
+after its number is typed, whatever its status and also in an archived project: its description and
+comments with their earlier versions and files, its people, checklist, links, history and the time
+logged on it go with it. There is no bin to take it back from, and nobody is emailed. It works with
+the second step from the last 15 minutes, never while signed in as someone, and at most 60
+deletions an hour per person (`assertMayDeleteForGood`).
+
+- Its **subtasks stay**, as tasks of their own without a parent. Another task's history or link
+  that named it only says "another task", and a request linked to it is unlinked.
+- Its number is never given to another task: the project's next number only counts up.
+- Its files are noted (`deleted_file`) in the same transaction and deleted by the `attachment-files`
+  job.
+- It's `deleteTask` in `src/server/tasks/delete.ts`, task work through `changeTask` like every task
+  change, but it takes the project's row `FOR NO KEY UPDATE` (`projectLock: 'no key update'`)
+  instead of `FOR SHARE`, so it's the only change to any of the project's tasks while it runs (see
+  [Lock order](security-measures.md#lock-order)). Its audit event is `task_deleted`, with the task's
+  reference only.
 
 ### Files on a task
 
@@ -887,11 +910,44 @@ who may see it, and nothing changes in it but restoring it, who's in it and its 
 [Who may do what](#who-may-do-what)). It moves from the list of projects to the archived ones, and
 keeps when and by whom it was archived (`archived_at`, `archived_by`).
 
+## Deleting a project
+
+Staff Admins (`project:delete`) delete a project for good in two steps, with a wait between them
+([decision 0100](decisions/0100-deleting-a-project-waits-14-days.md)):
+
+1. **Plan it.** The project must be archived first. On its Settings tab, **Delete project…** asks for
+   its key, and for the second step from the last 15 minutes. It's `planProjectDeletion`
+   (`src/server/projects/deletion.ts`): it stores a `planned_deletion` row due `DELETION_WAIT_DAYS`
+   (14) days later, records `project_deletion_planned`, and queues the `deletion-planned` email to
+   every other active staff Admin, which says who planned it, when it's due and how to cancel it.
+   Nobody else is emailed. The project's pages show a notice with the due date to the staff who
+   manage projects (`projects:manage`) and to nobody else.
+2. **Wait.** While it's planned, restoring the project is refused (`errors.deletion.restorePlanned`),
+   and any staff Admin can cancel it (`cancelProjectDeletion`, **Cancel the deletion** in the notice on the project's pages), with no second
+   step: it gives nothing away, and stopping a mistake should be quick. Cancelling records
+   `project_deletion_cancelled` and leaves the project archived.
+3. **Deletion.** The hourly `planned-deletions` job (see [Jobs](jobs.md)) starts every project
+   that's due, archived and planned still: it sets `deletion_started_at`, from when the project is
+   "not found" for everyone, and can't be cancelled any more, since it's deleted in batches. It
+   deletes the tasks 25 at a time, each batch in a transaction of its own, with everything they hold
+   (as in [Deleting a task](#deleting-a-task), time included), then the project's labels, its
+   milestones and the project itself with who was in it and the plan, and records
+   `project_deleted` with its key. A run that stops halfway is finished by the next one. It does
+   nothing while projects are off: if they're turned on again after the 14 days, a project that's
+   due goes at the next run.
+
+The project's **key stays taken**: it's noted in `retired_project_key` (the key only) in the
+transaction that deletes the project, so no new project gets it and it's never the request prefix
+either (`projectHasKey` counts it, for `createProject` and `setRequestPrefix`). The audit events
+name the project by its key only, never by its name. A new table that points at a task or a project
+has to go with it (or be emptied): the integration tests look through every table.
+
 ## The audit log
 
 Every change to a project leaves an event in the audit log, in the change's transaction, in the
 Projects group: `project_created`, `project_changed` (its name, or that its description changed,
 without the text), `project_lead_changed`, `project_archived`, `project_restored`,
+`project_deletion_planned`, `project_deletion_cancelled`, `project_deleted`,
 `project_member_added`, `project_member_removed`, `project_company_added`,
 `project_company_changed` and `project_company_removed`; for its milestones
 `project_milestone_added`, `project_milestone_changed` (its name and due date from and to, and that
@@ -901,7 +957,7 @@ its description changed, without the text), `project_milestone_closed` and
 the project's key and the milestone's ID or the label's key. Turning projects on or off is
 `projects_settings_changed`. Deleting an earlier version of a task's text is
 `text_version_deleted`, with the task's reference, in the Companies and staff group, where the
-requests' deletions are too.
+requests' deletions are too, and so is `task_deleted`.
 
 ## Pages
 
@@ -1020,12 +1076,13 @@ requests' deletions are too.
   `src/db/schema/request-tasks.ts` so neither side's schema imports the other, `task_request_link`
   (migration `drizzle/0063_task_links.sql`); a project's `project_milestone` and `project_label`
   rows, `task.milestone_id`, `task_label` and `task_entry`'s `milestone_id`, `from_milestone_id`
-  and `label_id`, which point only at milestones and labels that are never deleted (migration
+  and `label_id`, which point only at milestones and labels that are never deleted on their own (migration
   `drizzle/0066_task_milestones.sql`).
 - `src/server/projects/` (its `index.ts` is the public API): who reads a project, the change's lock
   and the conditions that find who works on it or is in it in a query over people
   (`worksOnProjectSql`, `inProjectSql`; `access.ts`), creating, renaming, describing, the lead
-  and archiving (`projects.ts`), who's in it (`people.ts`), its milestones (`milestones.ts`) and
+  and archiving (`projects.ts`), planning, cancelling and carrying out its deletion (`deletion.ts`,
+  `deletion-notice.ts`), who's in it (`people.ts`), its milestones (`milestones.ts`) and
   labels (`labels.ts`), with what its tasks read of them, reading it for the pages (`read.ts`),
   the setting (`setting.ts`), the navigation (`navigation.ts`), and the projects someone works on
   for My tasks (`worked-on.ts`). Tasks number themselves only through its `takeTaskNumber`.
@@ -1035,7 +1092,8 @@ requests' deletions are too.
   (`search.ts`) and its Assignee filter (`assignee-filter.ts`), the board (`board.ts`); who's on a
   task (`participants.ts`), assigning (`assignees.ts`), subscribing
   (`subscribers.ts`), the people's keys (`person-key.ts`, made as a request's mention keys are with
-  `src/server/person-keys.ts`), mentions (`mentions.ts`), taking people off tasks once they lost
+  `src/server/person-keys.ts`), deleting a task and a project's tasks (`delete.ts`), mentions
+  (`mentions.ts`), taking people off tasks once they lost
   their place (`tidy-people.ts`), My tasks (`my-tasks.ts`), subtasks (`subtasks.ts`), checklists
   (`checklist.ts`), a task's milestone (`milestone.ts`) and labels (`labels.ts`), with their filters
   of the Tasks table and the board, the overview's numbers (`overview.ts`), a task's files

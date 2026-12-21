@@ -84,15 +84,15 @@ Admins and Managers who aren't members can still add themselves with any role, a
 **Projects**, while they're turned on, have permissions of their own, worked out from these roles
 whenever a project is read (see [Projects](projects.md#who-may-do-what)):
 
-| In a project                   | What they may do                                                                   |
-| ------------------------------ | ---------------------------------------------------------------------------------- |
-| Staff Admin or Manager         | See and manage every project; work on it and follow its tasks once a member        |
-| Staff Admin                    | Also delete an earlier version of a task's text for good, in archived projects too |
-| Its staff member: Support      | Work on it                                                                         |
-| Its staff member: Finance      | Follow it: read and comment                                                        |
-| Other Support and Finance      | Don't see it, unless a company of theirs has access                                |
-| Company with **Work** access   | Admins and Clients work on it; Watchers read and follow its tasks                  |
-| Company with **Follow** access | Admins and Clients read and comment; Watchers read and follow its tasks            |
+| In a project                   | What they may do                                                                    |
+| ------------------------------ | ----------------------------------------------------------------------------------- |
+| Staff Admin or Manager         | See and manage every project; work on it and follow its tasks once a member         |
+| Staff Admin                    | Also delete a task, an earlier version of its text, or an archived project for good |
+| Its staff member: Support      | Work on it                                                                          |
+| Its staff member: Finance      | Follow it: read and comment                                                         |
+| Other Support and Finance      | Don't see it, unless a company of theirs has access                                 |
+| Company with **Work** access   | Admins and Clients work on it; Watchers read and follow its tasks                   |
+| Company with **Follow** access | Admins and Clients read and comment; Watchers read and follow its tasks             |
 
 Someone at two companies with access gets the higher level, and a project's lead edits its
 description while they work on it. Only the people in a project (its staff members and its
