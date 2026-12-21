@@ -27,6 +27,7 @@ export {
   signInProviderChangedJob,
   type SignInProviderChangedPayload,
 } from './sign-in-provider-emails';
+export { deletionPlannedJob, type DeletionPlannedPayload } from './deletion-emails';
 export { queueDeadlineSweep, requestDeadlinesJob } from './request-deadlines';
 export { securityNoticeJob } from './security-notice';
 export {

@@ -11,6 +11,7 @@
       "missed-deadlines": "Notes the SLA deadlines that passed: a line in the request's conversation, and news for the webhooks that chose it.",
       "reserved-hours": "Checks every company's reserved hours each hour, and emails when logged time leaves them low or used up, a bundle is about to expire, or hours were added.",
       "task-reminders": "Reminds the people on a project’s open tasks of their due dates each hour: the day before, and once a due date has passed.",
+      "planned-deletions": "Deletes projects for good each hour once the 14 days after a staff Admin planned it are over, a few tasks at a time.",
       "retention": "Deletes audit events after a year, errors after 7 days, the history of jobs and the deliveries to webhooks after 30 days, the notes of mails read for replies after 60 days, and the counts of tries at mails no longer in the mailbox after 7 days.",
       "security-notice": "Tells people about changes to the security of their account.",
       "added-to-company": "Tells people that staff added them to a company.",
@@ -25,7 +26,8 @@
       "webhook-delivery": "Tries a delivery to a webhook again, when an earlier attempt failed.",
       "webhook-turned-off": "Tells the staff Admins that a webhook was turned off because it kept failing.",
       "request-deadlines": "Works the SLA deadlines of open requests out again after a change to an SLA, a company's SLA, the business hours, the closed days or the default time zone.",
-      "hours-notice": "Tells a company's Admins, and the staff who chose it, about its reserved hours."
+      "hours-notice": "Tells a company's Admins, and the staff who chose it, about its reserved hours.",
+      "deletion-planned": "Tells the other staff Admins that one of them planned to delete a project for good."
     },
     "summary": {
       "done": "{count, number} done",
@@ -51,6 +53,8 @@
       "unsentFiles": "{count, plural, one {# unsent file purged} other {# unsent files purged}}",
       "removedFiles": "{count, plural, one {# removed file deleted} other {# removed files deleted}}",
       "deletedFiles": "{count, plural, one {# file of something deleted cleared away} other {# files of something deleted cleared away}}",
+      "deletedProjects": "{count, plural, one {# project deleted for good} other {# projects deleted for good}}",
+      "deletedTasks": "{count, plural, one {# task of a deleted project deleted} other {# tasks of deleted projects deleted}}",
       "previews": "{count, plural, one {# preview drawn} other {# previews drawn}}",
       "withoutPreview": "{count, plural, one {# file without a preview} other {# files without a preview}}",
       "noted": "{count, plural, one {# missed deadline noted} other {# missed deadlines noted}}",

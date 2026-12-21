@@ -380,6 +380,17 @@
         "placeholder": "Labels toevoegen",
         "empty": "Geen labels gekozen",
         "save": "Labels opslaan"
+      },
+      "deletion": {
+        "open": "Taak verwijderen…",
+        "title": "{reference} definitief verwijderen?",
+        "description": "De taak verdwijnt met alles wat erbij hoort: de opmerkingen, bestanden, checklist, koppelingen en geschiedenis. Dit kan niet ongedaan worden gemaakt. Niemand krijgt bericht, en e-mails die al zijn verstuurd blijven waar ze zijn.",
+        "timeGoes": "De tijd die erop is geregistreerd, verdwijnt ook.",
+        "subtasksStay": "De subtaken blijven, als gewone taken.",
+        "confirm": "Definitief verwijderen",
+        "numberLabel": "Nummer van deze taak",
+        "numberHint": "Typ {reference} om te bevestigen.",
+        "done": "Taak verwijderd."
       }
     },
     "attachments": {

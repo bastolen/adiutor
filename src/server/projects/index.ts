@@ -3,7 +3,7 @@
  * projects are on, who reads a project and what they may do there (and the
  * checks and locks a change to one of its tasks starts with, and the
  * conditions that find who reads it or works on it now), creating and
- * changing projects, who's in them, their milestones and labels (and
+ * changing projects, deleting one for good, who's in them, their milestones and labels (and
  * reading those for a project's tasks and its overview), reading them for the pages, the
  * projects someone works on for a list that spans them (My tasks), and
  * whether someone gets the Projects section of the navigation. The code
@@ -62,6 +62,15 @@ export {
   type OverviewMilestones,
   reopenProjectMilestone,
 } from './milestones';
+export {
+  cancelProjectDeletion,
+  finishProjectDeletion,
+  lockProjectBeingDeleted,
+  nextProjectToDelete,
+  planProjectDeletion,
+  startProjectDeletion,
+} from './deletion';
+export { deletionPlannedEmailFor } from './deletion-notice';
 export {
   archiveProject,
   createProject,

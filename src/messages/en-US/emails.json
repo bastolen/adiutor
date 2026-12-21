@@ -445,6 +445,16 @@
       "reference": "Reference: {reference}",
       "button": "View reserved hours",
       "reason": "{audience, select, staff {You’re receiving this because you turned on emails about reserved hours. To stop, turn them off in <account>your account</account>.} other {You’re receiving this because you’re an Admin of {company}. You can turn off emails about reserved hours in <account>your account</account>.}}"
+    },
+    "deletionPlanned": {
+      "subject": "{name} ({key}) is going to be deleted for good",
+      "reason": "You’re receiving this because you’re a staff Admin on {staff}: staff Admins are told whenever another one plans to delete a project for good.",
+      "heading": "{name} is going to be deleted",
+      "plannedBy": "{by} planned to delete the project {name} ({key}) for good. It will be deleted after {when}.",
+      "planned": "The project {name} ({key}) will be deleted for good after {when}.",
+      "goes": "Everything in it goes too: its tasks, their comments and files, and the time logged on them. That can’t be undone.",
+      "cancel": "Until then, any staff Admin can cancel it in the project’s Settings. If you didn’t expect this, cancel it and check the audit log.",
+      "button": "Open the project’s Settings"
     }
   }
 }

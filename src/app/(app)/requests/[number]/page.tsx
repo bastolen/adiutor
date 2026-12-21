@@ -43,6 +43,7 @@ import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { Suspense } from 'react';
 
+import { RecentConfirmationProvider } from '@/components/auth/recent-confirmation';
 import Alert from '@/components/ui/alert';
 import Card from '@/components/ui/card';
 import PageHeader from '@/components/ui/page-header';
@@ -78,6 +79,7 @@ import {
   subscriberScope,
 } from '@/lib/requests';
 import { searchParam, type SearchParams } from '@/lib/search-params';
+import { confirmationWindow } from '@/lib/sign-in/confirm-url';
 import appContext from '@/server/app-context';
 import { attachmentsOn } from '@/server/attachments';
 import { getActor } from '@/server/authz';
@@ -463,298 +465,307 @@ async function RequestContent({
 
   return (
     <ClientMessages namespaces={['requests', 'attachments']}>
-      <AttachmentViewer files={viewable}>
-        <PageHeader
-          title={<span className="wrap-anywhere">{detail.title}</span>}
-          description={
-            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="font-mono">{reference}</span>
-              <span aria-hidden="true">·</span>
-              {detail.company ? (
-                <TextLink standalone href={`/companies/${detail.company.slug}`}>
-                  {detail.company.name}
-                </TextLink>
-              ) : (
-                <InternalLabel />
-              )}
-            </span>
-          }
-          back={{ href: '/requests', label: t('back') }}
-        />
+      <RecentConfirmationProvider
+        required={actor.canConfirmSessions}
+        // Each control adds its card's anchor.
+        returnTo={
+          earlier > 0 ? `${requestPath(reference)}?earlier=${earlier}` : requestPath(reference)
+        }
+        {...confirmationWindow(actor.mfaConfirmedUntil)}
+      >
+        <AttachmentViewer files={viewable}>
+          <PageHeader
+            title={<span className="wrap-anywhere">{detail.title}</span>}
+            description={
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="font-mono">{reference}</span>
+                <span aria-hidden="true">·</span>
+                {detail.company ? (
+                  <TextLink standalone href={`/companies/${detail.company.slug}`}>
+                    {detail.company.name}
+                  </TextLink>
+                ) : (
+                  <InternalLabel />
+                )}
+              </span>
+            }
+            back={{ href: '/requests', label: t('back') }}
+          />
 
-        {/* Set by the redirect after the request was raised; not part of any link on this page. */}
-        {searchParam(query.raised) === '1' && (
-          <ToastOnArrival message={t('justRaised')} param="raised" />
-        )}
+          {/* Set by the redirect after the request was raised; not part of any link on this page. */}
+          {searchParam(query.raised) === '1' && (
+            <ToastOnArrival message={t('justRaised')} param="raised" />
+          )}
 
-        {detail.company?.deactivated && <Alert tone="info">{t('deactivated')}</Alert>}
+          {detail.company?.deactivated && <Alert tone="info">{t('deactivated')}</Alert>}
 
-        {/* A merged duplicate says where its conversation goes on; its reply form stays. */}
-        {detail.mergedInto && (
-          <Alert tone="info">
-            {t.rich('merged', {
-              reference: formatRequestNumber(detail.prefix, detail.mergedInto.number),
-              title: detail.mergedInto.title,
-              link: originalLink(formatRequestNumber(detail.prefix, detail.mergedInto.number)),
-            })}
-          </Alert>
-        )}
+          {/* A merged duplicate says where its conversation goes on; its reply form stays. */}
+          {detail.mergedInto && (
+            <Alert tone="info">
+              {t.rich('merged', {
+                reference: formatRequestNumber(detail.prefix, detail.mergedInto.number),
+                title: detail.mergedInto.title,
+                link: originalLink(formatRequestNumber(detail.prefix, detail.mergedInto.number)),
+              })}
+            </Alert>
+          )}
 
-        {/* On a wide screen the details stand next to the description and the conversation; on a
+          {/* On a wide screen the details stand next to the description and the conversation; on a
           narrower one they come between the two, in the order they're read. */}
-        {/* The first row is as tall as the description; what the details need beyond it goes to
+          {/* The first row is as tall as the description; what the details need beyond it goes to
           the second, so no gap opens between the description and the conversation. */}
-        <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:grid-rows-[auto_1fr] xl:items-start">
-          <div className="xl:col-start-1 xl:row-start-1">
-            {/* Its anchor is where an email about a mention in the description links to. */}
-            <Card id={DESCRIPTION_ANCHOR} title={t('description')}>
-              {/* Who asked and when, then what they asked, across the card's full width. */}
-              <div className="flex flex-col gap-4">
-                <div className="flex items-center gap-3">
-                  <PersonAvatar person={detail.raisedBy} names={names} />
-                  <PersonLine person={detail.raisedBy} names={names}>
-                    <span className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
-                      <RelativeTime date={detail.createdAt} />
-                      <ViaMark via={detail.via} />
-                      {detail.raisedOnBehalf && (
-                        <RaisedForNote
-                          staff={detail.raisedOnBehalf}
-                          person={detail.raisedBy}
+          <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:grid-rows-[auto_1fr] xl:items-start">
+            <div className="xl:col-start-1 xl:row-start-1">
+              {/* Its anchor is where an email about a mention in the description links to. */}
+              <Card id={DESCRIPTION_ANCHOR} title={t('description')}>
+                {/* Who asked and when, then what they asked, across the card's full width. */}
+                <div className="flex flex-col gap-4">
+                  <div className="flex items-center gap-3">
+                    <PersonAvatar person={detail.raisedBy} names={names} />
+                    <PersonLine person={detail.raisedBy} names={names}>
+                      <span className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
+                        <RelativeTime date={detail.createdAt} />
+                        <ViaMark via={detail.via} />
+                        {detail.raisedOnBehalf && (
+                          <RaisedForNote
+                            staff={detail.raisedOnBehalf}
+                            person={detail.raisedBy}
+                            names={names}
+                          />
+                        )}
+                        <SignedInAsMark
+                          mark={detail.raisedSignedInAs}
+                          author={detail.raisedOnBehalf ?? detail.raisedBy}
                           names={names}
                         />
-                      )}
-                      <SignedInAsMark
-                        mark={detail.raisedSignedInAs}
-                        author={detail.raisedOnBehalf ?? detail.raisedBy}
-                        names={names}
-                      />
-                      <EditedNote
-                        text={detail.description}
-                        id="description"
-                        source={descriptionSource}
-                        names={names}
-                        staffOnly={internal}
-                        deleteFrom={deletes ? detail.number : null}
-                      />
-                    </span>
-                  </PersonLine>
-                </div>
-                {detail.description.edit ? (
-                  <EditableText
-                    request={detail.number}
-                    entry={null}
-                    edit={detail.description.edit}
-                    staffOnly={internal}
-                    attaching={attaching}
-                    attached={attachedCount(detail.description.attachments)}
-                  >
-                    {descriptionText}
-                  </EditableText>
-                ) : (
-                  descriptionText
-                )}
-                <RequestAttachmentList
-                  attachments={detail.description.attachments}
-                  names={names}
-                  removal={removal}
-                />
-              </div>
-            </Card>
-          </div>
-
-          {/* The details, and every file on the request under them: on a narrow screen, between the
-            description and the conversation. */}
-          <div className="flex flex-col gap-6 xl:col-start-2 xl:row-span-2 xl:row-start-1">
-            <RequestDetails
-              detail={detail}
-              statusControl={
-                manages ? (
-                  <StatusSelect
-                    request={detail.number}
-                    status={detail.status}
-                    // The status it has and the ones the staff may move it to: waiting for
-                    // approval comes only with "Send as solution", so the select only shows it
-                    // while the request has it.
-                    options={REQUEST_STATUSES.filter(
-                      (status) =>
-                        status === detail.status ||
-                        mayChangeStatus(detail.permissions, detail.status, status, place),
-                    ).map((status) => ({
-                      value: status,
-                      label: tRequests('status', { status, audience: detail.audience }),
-                    }))}
+                        <EditedNote
+                          text={detail.description}
+                          id="description"
+                          source={descriptionSource}
+                          names={names}
+                          staffOnly={internal}
+                          deleteFrom={deletes ? detail.number : null}
+                        />
+                      </span>
+                    </PersonLine>
+                  </div>
+                  {detail.description.edit ? (
+                    <EditableText
+                      request={detail.number}
+                      entry={null}
+                      edit={detail.description.edit}
+                      staffOnly={internal}
+                      attaching={attaching}
+                      attached={attachedCount(detail.description.attachments)}
+                    >
+                      {descriptionText}
+                    </EditableText>
+                  ) : (
+                    descriptionText
+                  )}
+                  <RequestAttachmentList
+                    attachments={detail.description.attachments}
+                    names={names}
+                    removal={removal}
                   />
-                ) : null
-              }
-              editDetails={
-                manages &&
-                detail.priority && (
-                  <EditDetails
-                    request={detail.number}
-                    internal={internal}
-                    details={{
-                      title: detail.title,
-                      type: detail.type,
-                      priority: detail.priority,
-                    }}
-                    types={typeChoices}
-                  />
-                )
-              }
-              assignToMe={
-                manages &&
-                !detail.assignees.some(({ isViewer }) => isViewer) && (
-                  <RowAction
-                    action={changeAssigneesAction}
-                    allowedWhileSignedInAs
-                    fields={{ ...fields, add: actor.id }}
-                    label={tRequests('controls.assignToMe')}
-                    doneMessage={tRequests('saved.assignedYou')}
-                  />
-                )
-              }
-              changeAssignees={
-                manages && (
-                  <ChangeAssignees
-                    request={detail.number}
-                    choices={assigneeChoices}
-                    assigned={assigned}
-                    internal={internal}
-                  />
-                )
-              }
-              // Someone it's assigned to follows it as that. One button that stays where it is, so
-              // the keyboard keeps its place when its text changes.
-              subscription={
-                !detail.company?.deactivated &&
-                !detail.assignees.some(({ isViewer }) => isViewer) && (
-                  <RowAction
-                    action={changeSubscriptionAction}
-                    allowedWhileSignedInAs
-                    fields={{ ...fields, subscribe: detail.subscribed ? 'no' : 'yes' }}
-                    label={
-                      detail.subscribed
-                        ? tRequests('controls.unsubscribe')
-                        : tRequests('controls.subscribe')
-                    }
-                  />
-                )
-              }
-              changeSubscribers={
-                scope !== 'self' && (
-                  <ChangeSubscribers
-                    request={detail.number}
-                    choices={subscriberChoices}
-                    company={names.company}
-                    scope={scope}
-                    internal={internal}
-                  />
-                )
-              }
-              ratingControls={
-                rates && (
-                  <RateRequestDialog
-                    request={detail.number}
-                    arrivedWith={parseRatingStars(searchParam(query[RATE_PARAM]))}
-                    current={
-                      detail.rating && {
-                        stars: detail.rating.stars,
-                        comment: detail.rating.comment,
-                      }
-                    }
-                  />
-                )
-              }
-              changeTags={
-                manages &&
-                detail.tags && (
-                  <ChangeTags
-                    request={detail.number}
-                    choices={tagChoices}
-                    current={detail.tags.map(({ key }) => key)}
-                  />
-                )
-              }
-              editFields={mayEditIn('details') && editFields}
-              controls={
-                (choices.length > 0 || mayMerge || deletes) && (
-                  <>
-                    {choices.includes('done') && (
-                      <RowAction
-                        action={changeStatusAction}
-                        allowedWhileSignedInAs
-                        fields={{ ...fields, status: 'done', from: detail.status }}
-                        label={tRequests('controls.markDone')}
-                        variant="primary"
-                      />
-                    )}
-                    {choices.includes('cancelled') && (
-                      <RowAction
-                        action={changeStatusAction}
-                        allowedWhileSignedInAs
-                        fields={{ ...fields, status: 'cancelled', from: detail.status }}
-                        label={tRequests('controls.cancel')}
-                        confirm={{
-                          title: tRequests('controls.cancelTitle'),
-                          description: tRequests('controls.cancelDescription'),
-                          // "Cancel" next to "Cancel request" would say nothing.
-                          cancelLabel: tRequests('controls.keep'),
-                        }}
-                      />
-                    )}
-                    {mayMerge && (
-                      <MergeRequestDialog
-                        request={detail.number}
-                        example={formatRequestNumber(detail.prefix, EXAMPLE_NUMBER)}
-                      />
-                    )}
-                    {choices.includes('open') && (
-                      <RowAction
-                        action={changeStatusAction}
-                        allowedWhileSignedInAs
-                        fields={{ ...fields, status: 'open', from: detail.status }}
-                        label={tRequests('controls.reopen')}
-                      />
-                    )}
-                    {deletes && (
-                      <DeleteRequestDialog
-                        request={detail.number}
-                        reference={reference}
-                        hasTime={(detail.time?.entries.length ?? 0) > 0}
-                        hasTasks={tasks.tasks.length > 0}
-                      />
-                    )}
-                  </>
-                )
-              }
-            />
-            <FieldsCard fields={detail.fields} editFields={mayEditIn('card') && editFields} />
-            <RequestDates detail={detail} />
-            {detail.links && (
-              <RelatedRequests detail={detail} links={detail.links} manages={manages} />
-            )}
-            <RequestTasks request={detail.number} prefix={detail.prefix} view={tasks} />
-            {detail.time && (
-              <RequestTime detail={detail} time={detail.time} workers={timeWorkers} />
-            )}
-            <RequestFiles detail={detail} />
-          </div>
-
-          <div className="xl:col-start-1 xl:row-start-2">
-            <ActivityViewProvider
-              view={detail.activity}
-              offered={offeredActivityGroups(detail.permissions)}
-            >
-              <Card title={t('conversation')} actions={<ActivityControls />}>
-                <div className="flex flex-col gap-6">
-                  <ActivityError />
-                  {newestFirst ? [writing, thread] : [thread, writing]}
                 </div>
               </Card>
-            </ActivityViewProvider>
+            </div>
+
+            {/* The details, and every file on the request under them: on a narrow screen, between the
+            description and the conversation. */}
+            <div className="flex flex-col gap-6 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+              <RequestDetails
+                detail={detail}
+                statusControl={
+                  manages ? (
+                    <StatusSelect
+                      request={detail.number}
+                      status={detail.status}
+                      // The status it has and the ones the staff may move it to: waiting for
+                      // approval comes only with "Send as solution", so the select only shows it
+                      // while the request has it.
+                      options={REQUEST_STATUSES.filter(
+                        (status) =>
+                          status === detail.status ||
+                          mayChangeStatus(detail.permissions, detail.status, status, place),
+                      ).map((status) => ({
+                        value: status,
+                        label: tRequests('status', { status, audience: detail.audience }),
+                      }))}
+                    />
+                  ) : null
+                }
+                editDetails={
+                  manages &&
+                  detail.priority && (
+                    <EditDetails
+                      request={detail.number}
+                      internal={internal}
+                      details={{
+                        title: detail.title,
+                        type: detail.type,
+                        priority: detail.priority,
+                      }}
+                      types={typeChoices}
+                    />
+                  )
+                }
+                assignToMe={
+                  manages &&
+                  !detail.assignees.some(({ isViewer }) => isViewer) && (
+                    <RowAction
+                      action={changeAssigneesAction}
+                      allowedWhileSignedInAs
+                      fields={{ ...fields, add: actor.id }}
+                      label={tRequests('controls.assignToMe')}
+                      doneMessage={tRequests('saved.assignedYou')}
+                    />
+                  )
+                }
+                changeAssignees={
+                  manages && (
+                    <ChangeAssignees
+                      request={detail.number}
+                      choices={assigneeChoices}
+                      assigned={assigned}
+                      internal={internal}
+                    />
+                  )
+                }
+                // Someone it's assigned to follows it as that. One button that stays where it is, so
+                // the keyboard keeps its place when its text changes.
+                subscription={
+                  !detail.company?.deactivated &&
+                  !detail.assignees.some(({ isViewer }) => isViewer) && (
+                    <RowAction
+                      action={changeSubscriptionAction}
+                      allowedWhileSignedInAs
+                      fields={{ ...fields, subscribe: detail.subscribed ? 'no' : 'yes' }}
+                      label={
+                        detail.subscribed
+                          ? tRequests('controls.unsubscribe')
+                          : tRequests('controls.subscribe')
+                      }
+                    />
+                  )
+                }
+                changeSubscribers={
+                  scope !== 'self' && (
+                    <ChangeSubscribers
+                      request={detail.number}
+                      choices={subscriberChoices}
+                      company={names.company}
+                      scope={scope}
+                      internal={internal}
+                    />
+                  )
+                }
+                ratingControls={
+                  rates && (
+                    <RateRequestDialog
+                      request={detail.number}
+                      arrivedWith={parseRatingStars(searchParam(query[RATE_PARAM]))}
+                      current={
+                        detail.rating && {
+                          stars: detail.rating.stars,
+                          comment: detail.rating.comment,
+                        }
+                      }
+                    />
+                  )
+                }
+                changeTags={
+                  manages &&
+                  detail.tags && (
+                    <ChangeTags
+                      request={detail.number}
+                      choices={tagChoices}
+                      current={detail.tags.map(({ key }) => key)}
+                    />
+                  )
+                }
+                editFields={mayEditIn('details') && editFields}
+                controls={
+                  (choices.length > 0 || mayMerge || deletes) && (
+                    <>
+                      {choices.includes('done') && (
+                        <RowAction
+                          action={changeStatusAction}
+                          allowedWhileSignedInAs
+                          fields={{ ...fields, status: 'done', from: detail.status }}
+                          label={tRequests('controls.markDone')}
+                          variant="primary"
+                        />
+                      )}
+                      {choices.includes('cancelled') && (
+                        <RowAction
+                          action={changeStatusAction}
+                          allowedWhileSignedInAs
+                          fields={{ ...fields, status: 'cancelled', from: detail.status }}
+                          label={tRequests('controls.cancel')}
+                          confirm={{
+                            title: tRequests('controls.cancelTitle'),
+                            description: tRequests('controls.cancelDescription'),
+                            // "Cancel" next to "Cancel request" would say nothing.
+                            cancelLabel: tRequests('controls.keep'),
+                          }}
+                        />
+                      )}
+                      {mayMerge && (
+                        <MergeRequestDialog
+                          request={detail.number}
+                          example={formatRequestNumber(detail.prefix, EXAMPLE_NUMBER)}
+                        />
+                      )}
+                      {choices.includes('open') && (
+                        <RowAction
+                          action={changeStatusAction}
+                          allowedWhileSignedInAs
+                          fields={{ ...fields, status: 'open', from: detail.status }}
+                          label={tRequests('controls.reopen')}
+                        />
+                      )}
+                      {deletes && (
+                        <DeleteRequestDialog
+                          request={detail.number}
+                          reference={reference}
+                          hasTime={(detail.time?.entries.length ?? 0) > 0}
+                          hasTasks={tasks.tasks.length > 0}
+                        />
+                      )}
+                    </>
+                  )
+                }
+              />
+              <FieldsCard fields={detail.fields} editFields={mayEditIn('card') && editFields} />
+              <RequestDates detail={detail} />
+              {detail.links && (
+                <RelatedRequests detail={detail} links={detail.links} manages={manages} />
+              )}
+              <RequestTasks request={detail.number} prefix={detail.prefix} view={tasks} />
+              {detail.time && (
+                <RequestTime detail={detail} time={detail.time} workers={timeWorkers} />
+              )}
+              <RequestFiles detail={detail} />
+            </div>
+
+            <div className="xl:col-start-1 xl:row-start-2">
+              <ActivityViewProvider
+                view={detail.activity}
+                offered={offeredActivityGroups(detail.permissions)}
+              >
+                <Card title={t('conversation')} actions={<ActivityControls />}>
+                  <div className="flex flex-col gap-6">
+                    <ActivityError />
+                    {newestFirst ? [writing, thread] : [thread, writing]}
+                  </div>
+                </Card>
+              </ActivityViewProvider>
+            </div>
           </div>
-        </div>
-      </AttachmentViewer>
+        </AttachmentViewer>
+      </RecentConfirmationProvider>
     </ClientMessages>
   );
 }

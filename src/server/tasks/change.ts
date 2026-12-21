@@ -10,7 +10,8 @@
  * `membership` rows `FOR SHARE`, the `project` row `FOR SHARE`
  * (so changes to different tasks of a project don't wait for each other,
  * while each still waits for a change to who's in the project or its
- * archiving, which take it `FOR NO KEY UPDATE`), then the `task` row
+ * archiving, which take it `FOR NO KEY UPDATE`, as deleting a task does:
+ * `projectLock`), then the `task` row
  * `FOR NO KEY UPDATE`, with the rows of the other tasks a change writes to
  * (a subtask and its parent), in ID order in one statement.
  */
@@ -131,6 +132,8 @@ export interface LockedTask {
  * @param options.alsoLockTasks - Other tasks of the project to lock with it (`FOR NO KEY UPDATE`,
  *   with it, in ID order in one statement): a subtask and its parent, so two changes to one pair
  *   take turns and never deadlock.
+ * @param options.projectLock - How the project's row is locked: `share`, or `no key update` for a
+ *   change that must be the only one to any of its tasks while it runs (deleting one).
  * @returns What the change returns.
  * @throws {ServiceError} `forbidden` when the actor lost the permission meanwhile, `invalid`
  *   (`errors.projects.archived`) when the project was archived meanwhile, `not_found` when it or
@@ -145,13 +148,18 @@ export function changeTask<T>(
   {
     alsoLock = [],
     alsoLockTasks = [],
-  }: { alsoLock?: readonly string[]; alsoLockTasks?: readonly string[] } = {},
+    projectLock = 'share',
+  }: {
+    alsoLock?: readonly string[];
+    alsoLockTasks?: readonly string[];
+    projectLock?: 'no key update' | 'share';
+  } = {},
 ): Promise<T> {
   return ctx.db.transaction(async (tx) => {
     const locked = await lockProjectForChange(tx, actor, access.project.id, permission, {
       alsoLock,
       throughCompanies: true,
-      projectLock: 'share',
+      projectLock,
     });
     // Postgres locks the rows as the sort hands them over: in ID order.
     const rows = await tx

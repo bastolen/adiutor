@@ -21,6 +21,7 @@ import { addedToCompanyEmail } from './added-to-company';
 import { alreadyInvitedEmail } from './already-invited';
 import { alreadyMemberEmail } from './already-member';
 import type { EmailBrand } from './base-props';
+import { deletionPlannedEmail } from './deletion-planned';
 import { heldMailEmail } from './held-mail';
 import { HOURS_EMAILS_PATH, type HoursNoticeEmailProps, hoursNoticeEmail } from './hours-notice';
 import { incomingMailChangedEmail } from './incoming-mail-changed';
@@ -967,6 +968,30 @@ describe('staff-made changes', () => {
     expect(off.subject).toBe('Signing in with GitHub was turned off on Adiutor');
     expect(off.text).toContain('Two-factor authentication at GitHub no longer counts');
     expectBasics(off, url);
+  });
+});
+
+describe('a project that’s going to be deleted', () => {
+  it('says who planned it and when it goes, and links to where it’s cancelled', async () => {
+    const url = `${appUrl}/projects/WEB/settings`;
+    const props = {
+      ...english,
+      project: { key: 'WEB', name: 'New website' },
+      dueAt: new Date('2027-01-04T13:00:00Z'),
+      timeZone: 'UTC',
+      timeFormat: '24h',
+      byName: 'Jane Admin',
+      url,
+    } as const;
+    const email = await deletionPlannedEmail('alex@adiutor.test', props);
+    expect(email.subject).toBe('New website (WEB) is going to be deleted for good');
+    expect(email.text).toContain('Jane Admin planned to delete the project New website (WEB)');
+    expect(email.text).toContain('Jan 4, 2027, 13:00 UTC');
+    expect(email.text).toContain('any staff Admin can cancel it');
+    expectBasics(email, url);
+
+    const unnamed = await deletionPlannedEmail('alex@adiutor.test', { ...props, byName: null });
+    expect(unnamed.text).toContain('The project New website (WEB) will be deleted for good after');
   });
 });
 
@@ -2413,6 +2438,28 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
         provider: 'GitHub',
         change: 'turned_off',
         givesMfa: true,
+        byName: 'Jane Admin',
+        url,
+      });
+      return { email, url };
+    },
+    /**
+     * The "a deletion was planned" email.
+     *
+     * @param locale - The language.
+     * @param brand - The brand, if any.
+     * @returns The email and its main link.
+     */
+    'a project deletion planned': async (locale, brand) => {
+      const url = `${appUrl}/projects/WEB/settings`;
+      const email = await deletionPlannedEmail('alex@adiutor.test', {
+        appUrl,
+        locale,
+        brand,
+        project: { key: 'WEB', name: 'New website' },
+        dueAt: new Date('2027-01-04T13:00:00Z'),
+        timeZone: 'UTC',
+        timeFormat: '24h',
         byName: 'Jane Admin',
         url,
       });

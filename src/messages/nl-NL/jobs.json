@@ -11,6 +11,7 @@
       "missed-deadlines": "Legt de SLA-deadlines vast die verstreken zijn: een regel in het gesprek van het verzoek, en nieuws voor de webhooks die erom vroegen.",
       "reserved-hours": "Bekijkt elk uur de gereserveerde uren van elk bedrijf, en mailt als geregistreerde tijd ze bijna op of op maakt, een bundel binnenkort verloopt of er uren zijn toegevoegd.",
       "task-reminders": "Herinnert de mensen op de open taken van een project elk uur aan hun deadline: de dag ervoor, en zodra een deadline voorbij is.",
+      "planned-deletions": "Verwijdert projecten elk uur definitief zodra de 14 dagen voorbij zijn nadat een beheerder van de medewerkers dat plande, een paar taken per keer.",
       "retention": "Verwijdert auditgebeurtenissen na een jaar, fouten na 7 dagen, de geschiedenis van taken en de leveringen aan webhooks na 30 dagen, de notities van mails die voor reacties zijn gelezen na 60 dagen en de tellingen van pogingen bij mails die niet meer in de mailbox staan na 7 dagen.",
       "security-notice": "Laat mensen weten wanneer er iets aan de beveiliging van hun account verandert.",
       "added-to-company": "Laat mensen weten dat medewerkers ze aan een bedrijf hebben toegevoegd.",
@@ -25,7 +26,8 @@
       "webhook-delivery": "Probeert een levering aan een webhook opnieuw, als een eerdere poging mislukte.",
       "webhook-turned-off": "Laat de beheerders onder de medewerkers weten dat een webhook is uitgezet omdat die bleef mislukken.",
       "request-deadlines": "Rekent de SLA-deadlines van open verzoeken opnieuw uit na een wijziging van een SLA, de SLA van een bedrijf, de openingstijden, de sluitingsdagen of de standaardtijdzone.",
-      "hours-notice": "Vertelt de beheerders van een bedrijf, en de medewerkers die het hebben gekozen, over zijn gereserveerde uren."
+      "hours-notice": "Vertelt de beheerders van een bedrijf, en de medewerkers die het hebben gekozen, over zijn gereserveerde uren.",
+      "deletion-planned": "Laat de andere beheerders van de medewerkers weten dat een van hen heeft gepland om een project definitief te verwijderen."
     },
     "summary": {
       "done": "{count, number} klaar",
@@ -51,6 +53,8 @@
       "unsentFiles": "{count, plural, one {# niet-verstuurd bestand verwijderd} other {# niet-verstuurde bestanden verwijderd}}",
       "removedFiles": "{count, plural, one {# verwijderd bestand gewist} other {# verwijderde bestanden gewist}}",
       "deletedFiles": "{count, plural, one {# bestand van iets dat is verwijderd opgeruimd} other {# bestanden van iets dat is verwijderd opgeruimd}}",
+      "deletedProjects": "{count, plural, one {# project definitief verwijderd} other {# projecten definitief verwijderd}}",
+      "deletedTasks": "{count, plural, one {# taak van een verwijderd project verwijderd} other {# taken van verwijderde projecten verwijderd}}",
       "previews": "{count, plural, one {# voorbeeld gemaakt} other {# voorbeelden gemaakt}}",
       "withoutPreview": "{count, plural, one {# bestand zonder voorbeeld} other {# bestanden zonder voorbeeld}}",
       "noted": "{count, plural, one {# gemiste deadline vastgelegd} other {# gemiste deadlines vastgelegd}}",

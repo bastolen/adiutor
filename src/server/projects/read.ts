@@ -8,7 +8,15 @@
 import { and, asc, eq, ilike, inArray, isNotNull, isNull, or, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
-import { company, membership, project, projectCompany, projectMember, user } from '@/db/schema';
+import {
+  company,
+  membership,
+  plannedDeletion,
+  project,
+  projectCompany,
+  projectMember,
+  user,
+} from '@/db/schema';
 import {
   mayLeadProject,
   type ProjectPermission,
@@ -196,6 +204,11 @@ export interface ProjectView {
    * myself"): they manage it, it isn't archived, and they aren't one yet.
    */
   mayAddSelf: boolean;
+  /**
+   * When it may be deleted for good, while that's planned, for the staff who
+   * manage it (`project:manage`); `null` for everyone else, who aren't told.
+   */
+  deletionDueAt: Date | null;
 }
 
 /**
@@ -290,6 +303,13 @@ export async function getProject(
           .where(and(eq(user.id, found.leadId), isNull(user.deactivatedAt))),
   ]);
 
+  const [planned] = manages
+    ? await ctx.db
+        .select({ dueAt: plannedDeletion.dueAt })
+        .from(plannedDeletion)
+        .where(eq(plannedDeletion.projectId, found.id))
+    : [];
+
   let lead: ProjectLeadView | null = null;
   const [leadRow] = leadRows;
   if (leadRow && found.leadId !== null) {
@@ -322,6 +342,7 @@ export async function getProject(
       deactivated: deactivatedAt !== null,
     })),
     permissions: [...access.permissions],
+    deletionDueAt: planned?.dueAt ?? null,
     mayAddSelf: manages && found.archivedAt === null && !members.some(({ id }) => id === actor.id),
   };
 }

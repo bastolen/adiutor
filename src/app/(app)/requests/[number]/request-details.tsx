@@ -125,6 +125,7 @@ export default async function RequestDetails({
 
   return (
     <Card
+      id="request-details"
       title={t('details')}
       actions={editDetails && <div className="-mr-3">{editDetails}</div>}
       footer={controls}

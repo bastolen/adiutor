@@ -12,7 +12,12 @@
     "deletion": {
       "confirmationRequired": "Confirm it’s you with your second step before deleting something for good.",
       "wrongNumber": "That isn't this request's number. Check it and try again.",
-      "versionGone": "This version was already deleted."
+      "versionGone": "This version was already deleted.",
+      "wrongTaskNumber": "That isn't this task's number. Check it and try again.",
+      "wrongKey": "That isn't this project's key. Check it and try again.",
+      "archiveFirst": "Archive the project before you delete it.",
+      "alreadyPlanned": "This project's deletion is already planned.",
+      "restorePlanned": "This project is going to be deleted. A staff Admin has to cancel that before it can be restored."
     },
     "impersonation": {
       "self": "You can't sign in as yourself.",

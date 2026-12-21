@@ -1,6 +1,6 @@
 /**
  * @file The sample data of the development seed's projects
- * (`scripts/seed-projects.ts`): four projects with their milestones, labels
+ * (`scripts/seed-projects.ts`): five projects with their milestones, labels
  * and tasks, and what happens on them (comments, logged time, a checklist and
  * links). Only data: people are named by a role in the seed (`Who`), companies
  * by their place in the seed, requests by their title, and every date is
@@ -88,6 +88,8 @@ export interface SampleProject {
   created: number;
   /** How many days ago it was archived, and by whom; left out while it's worked on. */
   archived?: { days: number; by: Who };
+  /** Its planned deletion (decision 0100): in how many days it's due, and the staff Admin who planned it; needs `archived`. */
+  deletion?: { dueInDays: number; by: Who };
   /** Its milestones. */
   milestones: readonly SampleMilestone[];
   /** Its labels. */
@@ -433,7 +435,44 @@ export const SAMPLE_PROJECTS: readonly SampleProject[] = [
       },
     ],
   },
+  {
+    key: 'LEG',
+    name: 'Legacy portal',
+    description:
+      'The portal that was replaced. Its deletion is planned: a staff Admin can still cancel it.',
+    lead: 'admin',
+    staff: ['admin'],
+    companies: [],
+    created: 200,
+    archived: { days: 60, by: 'admin' },
+    deletion: { dueInDays: 10, by: 'admin' },
+    milestones: [],
+    labels: [],
+    tasks: [
+      {
+        title: 'Move the accounts to the new portal',
+        status: 'done',
+        by: 'admin',
+        created: 190,
+        started: 189,
+        finished: 120,
+        assignees: ['admin'],
+      },
+      {
+        title: 'Close the legacy portal',
+        status: 'done',
+        by: 'admin',
+        created: 150,
+        started: 140,
+        finished: 65,
+        assignees: ['admin'],
+      },
+    ],
+  },
 ];
+
+/** The keys of projects that were deleted for good, which no project may take (decision 0100). */
+export const SAMPLE_RETIRED_PROJECT_KEYS: readonly string[] = ['PORT'];
 
 /** The comments on tasks. */
 export const SAMPLE_COMMENTS: readonly SampleComment[] = [

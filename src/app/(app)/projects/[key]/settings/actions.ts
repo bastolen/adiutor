@@ -1,7 +1,8 @@
 /**
  * @file Server actions for a project's Settings (decision 0088): its name,
  * description and lead, its staff members, the companies given access and
- * their levels, and archiving and restoring it. Each sends the project's
+ * their levels, archiving and restoring it, and planning and cancelling its
+ * deletion. Each sends the project's
  * key (`project`), refreshes the page and confirms with a toast; the
  * services check who may do what.
  */
@@ -12,15 +13,18 @@ import { getTranslations } from 'next-intl/server';
 
 import type { ActionResult } from '@/lib/action-result';
 import field from '@/lib/form-data';
+import getReaderTimes from '@/lib/i18n/request-times';
 import runAction from '@/server/action-result';
 import appContext from '@/server/app-context';
 import { getActor } from '@/server/authz';
 import {
   addProjectMember,
   archiveProject,
+  cancelProjectDeletion,
   changeCompanyLevel,
   describeProject,
   giveCompanyAccess,
+  planProjectDeletion,
   removeCompanyAccess,
   removeProjectMember,
   renameProject,
@@ -28,6 +32,8 @@ import {
   setProjectLead,
 } from '@/server/projects';
 
+import confirmFirstIfNeeded from '../../../_people/confirm-grant';
+import refreshOnConflict from '../../../refresh-on-conflict';
 import NO_LEAD from './no-lead';
 
 /**
@@ -240,5 +246,60 @@ export async function setArchivedAction(
     refresh();
     const t = await getTranslations('projects.settings.archive');
     return { ok: true, message: archive ? t('archived', { name }) : t('restored', { name }) };
+  });
+}
+
+/**
+ * Plans to delete the project for good (`planProjectDeletion`). Without a
+ * recent confirmation, it sends the staff Admin to confirm it's them first.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Fields `project` (its key), `confirmKey` and `returnTo`.
+ * @returns A confirmation that says when, or why it failed.
+ */
+export async function planDeletionAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    const project = field(formData, 'project');
+    const { name, dueAt } = await confirmFirstIfNeeded(
+      formData,
+      `/projects/${encodeURIComponent(project)}/settings`,
+      () =>
+        refreshOnConflict(
+          planProjectDeletion(appContext, actor, {
+            project,
+            confirmKey: field(formData, 'confirmKey'),
+          }),
+        ),
+    );
+    refresh();
+    const [t, times] = await Promise.all([
+      getTranslations('projects.settings.deletion'),
+      getReaderTimes(),
+    ]);
+    return { ok: true, message: t('done', { name, date: times.dateTime(dueAt) }) };
+  });
+}
+
+/**
+ * Cancels the project's planned deletion (`cancelProjectDeletion`).
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Field `project` (its key).
+ * @returns A confirmation, or why it failed.
+ */
+export async function cancelDeletionAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    await cancelProjectDeletion(appContext, actor, { project: field(formData, 'project') });
+    refresh();
+    const t = await getTranslations('projects.deletion');
+    return { ok: true, message: t('cancelled') };
   });
 }

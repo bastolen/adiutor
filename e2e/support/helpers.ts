@@ -677,7 +677,10 @@ export async function whenHydrated(page: Page): Promise<void> {
  * presses Enter again only while it's still closed: on a list that's opening,
  * a second Enter would act on the item it lands on. For a select
  * (`listbox`), it also waits until an option has focus, so the next key
- * presses go to the list.
+ * presses go to the list. A menu counts as open once an item has focus: a key
+ * press that makes React hydrate the menu's button opens it before Radix
+ * listens for the keyboard, so nothing in it gets focus, as with a mouse.
+ * Such a menu is closed with Escape and opened again.
  *
  * @param trigger - The button or combobox that opens it (with `aria-expanded`).
  * @param popup - What opens: a `listbox` (a select, the default) or a `menu`.
@@ -687,11 +690,20 @@ export async function openWithEnter(
   popup: 'menu' | 'listbox' = 'listbox',
 ): Promise<void> {
   const page = trigger.page();
+  const list = page.getByRole(popup);
   await expect(async () => {
+    // An open menu hides the page from `getByRole`, so the menu itself is asked first.
+    if (popup === 'menu' && (await list.isVisible())) {
+      await page.keyboard.press('Escape');
+      await expect(list).toBeHidden({ timeout: 1000 });
+    }
     if ((await trigger.getAttribute('aria-expanded')) !== 'true') {
       await trigger.press('Enter');
     }
-    await expect(page.getByRole(popup)).toBeVisible({ timeout: 1000 });
+    await expect(list).toBeVisible({ timeout: 1000 });
+    if (popup === 'menu') {
+      await expect(list.locator('[role^="menuitem"]:focus')).toHaveCount(1, { timeout: 1000 });
+    }
   }).toPass({ timeout: 10_000 });
   if (popup === 'listbox') {
     await expect(page.locator('[role="option"]:focus')).toHaveCount(1);

@@ -445,6 +445,16 @@
       "reference": "Referencia: {reference}",
       "button": "Ver las horas reservadas",
       "reason": "{audience, select, staff {Recibes esto porque activaste los correos sobre las horas reservadas. Para dejar de recibirlos, desactívalos en <account>tu cuenta</account>.} other {Recibes esto porque eres administrador de {company}. Puedes desactivar los correos sobre las horas reservadas en <account>tu cuenta</account>.}}"
+    },
+    "deletionPlanned": {
+      "subject": "{name} ({key}) se va a eliminar definitivamente",
+      "reason": "Recibes esto porque eres administrador del personal en {staff}: los administradores del personal reciben un aviso cada vez que otro programa la eliminación definitiva de un proyecto.",
+      "heading": "{name} se va a eliminar",
+      "plannedBy": "{by} ha programado la eliminación definitiva del proyecto {name} ({key}). Se eliminará después de esta fecha: {when}.",
+      "planned": "El proyecto {name} ({key}) se eliminará definitivamente después de esta fecha: {when}.",
+      "goes": "Todo lo que contiene desaparece también: sus tareas, los comentarios y archivos de estas y el tiempo registrado en ellas. No se puede deshacer.",
+      "cancel": "Hasta entonces, cualquier administrador del personal puede cancelarlo en los ajustes del proyecto. Si no lo esperabas, cancélalo y revisa el registro de auditoría.",
+      "button": "Abrir los ajustes del proyecto"
     }
   }
 }

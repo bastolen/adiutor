@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { project, projectCompany, queuedJob, task, taskReminder, user } from '@/db/schema';
 
 import {
+  atTheSameMoment,
   saveSettings,
   sendQueuedEmails,
   storeTask,
@@ -93,6 +94,21 @@ describe('the reminders of due dates', () => {
     // Run again: nobody is reminded twice.
     expect(await checkTaskReminders(ctx, LATER, NOW)).toEqual({ tasks: 1, notices: 0 });
     expect(await noted()).toEqual(expected);
+  });
+
+  it('passes over a task that’s deleted while it looks, and reminds of the next', async () => {
+    const doomed = await storeTask(db, world.project.id, { dueOn: '2026-03-08' });
+    const next = await storeTask(db, world.project.id, { dueOn: '2026-03-09' });
+    await storeTaskParticipant(db, doomed.id, world.worker.id, 'assignee');
+    await storeTaskParticipant(db, next.id, world.worker.id, 'assignee');
+    await liveIn(world.worker, 'Europe/Amsterdam');
+    const { second } = await atTheSameMoment(
+      db,
+      (tx) => tx.delete(task).where(eq(task.id, doomed.id)),
+      () => checkTaskReminders(ctx, LATER, NOW),
+    );
+    expect(second).toEqual({ status: 'fulfilled', value: { tasks: 2, notices: 1 } });
+    expect(await noted()).toEqual([`${world.worker.id}:overdue:2026-03-09`]);
   });
 
   it('reminds once a due date has passed, and again once it moved', async () => {

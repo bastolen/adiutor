@@ -78,6 +78,12 @@
       "archived": "Archivado",
       "sections": "Secciones del proyecto"
     },
+    "deletion": {
+      "message": "Este proyecto se eliminará definitivamente, con todas sus tareas, después de esta fecha: {date}.",
+      "hint": "Un administrador del personal puede cancelarlo hasta entonces.",
+      "cancel": "Cancelar la eliminación",
+      "cancelled": "Eliminación cancelada. El proyecto sigue archivado."
+    },
     "overview": {
       "title": "Resumen · {project}",
       "created": "Proyecto creado.",
@@ -333,7 +339,20 @@
           "confirm": "Restaurar"
         },
         "archived": "{name} archivado.",
-        "restored": "{name} restaurado."
+        "restored": "{name} restaurado.",
+        "plannedDescription": "El proyecto está archivado y su eliminación está programada. Un administrador del personal tiene que cancelarla antes de que se pueda restaurar."
+      },
+      "deletion": {
+        "title": "Eliminar proyecto",
+        "description": "Elimina el proyecto definitivamente dentro de {days} días, con sus tareas, los archivos de estas y el tiempo registrado en ellas. Hasta entonces, cualquier administrador del personal puede cancelarlo.",
+        "open": "Eliminar proyecto…",
+        "dialogTitle": "¿Eliminar {name} definitivamente?",
+        "dialogDescription": "Dentro de {days} días, el proyecto desaparece con todo lo que contiene: sus tareas, comentarios, archivos, hitos, etiquetas e historial, y el tiempo registrado en sus tareas. Después no se puede deshacer.",
+        "told": "Los demás administradores del personal reciben un correo, y cualquiera de ellos puede cancelarlo hasta entonces. La clave {key} no se podrá volver a usar nunca.",
+        "keyLabel": "Clave de este proyecto",
+        "keyHint": "Escribe {key} para confirmar.",
+        "confirm": "Programar la eliminación",
+        "done": "{name} se eliminará después de esta fecha: {date}."
       }
     }
   }

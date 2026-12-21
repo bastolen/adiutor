@@ -78,6 +78,12 @@
       "archived": "Gearchiveerd",
       "sections": "Onderdelen van het project"
     },
+    "deletion": {
+      "message": "Dit project wordt na {date} definitief verwijderd, met al zijn taken.",
+      "hint": "Een beheerder van de medewerkers kan het tot die tijd annuleren.",
+      "cancel": "Verwijderen annuleren",
+      "cancelled": "Verwijderen geannuleerd. Het project blijft gearchiveerd."
+    },
     "overview": {
       "title": "Overzicht · {project}",
       "created": "Project aangemaakt.",
@@ -333,7 +339,20 @@
           "confirm": "Terugzetten"
         },
         "archived": "{name} gearchiveerd.",
-        "restored": "{name} teruggezet."
+        "restored": "{name} teruggezet.",
+        "plannedDescription": "Het project is gearchiveerd en wordt binnenkort verwijderd. Een beheerder van de medewerkers moet dat eerst annuleren voordat het kan worden teruggezet."
+      },
+      "deletion": {
+        "title": "Project verwijderen",
+        "description": "Verwijdert het project over {days} dagen definitief, met zijn taken, hun bestanden en de tijd die erop is geregistreerd. Tot die tijd kan elke beheerder van de medewerkers het annuleren.",
+        "open": "Project verwijderen…",
+        "dialogTitle": "{name} definitief verwijderen?",
+        "dialogDescription": "Over {days} dagen verdwijnt het project met alles erin: de taken, opmerkingen, bestanden, mijlpalen, labels en geschiedenis, en de tijd die op de taken is geregistreerd. Daarna kan het niet ongedaan worden gemaakt.",
+        "told": "De andere beheerders van de medewerkers krijgen een e-mail, en elk van hen kan het tot die tijd annuleren. De sleutel {key} kan nooit meer worden gebruikt.",
+        "keyLabel": "Sleutel van dit project",
+        "keyHint": "Typ {key} om te bevestigen.",
+        "confirm": "Verwijderen plannen",
+        "done": "{name} wordt na {date} verwijderd."
       }
     }
   }

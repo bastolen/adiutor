@@ -12,7 +12,12 @@
     "deletion": {
       "confirmationRequired": "Bevestig met je tweede stap dat jij het bent, voordat je iets definitief verwijdert.",
       "wrongNumber": "Dat is niet het nummer van dit verzoek. Controleer het en probeer het opnieuw.",
-      "versionGone": "Deze versie was al verwijderd."
+      "versionGone": "Deze versie was al verwijderd.",
+      "wrongTaskNumber": "Dat is niet het nummer van deze taak. Controleer het en probeer het opnieuw.",
+      "wrongKey": "Dat is niet de sleutel van dit project. Controleer die en probeer het opnieuw.",
+      "archiveFirst": "Archiveer het project voordat je het verwijdert.",
+      "alreadyPlanned": "Het verwijderen van dit project is al gepland.",
+      "restorePlanned": "Dit project wordt binnenkort verwijderd. Een beheerder van de medewerkers moet dat eerst annuleren voordat het kan worden teruggezet."
     },
     "impersonation": {
       "self": "Je kunt niet als jezelf inloggen.",

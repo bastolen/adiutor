@@ -24,6 +24,7 @@ export const RECURRING_JOB_NAMES = [
   'missed-deadlines',
   'reserved-hours',
   'task-reminders',
+  'planned-deletions',
   'retention',
   'incoming-mail',
 ] as const;
@@ -44,6 +45,7 @@ export const QUEUED_JOB_NAMES = [
   'webhook-turned-off',
   'hours-notice',
   'task-update',
+  'deletion-planned',
 ] as const;
 
 /** A recurring job or a kind of queued job. */
@@ -104,6 +106,9 @@ const JOB_SUMMARY_KEYS = [
   'removedFiles',
   /** Files of requests and tasks that were deleted for good. */
   'deletedFiles',
+  /** Projects deleted for good once their planned deletion was due, and the tasks of those. */
+  'deletedProjects',
+  'deletedTasks',
   /** Attached files whose previews were drawn, and ones that can't have a preview. */
   'previews',
   'withoutPreview',

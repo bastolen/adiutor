@@ -59,6 +59,14 @@ One file per email in `src/emails/`:
   the company's Hours tab, and a footer that says why they get it and links to the account's choice
   (the `hours-notice` jobs the hourly `reserved-hours` job queues; see
   [Emails about reserved hours](hours.md#emails-about-reserved-hours))
+- `deletion-planned.tsx` for the other staff Admins when one of them plans to delete a project for
+  good ([decision 0100](decisions/0100-deleting-a-project-waits-14-days.md)): the project's name
+  and key, who planned it by name, when it's due in the recipient's own time zone, that everything
+  in it goes too, how to cancel it, and a link to the project's Settings, where any staff Admin can.
+  Nobody else is emailed, it can't be paused, and it's read again when it's sent: nothing for
+  someone who is no longer an active staff Admin, or once the deletion was cancelled or has started
+  (the `deletion-planned` jobs, queued in the transaction that plans it; see
+  [Deleting a project](projects.md#deleting-a-project))
 - `task-update.tsx` for the people on a task (decision 0091): when someone comments on it or
   changes its status (everyone on it but whoever did it, a mention in a comment told as a mention),
   when someone else assigns or subscribes them, when a text mentions them, and as a reminder the day

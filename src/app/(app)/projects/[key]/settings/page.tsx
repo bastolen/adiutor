@@ -10,9 +10,11 @@
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 
+import { RecentConfirmationProvider } from '@/components/auth/recent-confirmation';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import type { ProjectPermission } from '@/lib/authz/projects';
 import ClientMessages from '@/lib/i18n/client-messages';
+import { confirmationWindow } from '@/lib/sign-in/confirm-url';
 import appContext from '@/server/app-context';
 import {
   listLeadChoices,
@@ -25,6 +27,7 @@ import {
 import { projectPageMetadata, requireProject } from '../../../_projects/load-project';
 import ArchiveCard from './archive-card';
 import CompaniesCard from './companies-card';
+import DeleteCard from './delete-card';
 import DetailsCard from './details-card';
 import LabelsCard from './labels-card';
 import MembersCard from './members-card';
@@ -61,8 +64,7 @@ async function Settings({ params }: { params: Promise<{ key: string }> }) {
   const manages = permissions.has('project:manage');
   const edits = permissions.has('project:edit');
   // The milestones and labels are listed for whoever opens the Settings, also the staff who manage
-  // an archived project, where nobody edits it (it grants only `project:view` and
-  // `project:manage`), and changed only by whoever edits it now.
+  // an archived project, where nobody edits it (it doesn't grant `project:edit`), and changed only by whoever edits it now.
   const listsContent = edits || manages;
   const changesContent = edits && !project.archived;
   const [leadChoices, choices, milestones, labels] = await Promise.all([
@@ -76,29 +78,41 @@ async function Settings({ params }: { params: Promise<{ key: string }> }) {
 
   return (
     <ClientMessages namespaces={['projects.settings', 'projects.levels']}>
-      <DetailsCard project={project} manages={manages} edits={edits} leadChoices={leadChoices} />
-      {listsContent && (
-        <>
-          <MilestonesCard project={summary} milestones={milestones} changes={changesContent} />
-          <LabelsCard project={summary} labels={labels} changes={changesContent} />
-        </>
-      )}
-      {manages && (
-        <>
-          <MembersCard
-            project={summary}
-            members={project.members}
-            choices={choices.members}
-            canAddSelf={project.mayAddSelf}
-          />
-          <CompaniesCard
-            project={summary}
-            companies={project.companies}
-            choices={choices.companies}
-          />
-          <ArchiveCard project={summary} />
-        </>
-      )}
+      <RecentConfirmationProvider
+        required={actor.canConfirmSessions}
+        // Each control adds its card's anchor.
+        returnTo={`/projects/${project.key}/settings`}
+        {...confirmationWindow(actor.mfaConfirmedUntil)}
+      >
+        <DetailsCard project={project} manages={manages} edits={edits} leadChoices={leadChoices} />
+        {listsContent && (
+          <>
+            <MilestonesCard project={summary} milestones={milestones} changes={changesContent} />
+            <LabelsCard project={summary} labels={labels} changes={changesContent} />
+          </>
+        )}
+        {manages && (
+          <>
+            <MembersCard
+              project={summary}
+              members={project.members}
+              choices={choices.members}
+              canAddSelf={project.mayAddSelf}
+            />
+            <CompaniesCard
+              project={summary}
+              companies={project.companies}
+              choices={choices.companies}
+            />
+            <ArchiveCard
+              project={{ ...summary, deletionPlanned: project.deletionDueAt !== null }}
+            />
+            {archived && project.deletionDueAt === null && permissions.has('project:delete') && (
+              <DeleteCard project={summary} />
+            )}
+          </>
+        )}
+      </RecentConfirmationProvider>
     </ClientMessages>
   );
 }
