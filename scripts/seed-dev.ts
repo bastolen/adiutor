@@ -73,7 +73,8 @@
  * conversation for each miss, as the job would have noted it.
  * Logging time is on, rounded up to a quarter of an hour, and Sam and Morgan
  * have logged time on a few sample requests (`scripts/sample-time.ts`): one
- * entry that doesn't count, and one on an internal request; and on many of
+ * entry that doesn't count, and one on an internal request, and two entries at Alpha from a
+ * request that was deleted for good (decision 0099); and on many of
  * the year's requests, without changing what's left of the bundles today. Alpha and Beta
  * have bundles of reserved hours (`scripts/sample-bundles.ts`): Alpha one
  * that expired, a current one that was corrected and one to come, Beta an
@@ -140,7 +141,7 @@ import storeSampleBundles from './sample-bundles';
 import { sampleErrors } from './sample-errors';
 import { storeSampleHistory } from './sample-history';
 import sampleRequests from './sample-requests';
-import storeSampleTime, { SAMPLE_TIME_ROUNDING } from './sample-time';
+import storeSampleTime, { SAMPLE_TIME_ROUNDING, storeDeletedRequestTime } from './sample-time';
 import {
   ADMIN_BACKUP_CODES,
   ADMIN_TOTP_SECRET,
@@ -930,6 +931,8 @@ async function seedTime(
   await writeSettings(tx, { 'hours.enabled': true, 'hours.rounding': SAMPLE_TIME_ROUNDING });
   await storeSampleTime(tx, staff, DEV_TIME_ZONE);
   await storeSampleBundles(tx, companies, staff.manager, DEV_TIME_ZONE);
+  // Time that stays at Alpha from a request that was deleted for good (decision 0099).
+  await storeDeletedRequestTime(tx, companies.alpha, staff.support, DEV_TIME_ZONE);
 }
 
 /** The sample tags (decision 0073), the same in every flavour of the seed. */
