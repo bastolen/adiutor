@@ -22,12 +22,24 @@ import ProviderRow from './provider-row';
 /** Where the tab is, to come back to after confirming. */
 const PATH = '/admin/settings';
 
+/** The card's anchor on the Settings tab. */
+const CARD_ID = 'sign-in-providers';
+
 /**
  * The card, with each provider as it's set up now.
  *
+ * @param props - Component props.
+ * @param props.id - The card's section ID, to come back to after confirming; `sign-in-providers` by default.
+ * @param props.returnTo - The page to come back to after confirming; the General tab by default.
  * @returns The card.
  */
-export default async function SignInProvidersCard() {
+export default async function SignInProvidersCard({
+  id = CARD_ID,
+  returnTo = PATH,
+}: {
+  id?: string;
+  returnTo?: string;
+}) {
   const t = await getTranslations('admin.settings.signInProviders.card');
   const actor = await requireGlobalPermission('staff:manage');
   const providers = await getSignInProviderSettings(appContext, actor);
@@ -35,10 +47,10 @@ export default async function SignInProvidersCard() {
     <ClientMessages namespaces={['admin.settings.signInProviders']}>
       <RecentConfirmationProvider
         required={actor.canConfirmSessions}
-        returnTo={PATH}
+        returnTo={returnTo}
         {...confirmationWindow(actor.mfaConfirmedUntil)}
       >
-        <Card id="sign-in-providers" title={t('title')} description={t('description')} flush>
+        <Card id={id} title={t('title')} description={t('description')} flush>
           <SettingList>
             {providers.map((settings) => (
               <ProviderRow key={settings.provider} settings={settings} />

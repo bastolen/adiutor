@@ -26,12 +26,25 @@ import StorageRow from './storage-row';
 /** The tab's address, which the step-up page comes back to. */
 const PATH = '/admin/settings/requests';
 
+/** The card's anchor on the Settings tab. */
+const CARD_ID = 'attachments';
+
 /**
  * Loads and shows the attachment settings. Their text comes from
  * `admin.settings.attachments`, which the dialogs also get through
  * `ClientMessages`.
+ *
+ * @param props - Component props.
+ * @param props.id - The card's section ID, to come back to after confirming; `attachments` by default.
+ * @param props.returnTo - The page to come back to after confirming; the Requests tab by default.
  */
-export default async function AttachmentSettingsCard() {
+export default async function AttachmentSettingsCard({
+  id = CARD_ID,
+  returnTo = PATH,
+}: {
+  id?: string;
+  returnTo?: string;
+}) {
   const t = await getTranslations('admin.settings.attachments');
   const tCommon = await getTranslations('common');
   const actor = await requireGlobalPermission('staff:manage');
@@ -50,10 +63,10 @@ export default async function AttachmentSettingsCard() {
     <ClientMessages namespaces={['admin.settings.attachments']}>
       <RecentConfirmationProvider
         required={actor.canConfirmSessions}
-        returnTo={PATH}
+        returnTo={returnTo}
         {...confirmationWindow(actor.mfaConfirmedUntil)}
       >
-        <Card id="attachments" title={t('title')} description={t('description')} flush>
+        <Card id={id} title={t('title')} description={t('description')} flush>
           <SettingList>
             <SettingRow
               name={t('attaching.title')}

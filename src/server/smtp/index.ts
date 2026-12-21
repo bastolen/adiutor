@@ -10,6 +10,7 @@
 export { type MailServerChange, serverName, smtpChangedEmailFor } from './notice';
 export {
   getSmtpSettings,
+  isMailServerMissing,
   saveSmtpSettings,
   type SendThrough,
   type SmtpEnvironment,
