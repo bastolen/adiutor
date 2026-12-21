@@ -3163,8 +3163,7 @@ test.describe('projects', () => {
     // opens the section with its field in focus; the section is only its name and the form.
     await expect(checklist).toHaveCount(0);
     await expect(subtasks).toHaveCount(0);
-    await add.focus();
-    await page.keyboard.press('Enter');
+    await openWithEnter(add, 'menu');
     await expect(page.getByRole('menuitem', { name: 'Checklist item' })).toBeFocused();
     await page.keyboard.press('Enter');
     const field = checklist.getByRole('textbox', { name: 'New item' });
@@ -3285,8 +3284,7 @@ test.describe('projects', () => {
     // open toast takes the first Escape.
     const phones = menuOf('Test on phones');
     const dialog = page.getByRole('dialog', { name: 'Edit item' });
-    await phones.focus();
-    await page.keyboard.press('Enter');
+    await openWithEnter(phones, 'menu');
     await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(dialog.locator(':focus')).toHaveCount(1);
@@ -3367,8 +3365,7 @@ test.describe('projects', () => {
      */
     const removeWithKeyboard = async (subtask: string, last: boolean) => {
       const menu = subtasks.getByRole('button', { name: `Actions for ${subtask}` });
-      await menu.focus();
-      await page.keyboard.press('Enter');
+      await openWithEnter(menu, 'menu');
       await expect(page.getByRole('menuitem', { name: 'Remove from this task' })).toBeFocused();
       await page.keyboard.press('Enter');
       await expect(toasts(page)).toContainText(`${subtask} removed from the subtasks.`);
