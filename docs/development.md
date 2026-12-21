@@ -6,9 +6,9 @@ migrations, test data, starting over, debugging, and every script. Back to the
 
 ## First run
 
-Open <http://localhost:3000>. On the first run it goes to `/setup`, where you choose the name users
-see and create your Admin account (see the [quick start](../README.md#quick-start)). After that,
-sign in at `/auth`.
+Open <http://localhost:3000>. On the first run it goes to `/setup`, where you create your Admin
+account, add a passkey or an authenticator app, and choose the name users see, the languages and the
+times (see [First run](companies-and-roles.md#first-run)). After that, sign in at `/auth`.
 
 Next.js's development indicator (the round "N") is turned off in `next.config.ts`
 (`devIndicators: false`), because in every corner it covers one of the app's controls. Compile and

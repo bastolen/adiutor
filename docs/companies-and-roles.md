@@ -120,7 +120,7 @@ companies' people) follow its tasks.
   change unless it's listed there (see
   [Signing in as a user](authentication.md#signing-in-as-a-user)).
 - **Protected by default:** `src/proxy.ts` sends signed-out visitors of every page to `/auth`, except
-  the public `/auth`, `/invite`, `/join`, `/setup` and `/api/auth` paths, the health check (`/api/health`), the background jobs' tick (`/api/jobs`, which checks its own secret) and the request that clears the browser's cache after a sign-out (`/api/browser/clear-cache`). Pages and server actions still check
+  the public `/auth`, `/invite`, `/join` and `/api/auth` paths, `/setup` (only the page itself, not the setup's later steps), the health check (`/api/health`), the background jobs' tick (`/api/jobs`, which checks its own secret) and the request that clears the browser's cache after a sign-out (`/api/browser/clear-cache`). Pages and server actions still check
   the session and permissions on the server through `src/server/authz.ts`. Someone without the
   permission gets the 404 page, titled "Not found · Adiutor" like it, so the browser tab doesn't
   name the page they may not see (see "Page titles" in [Design](design.md)).
@@ -350,14 +350,36 @@ email address; a first password chosen that way sends no security email.
 ### First run
 
 On a fresh install (not set up, the `setup.completed_at` setting, and no accounts), `/auth` redirects to
-`/setup`. There, the first person chooses the name users see and Adiutor's default language (the
-setup page's own to begin with) and becomes the first staff Admin, keeping the language they set up
-in for themselves, or starting on Default when it's the default they chose; the browser's time zone
-becomes Adiutor's default zone and the Admin's own (or use `pnpm setup:platform`, with
-`--default-language` and `--time-zone`); a new account's email
-address counts as verified. Until then `/setup` is
-open to anyone who can reach the site, so complete it right after deploying. Once set up, or once
-any account exists, `/setup` shows the not-found page, so it can never promote an existing account.
+`/setup`, the first of three required steps
+([decision 0097](decisions/0097-a-guided-setup-in-steps.md)):
+
+1. **Your account** (`/setup`): whoever fills it in becomes the first staff Admin. Their email address
+   counts as verified, their browser's time zone becomes their own and Adiutor's default, and
+   Adiutor's default language is the page's for now. Until then the page is open to anyone who can
+   reach the site, so complete it right after deploying.
+2. **Two-step verification** (`/setup/security`): the Security page's cards for passkeys and the
+   authenticator app. The step can be left once the account has the MFA its role requires.
+3. **Basics** (`/setup/basics`): the name users see, the languages, the default time zone and the
+   default time format, saved together (`saveSetupBasics`) in the same way as on Settings › General.
+   The first time, the built-in request types nobody changed get their names in the default language,
+   and an Admin who was reading another language keeps it as their own.
+
+The steps are listed once, in `SETUP_STEPS` (`src/lib/setup/`), which also says what comes next and
+what's left; the service is `src/server/setup/`. Only `/setup` itself is public: the other steps need
+the Admin's session, so someone who stops halfway goes on after signing in, on any browser. Until the
+required steps are done, `getActor()` sends a staff Admin from every other page to the one that's
+missing, except from the account pages. Once an account exists, `/setup` takes a staff Admin to the
+step that's left, or to the basics once none is, and is the not-found page for everyone else, so it
+can never promote an existing account.
+
+How far the setup is, is the `setup.guide` setting: `null` on an installation that was set up before
+there was a guided setup, whose Admins are never sent to it. While steps are left, a staff Admin's
+dashboard says **Finish setting up**, which each Admin can dismiss for themselves
+(`user.setup_notice_dismissed_at`); all steps there are now are required, so nobody sees it yet.
+**Setup guide**, beside the heading of Settings, opens the setup again at any time.
+
+`pnpm setup:platform` does it from the command line, with `--default-language` and `--time-zone`: it
+takes the basics itself, so its new Admin only adds their second step.
 The command refuses once set up; if `setup.completed_at` were ever lost, it can make an existing
 (active) account the Admin again, to recover, recorded in the audit log. Saving a setting in
 Settings never counts as setting up: only setup writes `setup.completed_at`. A fresh setup

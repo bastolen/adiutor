@@ -11,6 +11,14 @@
       "setUp": "Instellen",
       "dismissFailed": "Het advies kon niet worden verborgen. Probeer het zo opnieuw."
     },
+    "setupNotice": {
+      "label": "Installatie",
+      "title": "Rond het instellen van {staff} af",
+      "description": "{count, plural, one {Nog # stap: {steps}.} other {Nog # stappen: {steps}.}}",
+      "continue": "Verder met instellen",
+      "dismissed": "Verborgen. Open de installatiegids wanneer je wilt vanuit Instellingen.",
+      "dismissFailed": "De melding kon niet worden verborgen. Probeer het zo opnieuw."
+    },
     "providerMfaWarning": {
       "label": "Gebruikers zonder MFA",
       "title": "Inloggen met {providers} staat uit",

@@ -172,7 +172,6 @@
       "emailHintInvitation": "La invitación y su recordatorio se envían en este idioma.",
       "emailHintAccount": "El correo de bienvenida y la cuenta usan este idioma hasta que elija el suyo.",
       "defaultLabel": "Idioma predeterminado",
-      "defaultHint": "Para quien aún no haya elegido un idioma. Puedes cambiarlo más adelante.",
       "followDefault": "Predeterminado",
       "followDefaultDescription": "Sigue el idioma predeterminado, ahora {language}."
     },

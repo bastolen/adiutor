@@ -2,7 +2,7 @@
  * @file Integration tests for reading and writing settings, against the test
  * database: fallbacks for missing and refused rows, writes that are checked
  * whole before anything is stored, the lock that makes two changes take
- * turns, the setting setup adds once, and the counter that numbers requests.
+ * turns, a change of a setting that holds several values, the setting setup adds once, and the counter that numbers requests.
  */
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
@@ -16,7 +16,7 @@ import {
   saveSettings,
   setupTestContext,
 } from '../../../tests/integration/helpers';
-import { addSetting, incrementSetting, readSettings, writeSettings } from './store';
+import { addSetting, incrementSetting, readSettings, updateSetting, writeSettings } from './store';
 
 const { db } = setupTestContext();
 
@@ -165,6 +165,48 @@ describe('writeSettings', () => {
   it('writes nothing for an empty change', async () => {
     await expect(db.transaction((tx) => writeSettings(tx, {}))).resolves.toEqual({});
     expect(await db.$count(setting)).toBe(0);
+  });
+});
+
+describe('updateSetting', () => {
+  it('changes the value from the one it has, and gives the one from before', async () => {
+    await saveSettings(db, { 'setup.guide': { steps: {}, finishedAt: null } });
+
+    const before = await db.transaction((tx) =>
+      updateSetting(tx, 'setup.guide', (guide) => ({ ...guide, steps: { basics: 'done' } })),
+    );
+
+    expect(before).toEqual({ steps: {}, finishedAt: null });
+    expect(await readSettings(db, ['setup.guide'])).toEqual({
+      'setup.guide': { steps: { basics: 'done' }, finishedAt: null },
+    });
+  });
+
+  it('leaves a setting without a row without one', async () => {
+    const before = await db.transaction((tx) =>
+      updateSetting(tx, 'setup.guide', (guide) => ({ ...guide, finishedAt: new Date() })),
+    );
+
+    expect(before).toBeNull();
+    expect(await storedRow('setup.guide')).toBeUndefined();
+  });
+
+  it('works from what a change at the same moment wrote, so both hold', async () => {
+    await saveSettings(db, { 'setup.guide': { steps: {}, finishedAt: null } });
+    const finishedAt = new Date('2026-12-21T10:00:00Z');
+
+    await atTheSameMoment(
+      db,
+      (tx) => updateSetting(tx, 'setup.guide', (guide) => ({ ...guide, finishedAt })),
+      () =>
+        db.transaction((tx) =>
+          updateSetting(tx, 'setup.guide', (guide) => ({ ...guide, steps: { basics: 'done' } })),
+        ),
+    );
+
+    expect(await readSettings(db, ['setup.guide'])).toEqual({
+      'setup.guide': { steps: { basics: 'done' }, finishedAt },
+    });
   });
 });
 

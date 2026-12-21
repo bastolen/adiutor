@@ -293,7 +293,7 @@ signed out) looks the invitation up before it reads the name and password, and a
 its address before it hashes the password: the hash is slow on purpose, and a loop of made-up
 tokens would otherwise cost one each, or have what was typed into a form checked for nothing.
 Both are checked again in the transaction, with the invitation locked, as first-run setup does
-(`src/server/setup.ts`).
+(`src/server/setup/platform.ts`).
 
 Session cookies are signed, so the database alone gives no usable session; see
 [Sessions](authentication.md#sessions).
@@ -1071,9 +1071,11 @@ deadlocking:
 
 The other rows of `setting` (the staff's settings and setup's) are locked by settings changes
 (`writeSettings`, `FOR UPDATE` in key order, with the rows a check compares them with) and by setup,
-which adds `setup.completed_at` before it touches any user row. The one change that locks one after
-anything above is the request prefix's, after the `project-key` lock (step 9), which nothing takes
-after a `setting` row, so they take turns only with each other.
+which adds `setup.completed_at` before it touches any user row. The setup's Basics step
+(`saveSetupBasics`) locks `setup.guide` first, then the staff's settings, then renames the built-in
+request types, and only then writes the Admin's own `user` row. The one change that locks a
+`setting` row after anything above is the request prefix's, after the `project-key` lock (step 9),
+which nothing takes after a `setting` row, so they take turns only with each other.
 
 What a change decides on (how many Admins are left, the acting user's own rights) is read in a new
 statement once the locks are held, so it sees whatever the transaction before it committed. The

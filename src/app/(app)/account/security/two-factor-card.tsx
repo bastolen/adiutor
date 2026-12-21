@@ -1,5 +1,6 @@
 /**
- * @file The two-step verification card on the Security page.
+ * @file The two-step verification card on the Security page, and in the
+ * setup's step for it (decision 0097).
  */
 'use client';
 
@@ -28,13 +29,15 @@ import BackupCodes from './backup-codes';
 import EmailCodesSetup from './email-codes-setup';
 import PasswordActionDialog from './password-action-dialog';
 
-/** The card's anchor, which the step-up page comes back to (it renders the card itself). */
-const SECTION = 'two-step';
-
 /**
  * Props for {@link TwoFactorCard}.
  */
 interface TwoFactorCardProps {
+  /**
+   * The card's anchor, which the step-up page comes back to. The setup, which
+   * shows the card too, gives its own: ids stay unique across pages kept alive.
+   */
+  id?: string;
   /** The user's email address (where email codes go). */
   email: string;
   /** Whether two-step verification is on. */
@@ -51,6 +54,16 @@ interface TwoFactorCardProps {
   hasPassword: boolean;
   /** Why it can't be turned off, or `null` when it can (e.g. it's the last method a role needs). */
   turnOffBlockedReason: string | null;
+  /**
+   * What the card says it's for, in place of its own text, which speaks of
+   * email codes too (the setup, whose Admin can't use those).
+   */
+  description?: string;
+  /**
+   * How the button that starts with an authenticator app looks: `secondary`
+   * beside another card's main action (the setup).
+   */
+  setUpVariant?: 'primary' | 'secondary';
 }
 
 /**
@@ -64,12 +77,15 @@ interface TwoFactorCardProps {
  * not offered.
  */
 export default function TwoFactorCard({
+  id = 'two-step',
   email,
   enabled,
   authenticatorSetUp,
   emailCodes,
   hasPassword,
   turnOffBlockedReason,
+  description = undefined,
+  setUpVariant = 'primary',
 }: TwoFactorCardProps) {
   const t = useTranslations('account');
   // Nothing changes while a staff member is signed in as the user.
@@ -78,7 +94,7 @@ export default function TwoFactorCard({
   const showToast = useToast();
   // Around "Turn off", which turning it off removes: focus then moves to the card's heading.
   const turnOffRef = useRef<HTMLDivElement>(null);
-  const { askToConfirm } = useRecentConfirmation(SECTION);
+  const { askToConfirm } = useRecentConfirmation(id);
   const turnOffNoteId = useId();
   const [dialog, setDialog] = useTransientState<
     'authenticator' | 'email' | 'backup' | 'turn-off' | null
@@ -108,9 +124,9 @@ export default function TwoFactorCard({
 
   return (
     <Card
-      id={SECTION}
+      id={id}
       title={t('security.twoFactor.title')}
-      description={t('security.twoFactor.description')}
+      description={description ?? t('security.twoFactor.description')}
       actions={
         enabled ? (
           <Badge tone="success">{t('security.twoFactor.on')}</Badge>
@@ -200,7 +216,11 @@ export default function TwoFactorCard({
         </ul>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <Button disabled={changesOff} onClick={() => start('authenticator')}>
+          <Button
+            variant={setUpVariant}
+            disabled={changesOff}
+            onClick={() => start('authenticator')}
+          >
             <Smartphone aria-hidden="true" />
             {t('security.twoFactor.useAuthenticator')}
           </Button>

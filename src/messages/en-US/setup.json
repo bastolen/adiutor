@@ -1,0 +1,61 @@
+{
+  "setup": {
+    "title": "Set up Adiutor",
+    "navigation": {
+      "label": "Setup steps",
+      "open": "Steps",
+      "description": "Every step of the setup, and how it stands.",
+      "close": "Close steps",
+      "signOut": "Sign out",
+      "done": "Done",
+      "locked": "Not available yet",
+      "required": "Required"
+    },
+    "position": {
+      "required": "Step {step, number} of {total, number} · Required"
+    },
+    "steps": {
+      "account": {
+        "name": "Your account",
+        "intro": "Welcome to Adiutor. Whoever fills this in becomes the Admin, and this page works only once."
+      },
+      "security": {
+        "name": "Two-step verification",
+        "pageTitle": "Two-step verification · Setup",
+        "intro": "Admins sign in with a second step. Add a passkey or an authenticator app, whichever you like best."
+      },
+      "basics": {
+        "name": "Basics",
+        "pageTitle": "Basics · Setup",
+        "intro": "The name users see, and the languages and times everyone starts with. You can change all of it later in Settings."
+      }
+    },
+    "account": {
+      "submit": "Create account",
+      "taken": "This installation has just been set up. If that was you, sign in.",
+      "signIn": "Go to sign in"
+    },
+    "security": {
+      "authenticator": "After your password, enter a code from an authenticator app.",
+      "continue": "Continue",
+      "blocked": "Add a passkey or an authenticator app to continue."
+    },
+    "basics": {
+      "back": "Back",
+      "nameSection": "Name",
+      "name": "Name shown to users",
+      "nameHint": "Shown instead of Adiutor on every page and in emails, and wherever users see who's helping them.",
+      "languagesSection": "Languages",
+      "offered": "Languages people can choose",
+      "defaultLanguageHint": "For everyone who hasn't chosen a language.",
+      "timesSection": "Times",
+      "timeZone": "Default time zone",
+      "timeZoneHint": "Used until each person's browser sets their own.",
+      "timeZoneFromBrowser": "Taken from your browser. Used until each person's browser sets their own.",
+      "timeFormat": "Default time format",
+      "timeFormatHint": "For everyone who hasn't chosen a time format on their account.",
+      "submit": "Save and continue",
+      "saved": "Basics saved."
+    }
+  }
+}

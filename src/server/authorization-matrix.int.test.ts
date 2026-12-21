@@ -331,6 +331,7 @@ import {
   removeSavedReply,
   updateSavedReply,
 } from './requests';
+import { dismissSetupNotice, saveSetupBasics } from './setup';
 import { signedInAsWork } from './signed-in-as';
 import {
   addClosedDay,
@@ -931,6 +932,19 @@ function listOperations(): Operation[] {
       // With a fresh sign-in, which the actors here lack, so only the account's owner decides.
       (w) => confirmConnectedProvider(ctx, { ...w.actor, signedInAt: new Date() }, w.othersAccount),
     ],
+    [
+      'save the setup basics',
+      (w) =>
+        saveSetupBasics(ctx, w.actor, {
+          name: 'Adiutor Tests',
+          defaultLocale: 'nl-NL',
+          offered: ['en-US', 'nl-NL'],
+          timeZone: 'Europe/Amsterdam',
+          timeFormat: '24h',
+          pageLocale: 'en-US',
+        }),
+    ],
+    ['dismiss the setup notice', (w) => dismissSetupNotice(ctx, w.actor)],
     ['rename staff', (w) => renameStaff(ctx, w.actor, 'Adiutor Tests')],
     [
       'set languages',
@@ -2777,6 +2791,8 @@ const EXPECTED: Record<string, string> = {
   // Sessions and provider accounts are looked up among the user's own: someone else's don't exist.
   "sign out another user's device": 'NNNNNNN',
   "confirm another user's provider account": 'NNNNNNN',
+  'save the setup basics': 'FFFFFFA',
+  'dismiss the setup notice': 'FFFFFFA',
   'rename staff': 'FFFFFFA',
   'set languages': 'FFFFFFA',
   'set default time zone': 'FFFFFFA',

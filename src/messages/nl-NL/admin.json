@@ -286,6 +286,7 @@
     "settings": {
       "title": "Instellingen",
       "description": "Hoe gebruikers jullie zien, wie er medewerker is, hoe verzoeken worden genummerd en ingedeeld, wat jullie SLA’s beloven, hoe e-mails worden verstuurd en welke andere systemen jullie koppelen.",
+      "setupGuide": "Installatiegids",
       "sections": "Onderdelen van de instellingen",
       "tabs": {
         "general": "Algemeen",

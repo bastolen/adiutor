@@ -33,6 +33,7 @@ import {
   submitPassword,
   toasts,
   useOwnClientIp,
+  useVirtualAuthenticator,
 } from './support/helpers';
 import { codeIn, countEmails, linkIn, waitForNewEmail } from './support/outbox';
 import { expect, test } from './support/test';
@@ -160,19 +161,7 @@ test('a company user adds a passkey and is offered it when signing in', async ({
 }) => {
   // The test adds a passkey: a retry or a repeat starts again without one.
   await removePasskeysOf(PASSKEY_CLIENT.email);
-  // A virtual authenticator stands in for the device's fingerprint or PIN.
-  const cdp = await context.newCDPSession(page);
-  await cdp.send('WebAuthn.enable');
-  await cdp.send('WebAuthn.addVirtualAuthenticator', {
-    options: {
-      protocol: 'ctap2',
-      transport: 'internal',
-      hasResidentKey: true,
-      hasUserVerification: true,
-      isUserVerified: true,
-      automaticPresenceSimulation: true,
-    },
-  });
+  await useVirtualAuthenticator(page);
 
   await signIn(page, PASSKEY_CLIENT);
   await page.goto('/account/security');

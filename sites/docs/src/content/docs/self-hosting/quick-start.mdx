@@ -34,7 +34,8 @@ You need Docker with Compose, running, and `curl`, on Linux, macOS or Windows wi
 3. Create the tables: `docker compose run --rm app pnpm db:migrate`.
 4. Start everything: `docker compose up -d`.
 5. Open `http://localhost:3000`. It sends you to `/setup`: create the first staff Admin as [First run](/self-hosting/first-run/) describes.
-6. Add a passkey or an authenticator app when asked. The staff Admin role needs a second step, so the Security page asks before you do anything else.
+6. Add a passkey or an authenticator app when asked. The staff Admin role needs a second step, so the setup asks for one before you do anything else.
+7. Check the basics: the name users see, the languages and the times. **Save and continue** opens your dashboard.
 
 </Steps>
 
@@ -97,7 +98,7 @@ The `-v` deletes the volumes: the database and the attached files. What's left i
 
 ## Example
 
-In the first-run form, a staff called "Adiutor" with Alex Admin (`admin@adiutor.dev`) as the first staff Admin is a good start. Then add a company such as "Adiutor Alpha" and raise a request in it.
+In the setup, Alex Admin (`admin@adiutor.dev`) as the first staff Admin and a staff called "Adiutor" is a good start. Then add a company such as "Adiutor Alpha" and raise a request in it.
 
 ## Good to know
 

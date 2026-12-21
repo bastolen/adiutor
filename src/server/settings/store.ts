@@ -9,7 +9,7 @@
  * Takes the database as an argument and imports no server-only code: Better
  * Auth's configuration (`src/lib/auth.ts`) reads the languages through it.
  */
-import { asc, inArray, sql } from 'drizzle-orm';
+import { asc, eq, inArray, sql } from 'drizzle-orm';
 import type { NodePgQueryResultHKT } from 'drizzle-orm/node-postgres';
 import type { PgDatabase } from 'drizzle-orm/pg-core';
 
@@ -148,6 +148,37 @@ export async function writeSettings<C extends SettingChange>(
   return Object.fromEntries(
     changed.map((key) => [key, stored.has(key) ? before[key] : null]),
   ) as SettingsBefore<C>;
+}
+
+/**
+ * Changes a setting that holds several values, from the value it has now: its
+ * row is locked while the change is worked out (`FOR UPDATE`), so two changes
+ * at once take turns and neither undoes the other. A setting without a row
+ * stays without one, and so does one whose value its schema refuses.
+ *
+ * @param tx - The change's transaction; the row stays locked until it ends.
+ * @param key - The setting.
+ * @param change - Gives the new value from the one it has.
+ * @returns The setting's value from before the change, or `null` when there was nothing to change.
+ * @throws {ZodError} When the new value doesn't pass the setting's schema; nothing is written.
+ */
+export async function updateSetting<K extends SettingKey>(
+  tx: DatabaseTransaction,
+  key: K,
+  change: (before: NonNullable<SettingValue<K>>) => SettingInput<K>,
+): Promise<SettingValue<K> | null> {
+  const [row] = await tx
+    .select({ value: setting.value })
+    .from(setting)
+    .where(eq(setting.key, key))
+    .for('update');
+  const before = row ? storedSettingValue(key, row.value) : null;
+  if (before === null) {
+    return null;
+  }
+  const value = settingValue(key, change(before as NonNullable<SettingValue<K>>));
+  await tx.update(setting).set({ value }).where(eq(setting.key, key));
+  return before;
 }
 
 /**

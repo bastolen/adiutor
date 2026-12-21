@@ -6,8 +6,8 @@
  * language.
  *
  * Signed in, on the pages with that menu a signed-in person reaches (the
- * step-up page, an invitation or invite link, the not-found and error
- * pages), the choice is saved with the account too, as the account page's
+ * step-up page, the setup's steps, an invitation or invite link, the
+ * not-found and error pages), the choice is saved with the account too, as the account page's
  * Language row does. Otherwise the screens would change while the row and
  * the emails stayed as they were (docs/i18n.md, "How the language is
  * chosen").

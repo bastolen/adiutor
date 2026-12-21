@@ -199,8 +199,8 @@ pnpm db:migrate         # create the tables
 pnpm dev
 ```
 
-Open <http://localhost:3000>. On the first run it goes to `/setup`, where you choose the name users
-see and create your Admin account. After that, sign in at `/auth`. Every email the app sends shows
+Open <http://localhost:3000>. On the first run it goes to `/setup`, where you create your Admin
+account, protect it with two-step verification and choose the name users see. After that, sign in at `/auth`. Every email the app sends shows
 up in Mailpit at <http://localhost:8025>.
 
 To try every role, `pnpm db:seed --yes` replaces the local data with test companies and accounts

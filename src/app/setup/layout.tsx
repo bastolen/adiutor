@@ -1,36 +1,40 @@
 /**
- * @file Layout of the first-run setup page: the public layout.
+ * @file Layout of the guided setup (decision 0097): its steps in a sidebar
+ * (or, on a phone, behind a button in a top bar), where the app has its
+ * navigation, and the step beside it.
  */
-import type { Metadata } from 'next';
-import { connection } from 'next/server';
-import { getTranslations } from 'next-intl/server';
+import { Suspense } from 'react';
 
-import AuthLayout from '@/components/layout/auth-layout';
-import notFoundMetadata from '@/lib/not-found-metadata';
-import appContext from '@/server/app-context';
-import { isWebSetupOpen } from '@/server/setup';
+import SkipLink from '@/components/layout/skip-link';
+
+import Navigation from './navigation';
 
 /**
- * Metadata: "Set up Adiutor", in the request's language and without the
- * title template (the product's name is in it already). A one-time page,
- * kept out of search engines. Once Adiutor is set up the page is the 404
- * page, so it gets the 404 page's title too.
- */
-export async function generateMetadata(): Promise<Metadata> {
-  await connection();
-  if (!(await isWebSetupOpen(appContext.db))) {
-    return notFoundMetadata();
-  }
-  const t = await getTranslations('auth');
-  return {
-    title: { absolute: t('setup.title') },
-    robots: { index: false, follow: false },
-  };
-}
-
-/**
- * Shows the page in the public layout (form column and brand panel).
+ * Shows a step beside the list of steps. The list reads the session, so it
+ * streams in behind a Suspense boundary; its placeholder reserves the same
+ * space so nothing jumps.
  */
 export default function SetupLayout({ children }: LayoutProps<'/setup'>) {
-  return <AuthLayout>{children}</AuthLayout>;
+  return (
+    <div className="min-h-dvh bg-background lg:pl-64">
+      <SkipLink />
+      <Suspense
+        fallback={
+          <>
+            <div className="fixed inset-y-0 left-0 hidden w-64 border-r border-border bg-surface lg:block" />
+            <div className="h-14 border-b border-border bg-surface lg:hidden" />
+          </>
+        }
+      >
+        <Navigation />
+      </Suspense>
+      {/* The app's own column (decision 0084). */}
+      <main
+        id="main"
+        className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-8 outline-none sm:px-6 lg:px-10 lg:py-10"
+      >
+        {children}
+      </main>
+    </div>
+  );
 }

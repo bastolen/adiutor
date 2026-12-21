@@ -56,6 +56,38 @@ describe('Sheet', () => {
     expect(screen.getByRole('button', { name: 'Companies' })).toHaveFocus();
   });
 
+  it.each([
+    [
+      'page',
+      <a key="page" href="#users" aria-current="page">
+        Users
+      </a>,
+    ],
+    // A step that can't be opened is text, which only a script can focus.
+    [
+      'step',
+      <span key="step" tabIndex={-1} aria-current="step">
+        Users
+      </span>,
+    ],
+  ])('starts on the current %s', (_, current) => {
+    render(
+      <Sheet
+        open
+        onOpenChange={() => {}}
+        trigger={<Button>Menu</Button>}
+        title="Menu"
+        description="Navigation."
+        closeLabel="Close menu"
+      >
+        <a href="#companies">Companies</a>
+        {current}
+      </Sheet>,
+    );
+
+    expect(screen.getByText('Users')).toHaveFocus();
+  });
+
   it('keeps focus inside, with the close button after the content', async () => {
     const user = userEvent.setup();
     render(<MenuSheet />);

@@ -6,7 +6,8 @@
  * works on a project one for My tasks, with their open tasks
  * (`countMyOpenTasks`). Staff also
  * get one for each staff section they may see (and Admins a warning when
- * users lost their provider MFA; Admins and Managers one when background jobs
+ * users lost their provider MFA, and "Finish setting up" while steps of the
+ * guided setup are left; Admins and Managers one when background jobs
  * aren't running); company users get their companies, each linking to its
  * page. A note says what happened when users were sent here after leaving
  * the staff or a company, or stepping down (`AccessNotice`).
@@ -20,6 +21,8 @@ import { PageSkeleton } from '@/components/ui/skeleton';
 import displayName from '@/lib/display-name';
 import ClientMessages from '@/lib/i18n/client-messages';
 import { mayBeAssigned } from '@/lib/requests';
+import { nextSetupPath, setupStepsLeft } from '@/lib/setup';
+import type { Actor } from '@/server/actor';
 import appContext from '@/server/app-context';
 import { getActor, getGlobalPermissions, getStaffPermissionsInCompanies } from '@/server/authz';
 import { getTickWarning } from '@/server/jobs';
@@ -32,6 +35,7 @@ import {
   countOverdueRequests,
   listRequestCompanies,
 } from '@/server/requests';
+import { isSetupNoticeDismissed, readSetupGuide, setupProgressOf } from '@/server/setup';
 import { slasInUse } from '@/server/slas';
 import { countMyOpenTasks } from '@/server/tasks';
 
@@ -40,6 +44,7 @@ import AccessNotice from '../access-notice';
 import { staffSectionKeys } from '../staff-sections';
 import MfaRecommendation from './mfa-recommendation';
 import ProviderMfaWarning from './provider-mfa-warning';
+import SetupNotice from './setup-notice';
 import Shortcuts from './shortcuts';
 import YourCompanies from './your-companies';
 
@@ -49,6 +54,27 @@ import YourCompanies from './your-companies';
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('dashboard');
   return { title: t('title') };
+}
+
+/**
+ * What "Finish setting up" shows a staff Admin: the steps of the guided setup
+ * that are left and where to go on. Nothing for anyone else, while signed in
+ * as someone, once nothing is left or the setup is finished, and once this
+ * Admin dismissed it.
+ *
+ * @param actor - The signed-in user.
+ * @returns The steps and the page, or `null`.
+ */
+async function setupNoticeFor(actor: Actor) {
+  if (actor.signedInAs || !getGlobalPermissions(actor).has('staff:manage')) {
+    return null;
+  }
+  const progress = setupProgressOf(actor, await readSetupGuide(appContext.db));
+  const left = setupStepsLeft(progress);
+  if (left.length === 0 || (await isSetupNoticeDismissed(appContext, actor))) {
+    return null;
+  }
+  return { left, href: nextSetupPath(progress) };
 }
 
 /**
@@ -76,7 +102,8 @@ async function Dashboard() {
   // requests: how many active requests are assigned to them. For the staff, once Adiutor has any
   // SLA: how many requests have an overdue deadline. For the staff: how many open requests wait to
   // be picked up. For everyone: whether they get Projects, as in the navigation, and for whoever
-  // works on a project, how many open tasks are assigned to them.
+  // works on a project, how many open tasks are assigned to them. For staff Admins: which steps of
+  // the guided setup are left.
   const [
     dismissed,
     providerMfaWarning,
@@ -87,6 +114,7 @@ async function Dashboard() {
     openRequests,
     projects,
     myTasks,
+    setupNotice,
   ] = await Promise.all([
     actor.mfaEnabled ? true : isMfaRecommendationDismissed(appContext, actor),
     isStaff ? getProviderMfaWarning(appContext, actor) : null,
@@ -101,6 +129,7 @@ async function Dashboard() {
     isStaff ? countOpenRequests(appContext, actor) : null,
     showsProjects(appContext, actor),
     countMyOpenTasks(appContext, actor),
+    setupNoticeFor(actor),
   ]);
   const recommendation = !dismissed && (
     <ClientMessages namespaces={['dashboard.mfaRecommendation']}>
@@ -137,6 +166,11 @@ async function Dashboard() {
     <>
       <PageHeader title={t('welcome', { name: firstName })} description={t('staffDescription')} />
       <AccessNotice />
+      {setupNotice && (
+        <ClientMessages namespaces={['dashboard.setupNotice', 'setup.steps']}>
+          <SetupNotice {...setupNotice} />
+        </ClientMessages>
+      )}
       {recommendation}
       {providerMfaWarning && <ProviderMfaWarning warning={providerMfaWarning} />}
       {tickWarning && <TickWarning lastTickAt={tickWarning.lastTickAt} linkToJobs />}

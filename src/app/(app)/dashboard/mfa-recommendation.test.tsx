@@ -9,10 +9,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Toaster } from '@/components/ui/toast';
 
-import dismissMfaRecommendationAction from './actions';
+import { dismissMfaRecommendationAction } from './actions';
 import MfaRecommendation from './mfa-recommendation';
 
-vi.mock('./actions', () => ({ default: vi.fn() }));
+vi.mock('./actions', () => ({ dismissMfaRecommendationAction: vi.fn() }));
 
 afterEach(() => {
   vi.mocked(dismissMfaRecommendationAction).mockReset();

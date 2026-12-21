@@ -172,7 +172,6 @@
       "emailHintInvitation": "De uitnodiging en de herinnering worden in deze taal verstuurd.",
       "emailHintAccount": "De welkomstmail en het account gebruiken deze taal, tot de gebruiker zelf een taal kiest.",
       "defaultLabel": "Standaardtaal",
-      "defaultHint": "Voor iedereen die nog geen taal heeft gekozen. Je kunt dit later wijzigen.",
       "followDefault": "Standaard",
       "followDefaultDescription": "Volgt de standaardtaal, nu {language}."
     },

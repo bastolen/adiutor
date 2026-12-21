@@ -19,6 +19,12 @@ interface PageHeaderProps {
   description?: ReactNode;
   /** Controls shown on the right, e.g. a primary button. */
   actions?: ReactNode;
+  /**
+   * How much room the title and description keep beside the actions before
+   * those move below: `wide` (18rem) for a long description, which would be a
+   * narrow column on a phone otherwise.
+   */
+  textRoom?: 'normal' | 'wide';
   /** A link back to the parent page. */
   back?: { href: string; label: string };
   /** Content shown before the title, e.g. an avatar. */
@@ -30,12 +36,14 @@ interface PageHeaderProps {
 /**
  * The page title (the page's only `h1`), with optional description, actions
  * and back link. The actions sit to the right of the title while it keeps
- * room to read (10rem), and below it on narrower screens.
+ * room to read (10rem, or 18rem with `textRoom="wide"`), and below it on
+ * narrower screens.
  */
 export default function PageHeader({
   title,
   description = null,
   actions = null,
+  textRoom = 'normal',
   back = undefined,
   leading = null,
   children = null,
@@ -54,8 +62,13 @@ export default function PageHeader({
       )}
       <div className="flex flex-wrap items-center gap-4">
         {leading}
-        {/* At least 10rem wide before it shrinks: with less room than that, the actions move below instead of squeezing the title into a column. */}
-        <div className="flex min-w-0 grow basis-40 flex-col gap-1">
+        {/* At least that wide before it shrinks: with less room than that, the actions move below instead of squeezing the title into a column. */}
+        <div
+          className={cn(
+            'flex min-w-0 grow flex-col gap-1',
+            textRoom === 'wide' ? 'basis-72' : 'basis-40',
+          )}
+        >
           <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
           {description && (
             <p className={cn('text-sm text-muted-foreground', readableWidth)}>{description}</p>

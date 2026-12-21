@@ -20,7 +20,7 @@ function signedOut(path: string) {
 }
 
 describe('isPublicPath', () => {
-  it('allows the sign-in, invitation, join, answer, held mail and setup pages, the brand images, the auth API and the health check', () => {
+  it('allows the sign-in, invitation, join, answer, held mail and first setup page, the brand images, the auth API and the health check', () => {
     [
       '/answer/abc',
       '/mail/abc',
@@ -48,6 +48,9 @@ describe('isPublicPath', () => {
       '/account',
       '/authors',
       '/setups',
+      // Only the setup's first step is public; the others are for the new Admin.
+      '/setup/security',
+      '/setup/basics',
       '/answers',
       '/mailbox',
       '/mails/abc',

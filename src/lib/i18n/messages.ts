@@ -31,6 +31,7 @@ import enUsPeople from '@/messages/en-US/people.json';
 import enUsProjects from '@/messages/en-US/projects.json';
 import enUsRequests from '@/messages/en-US/requests.json';
 import enUsRoles from '@/messages/en-US/roles.json';
+import enUsSetup from '@/messages/en-US/setup.json';
 import enUsSlas from '@/messages/en-US/slas.json';
 import enUsTables from '@/messages/en-US/tables.json';
 import enUsTasks from '@/messages/en-US/tasks.json';
@@ -52,6 +53,7 @@ import esEsPeople from '@/messages/es-ES/people.json';
 import esEsProjects from '@/messages/es-ES/projects.json';
 import esEsRequests from '@/messages/es-ES/requests.json';
 import esEsRoles from '@/messages/es-ES/roles.json';
+import esEsSetup from '@/messages/es-ES/setup.json';
 import esEsSlas from '@/messages/es-ES/slas.json';
 import esEsTables from '@/messages/es-ES/tables.json';
 import esEsTasks from '@/messages/es-ES/tasks.json';
@@ -73,6 +75,7 @@ import nlNlPeople from '@/messages/nl-NL/people.json';
 import nlNlProjects from '@/messages/nl-NL/projects.json';
 import nlNlRequests from '@/messages/nl-NL/requests.json';
 import nlNlRoles from '@/messages/nl-NL/roles.json';
+import nlNlSetup from '@/messages/nl-NL/setup.json';
 import nlNlSlas from '@/messages/nl-NL/slas.json';
 import nlNlTables from '@/messages/nl-NL/tables.json';
 import nlNlTasks from '@/messages/nl-NL/tasks.json';
@@ -99,6 +102,7 @@ const EN_US = {
   ...enUsProjects,
   ...enUsRequests,
   ...enUsRoles,
+  ...enUsSetup,
   ...enUsSlas,
   ...enUsTables,
   ...enUsTasks,
@@ -135,6 +139,7 @@ const TRANSLATIONS: Record<Locale, MessageTree> = {
     ...nlNlProjects,
     ...nlNlRequests,
     ...nlNlRoles,
+    ...nlNlSetup,
     ...nlNlSlas,
     ...nlNlTables,
     ...nlNlTasks,
@@ -159,6 +164,7 @@ const TRANSLATIONS: Record<Locale, MessageTree> = {
     ...esEsProjects,
     ...esEsRequests,
     ...esEsRoles,
+    ...esEsSetup,
     ...esEsSlas,
     ...esEsTables,
     ...esEsTasks,

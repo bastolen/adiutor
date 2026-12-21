@@ -17,6 +17,7 @@ import { mustConfirmSession, mustSetUpMfa, sessionMfaOf } from '@/lib/authz/mfa'
 import type { Permission } from '@/lib/authz/permissions';
 import { getSafeRedirectPath } from '@/lib/redirect';
 import PATHNAME_HEADER from '@/lib/request/pathname-header';
+import { isBasicsMissing, setupPath } from '@/lib/setup';
 
 import { type CompanyAccess, getCompanyAccess, getGlobalPermissions } from './access';
 import { type Actor, loadActor, touchLastActive } from './actor';
@@ -29,6 +30,7 @@ import {
 } from './auth/impersonation';
 import startInBackground from './background';
 import { ServiceError } from './errors';
+import { readSetupGuide } from './setup';
 
 /**
  * The permission helpers pages use to decide what to show, so pages check
@@ -115,6 +117,32 @@ export async function stopSigningInAs(): Promise<EndedImpersonation | null> {
 const MFA_SETUP_PATH = '/account/security?setup=required';
 
 /**
+ * Whether the guided setup still needs its basics from this person: they're
+ * a staff Admin (`staff:manage`), and the setup was started without them
+ * (`isBasicsMissing`). Asked once per request, and never of anyone else. A
+ * staff member signed in as someone is never asked: only the Admin's own
+ * session can fill them in.
+ */
+const missesSetupBasics = cache(async (actor: Actor): Promise<boolean> => {
+  if (actor.signedInAs || !getGlobalPermissions(actor).has('staff:manage')) {
+    return false;
+  }
+  return isBasicsMissing(await readSetupGuide(appContext.db));
+});
+
+/** Which visitors {@link getActor} lets through that it would otherwise send elsewhere. */
+export interface ActorOptions {
+  /**
+   * Let users without the MFA their role requires through: the account pages
+   * and the setup's step for it only. It lets staff Admins who haven't
+   * filled in the setup's basics through too, since that step comes later.
+   */
+  allowMissingMfa?: boolean;
+  /** Let staff Admins who haven't filled in the setup's basics through: that step only. */
+  allowMissingBasics?: boolean;
+}
+
+/**
  * Returns the signed-in user with their roles, or redirects to sign-in. The
  * MFA rules it applies are in `src/lib/authz/mfa/`:
  *
@@ -126,19 +154,26 @@ const MFA_SETUP_PATH = '/account/security?setup=required';
  * - Users whose role requires MFA but who don't have it (`mustSetUpMfa`) are
  *   sent to the Security page to set it up. Only the account pages (and the
  *   navigation around them) pass `allowMissingMfa`, so that's the one place
- *   they can still go.
+ *   they can still go. While the guided setup misses its basics, a staff
+ *   Admin goes to the setup's own step for it instead, which passes it too.
+ * - Staff Admins go to the setup's Basics step while it's missing
+ *   (`missesSetupBasics`, decision 0097), once they have their MFA.
  *
  * A staff member signed in as a user is never sent to confirm: the session is
  * theirs, and `getOptionalActor` checked it already. They are sent to the
  * Security page like the user would be, since that's what the user sees.
  *
  * @param options - Options.
- * @param options.allowMissingMfa - Let users without required MFA set up through (account pages only).
+ * @param options.allowMissingMfa - Let users without required MFA set up through (the account pages
+ *   and the setup's step for it only).
+ * @param options.allowMissingBasics - Let staff Admins through whose setup misses its basics (the
+ *   setup's Basics step only).
  * @returns The actor.
  */
 export async function getActor({
   allowMissingMfa = false,
-}: { allowMissingMfa?: boolean } = {}): Promise<Actor> {
+  allowMissingBasics = false,
+}: ActorOptions = {}): Promise<Actor> {
   const actor = await getOptionalActor();
   if (!actor) {
     redirect('/auth');
@@ -147,8 +182,15 @@ export async function getActor({
     const current = (await headers()).get(PATHNAME_HEADER);
     redirect(`/auth/verify?callbackURL=${encodeURIComponent(getSafeRedirectPath(current))}`);
   }
-  if (mustSetUpMfa(actor) && !allowMissingMfa) {
-    redirect(MFA_SETUP_PATH);
+  if (allowMissingMfa) {
+    return actor;
+  }
+  const basicsMissing = await missesSetupBasics(actor);
+  if (mustSetUpMfa(actor)) {
+    redirect(basicsMissing ? setupPath('security') : MFA_SETUP_PATH);
+  }
+  if (basicsMissing && !allowMissingBasics) {
+    redirect(setupPath('basics'));
   }
   return actor;
 }
@@ -213,10 +255,14 @@ export async function requireCompanyAccess(
  * (`src/server/page-metadata.ts`).
  *
  * @param permission - The permission the page requires.
+ * @param options - Whom to let through ({@link ActorOptions}); only the setup's steps pass any.
  * @returns The actor.
  */
-export async function requireGlobalPermission(permission: Permission): Promise<Actor> {
-  const actor = await getActor();
+export async function requireGlobalPermission(
+  permission: Permission,
+  options: ActorOptions = {},
+): Promise<Actor> {
+  const actor = await getActor(options);
   if (!getGlobalPermissions(actor).has(permission)) {
     notFound();
   }

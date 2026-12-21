@@ -102,6 +102,20 @@ describe('TwoFactorCard', () => {
       expect(push).toHaveBeenCalledWith(CONFIRM_SIGN_IN_CHANGE_URL);
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
+
+    it('comes back to its own anchor on a page that gives it one, with that page’s text', async () => {
+      const user = userEvent.setup();
+      render(
+        <ConfirmationWindow windowOpen={false} returnTo="/setup/security">
+          <TwoFactorCard {...off} id="setup-two-step" description="Enter a code from an app." />
+        </ConfirmationWindow>,
+      );
+      expect(screen.getByText('Enter a code from an app.')).toBeInTheDocument();
+      expect(screen.queryByText(/or from an email/)).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Use an authenticator app' }));
+      expect(push).toHaveBeenCalledWith(confirmChangeUrl('/setup/security#setup-two-step'));
+    });
   });
 
   describe('while the window is open', () => {

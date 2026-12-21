@@ -36,16 +36,14 @@ const KEEPS_ADIUTOR: Readonly<Record<string, string>> = {
     'what the name replaces, Adiutor, and the credit it adds',
   'admin.addCompany.form.namePlaceholder': 'an example of a company’s name',
   'admin.settings.email.server.fromNameHint': 'an example of the name mail apps show',
-  'auth.setup.title': 'setting up the software, before the staff have a name',
-  'auth.setup.heading': 'setting up the software, before the staff have a name',
-  'auth.setup.submit': 'setting up the software, before the staff have a name',
-  'auth.setup.staffNamePlaceholder': 'the name the staff get unless setup names them',
-  'auth.setup.staffNameHint': 'what the name replaces, Adiutor, before the staff have a name',
   'common.poweredBy': 'the credit to the software, once the staff have a name of their own',
   'common.poweredByBuild':
     'the credit to the software with its version or commit, for staff Admins',
   'common.adiutorBuild': 'the software’s version or commit, for staff Admins',
   'emails.layout.poweredBy': 'the credit to the software, once the staff have a name of their own',
+  'setup.title': 'setting up the software, before the staff have a name',
+  'setup.steps.account.intro': 'setting up the software, before the staff have a name',
+  'setup.basics.nameHint': 'what the name replaces, Adiutor',
 };
 
 /** The names a text is read with: Adiutor's own, and a name like a team's. */

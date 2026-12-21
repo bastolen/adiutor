@@ -42,6 +42,7 @@ export const user = pgTable('user', {
   mfaRecommendationDismissedAt: timestamp('mfa_recommendation_dismissed_at', {
     withTimezone: true,
   }),
+  setupNoticeDismissedAt: timestamp('setup_notice_dismissed_at', { withTimezone: true }),
   allowStaffSignIn: boolean('allow_staff_sign_in').default(true).notNull(),
   avatarSource: text('avatar_source', {
     enum: ['initials', 'github', 'google'],

@@ -1,5 +1,6 @@
 /**
- * @file First-run setup: naming the staff and creating its first Admin.
+ * @file First-run setup: marking Adiutor set up and creating its first Admin,
+ * and starting the guided setup that asks for the rest (decision 0097).
  *
  * Setup works only while Adiutor isn't set up yet: the `setup.completed_at`
  * setting, which setup writes, isn't there. Once it is, setup is refused, so
@@ -19,6 +20,7 @@ import { PLATFORM_ADMIN_ROLE } from '@/lib/authz/roles';
 import { firstRow } from '@/lib/defined';
 import { DEFAULT_LOCALE, type Locale, LOCALES } from '@/lib/i18n/locales';
 import { DEFAULT_TIME_ZONE, isTimeZone } from '@/lib/i18n/time-zones';
+import type { SetupGuide } from '@/lib/setup';
 import {
   emailSchema,
   localeSchema,
@@ -27,13 +29,13 @@ import {
   staffNameSchema,
 } from '@/lib/validation';
 
-import { recordEvent } from './audit';
-import { withMfaPromotion } from './auth/mfa-promotion';
-import addPasswordCredential from './auth/password-credential';
-import type { ServiceContext } from './context';
-import { isUniqueViolation, ServiceError } from './errors';
-import { nameBuiltInRequestTypes } from './requests';
-import { addSetting, readSettings, writeSettings } from './settings';
+import { recordEvent } from '../audit';
+import { withMfaPromotion } from '../auth/mfa-promotion';
+import addPasswordCredential from '../auth/password-credential';
+import type { ServiceContext } from '../context';
+import { isUniqueViolation, ServiceError } from '../errors';
+import { nameBuiltInRequestTypes } from '../requests';
+import { addSetting, readSettings, updateSetting, writeSettings } from '../settings';
 
 /**
  * The error for setting up an installation that's already set up.
@@ -73,8 +75,11 @@ export async function isWebSetupOpen(db: DatabaseOrTransaction): Promise<boolean
 
 /** Input for {@link setUpPlatform}. */
 export interface SetupInput {
-  /** The staff name, e.g. "Adiutor". */
-  staffName: string;
+  /**
+   * The name users see, e.g. "Adiutor". Left out by the web form, which asks
+   * for it in the setup's Basics step: "Adiutor" shows until then.
+   */
+  staffName?: string;
   /** The first Admin's display name. */
   name: string;
   /** The first Admin's email address. */
@@ -115,6 +120,19 @@ interface SetupOptions {
   allowExistingAccount?: boolean;
 }
 
+/**
+ * How far the guided setup is once a new Admin's account is made: the web
+ * form leaves the basics to the setup's own step, and the command line was
+ * given them. An existing account the command line makes the Admin starts
+ * none: it recovers an installation that was in use.
+ *
+ * @param fromCommandLine - Whether the command line runs setup.
+ * @returns The progress to start with.
+ */
+function startingGuide(fromCommandLine: boolean): SetupGuide {
+  return { steps: fromCommandLine ? { basics: 'done' } : {}, finishedAt: null };
+}
+
 /** What {@link setUpPlatform} did. */
 export interface SetupResult {
   /** The Admin's user ID. */
@@ -126,8 +144,9 @@ export interface SetupResult {
 }
 
 /**
- * Names the staff, sets Adiutor's default language and time zone and makes
- * the given person its Admin, in one transaction. A
+ * Names the staff (when given a name), sets Adiutor's default language and
+ * time zone, makes the given person its Admin and starts the guided setup
+ * for a new one ({@link startingGuide}), in one transaction. A
  * new Admin's email address counts as verified: whoever runs setup owns the
  * installation, and Better Auth would otherwise delete the password at their
  * first email-link sign-in (it removes sign-in methods of unverified accounts
@@ -161,7 +180,8 @@ export async function setUpPlatform(
   options: SetupOptions = {},
 ): Promise<SetupResult> {
   const allowExisting = options.allowExistingAccount === true;
-  const staffName = staffNameSchema.parse(input.staffName);
+  const staffName =
+    input.staffName === undefined ? undefined : staffNameSchema.parse(input.staffName);
   const name = nameSchema.parse(input.name);
   const email = emailSchema.parse(input.email);
   const defaultLocale =
@@ -189,6 +209,13 @@ export async function setUpPlatform(
       }
       // First, so a second setup at the same moment waits here and then fails on the key.
       await addSetting(tx, 'setup.completed_at', new Date());
+      if (allowExisting) {
+        // A guided setup that was started before the mark was lost: the command has its basics.
+        await updateSetting(tx, 'setup.guide', (guide) => ({
+          ...guide,
+          steps: { ...guide.steps, basics: 'done' },
+        }));
+      }
       // Every language there is now, so one added later starts off (decision 0029).
       await writeSettings(tx, {
         'staff.name': staffName,
@@ -269,6 +296,7 @@ export async function setUpPlatform(
       if (passwordHash) {
         await addPasswordCredential(tx, { userId, email, passwordHash });
       }
+      await writeSettings(tx, { 'setup.guide': startingGuide(allowExisting) });
       return { userId, email, createdUser: true };
     });
   } catch (error) {
