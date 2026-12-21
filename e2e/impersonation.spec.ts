@@ -216,6 +216,9 @@ test('a Manager signed in as a Watcher sees their account pages without devices'
   // The Manager's sign-in code is a strong confirmation too.
   await signIn(page, STEP_UP_MANAGER);
   await signInAsUser(page, CLIENT_WATCHER.name);
+  // The dashboard shows theirs, without the advice to protect the account, which only they can take.
+  await expect(page.getByRole('region', { name: 'Your company' })).toBeVisible();
+  await expect(page.getByText('Protect your account')).toHaveCount(0);
 
   await page.goto('/account/security');
   await expect(page.getByRole('main')).toContainText(

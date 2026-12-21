@@ -4,6 +4,7 @@
     "welcome": "Welkom, {name}",
     "staffDescription": "Werk aan verzoeken, open een bedrijf, of bekijk alle gebruikers.",
     "companyDescription": "{canRaise, select, yes {Dien een verzoek in, of bekijk hoe het met de openstaande verzoeken gaat.} other {Bekijk hoe het met de openstaande verzoeken gaat.}}",
+    "noCompanyDescription": "Je bent nu geen lid van een actief bedrijf. Zodra je dat wel bent, staan de verzoeken ervan hier.",
     "mfaRecommendation": {
       "label": "Accountbeveiliging",
       "title": "Beveilig je account",
@@ -33,11 +34,11 @@
       },
       "assigned": {
         "title": "Aan jou toegewezen",
-        "description": "{count, plural, =0 {Er is nu niets aan je toegewezen.} one {# actief verzoek is aan je toegewezen.} other {# actieve verzoeken zijn aan je toegewezen.}}"
+        "description": "{count, plural, one {# actief verzoek is aan je toegewezen.} other {# actieve verzoeken zijn aan je toegewezen.}}"
       },
       "overdue": {
         "title": "Te laat",
-        "description": "{count, plural, =0 {Geen verzoeken zijn te laat.} one {# verzoek heeft een verstreken deadline.} other {# verzoeken hebben een verstreken deadline.}}"
+        "description": "{count, plural, one {# verzoek heeft een verstreken deadline.} other {# verzoeken hebben een verstreken deadline.}}"
       },
       "projects": {
         "title": "Projecten",
@@ -45,7 +46,7 @@
       },
       "myTasks": {
         "title": "Mijn taken",
-        "description": "{count, plural, =0 {Er zijn geen open taken aan je toegewezen.} one {# open taak is aan je toegewezen.} other {# open taken zijn aan je toegewezen.}}"
+        "description": "{count, plural, one {# open taak is aan je toegewezen.} other {# open taken zijn aan je toegewezen.}}"
       },
       "users": {
         "title": "Gebruikers",
