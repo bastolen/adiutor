@@ -30,7 +30,8 @@
       "view": "View",
       "viewNamed": "View {name}",
       "done": "Done",
-      "saving": "Saving…"
+      "saving": "Saving…",
+      "copy": "Copy"
     },
     "onOff": {
       "on": "On",
@@ -285,6 +286,7 @@
       "putBack": "{reference} stays where it was.",
       "cardsPerLane": "Cards per lane",
       "cardsPerLaneOption": "{size, number} cards per lane"
-    }
+    },
+    "readGuide": "Read the guide"
   }
 }

@@ -33,6 +33,7 @@ import { replyNoticeEmail } from './reply-notice';
 import { requestUpdateEmail } from './request-update';
 import { resetPasswordEmail } from './reset-password';
 import { securityNoticeEmail } from './security-notice';
+import { signInProviderChangedEmail } from './sign-in-provider-changed';
 import { smtpChangedEmail } from './smtp-changed';
 import { smtpTestEmail } from './smtp-test';
 import { staffAdminAddedEmail } from './staff-admin-added';
@@ -914,6 +915,43 @@ describe('staff-made changes', () => {
       url,
     });
     expect(offByNobody.text).toContain('Replies by email were turned off on Adiutor.');
+  });
+
+  it('tells the staff Admins what happened to signing in with a provider', async () => {
+    const url = `${appUrl}/admin/settings#sign-in-providers`;
+    const props = {
+      ...english,
+      provider: 'GitHub',
+      givesMfa: true,
+      byName: 'Jane Admin',
+      url,
+    } as const;
+    const on = await signInProviderChangedEmail('alex@adiutor.test', {
+      ...props,
+      change: 'turned_on',
+    });
+    expect(on.subject).toBe('Signing in with GitHub was set up on Adiutor');
+    expect(on.text).toContain('Jane Admin set up signing in with GitHub on Adiutor.');
+    expect(on.text).not.toContain('second step');
+    expectBasics(on, url);
+
+    const changed = await signInProviderChangedEmail('alex@adiutor.test', {
+      ...props,
+      change: 'changed',
+      byName: null,
+    });
+    expect(changed.subject).toBe('Signing in with GitHub changed on Adiutor');
+    expect(changed.text).toContain(
+      'The client ID or secret for signing in with GitHub was changed on Adiutor.',
+    );
+
+    const off = await signInProviderChangedEmail('alex@adiutor.test', {
+      ...props,
+      change: 'turned_off',
+    });
+    expect(off.subject).toBe('Signing in with GitHub was turned off on Adiutor');
+    expect(off.text).toContain('Two-factor authentication at GitHub no longer counts');
+    expectBasics(off, url);
   });
 });
 
@@ -2320,6 +2358,27 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
         replyAddress: null,
         replyAddressChanged: false,
         byName: null,
+        url,
+      });
+      return { email, url };
+    },
+    /**
+     * The "signing in with a provider was turned off" email.
+     *
+     * @param locale - The language.
+     * @param brand - The brand, if any.
+     * @returns The email and its main link.
+     */
+    'sign-in provider turned off': async (locale, brand) => {
+      const url = `${appUrl}/admin/settings#sign-in-providers`;
+      const email = await signInProviderChangedEmail('alex@adiutor.test', {
+        appUrl,
+        locale,
+        brand,
+        provider: 'GitHub',
+        change: 'turned_off',
+        givesMfa: true,
+        byName: 'Jane Admin',
         url,
       });
       return { email, url };

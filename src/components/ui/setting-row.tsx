@@ -28,6 +28,8 @@ export function SettingList({ children }: { children: ReactNode }) {
 interface SettingRowProps {
   /** The setting's name, e.g. "Default time zone". */
   name: string;
+  /** A decorative icon before the name, e.g. a provider's logo. */
+  icon?: ReactNode;
   /** What it's set to now: text, or a picture, swatches or a badge with their text. */
   value: ReactNode;
   /** A quieter line below the value, e.g. why it can't be changed here. */
@@ -44,7 +46,13 @@ interface SettingRowProps {
  * and are centred otherwise. Long values (an address, a folder)
  * wrap anywhere.
  */
-export default function SettingRow({ name, value, note = null, children = null }: SettingRowProps) {
+export default function SettingRow({
+  name,
+  icon = null,
+  value,
+  note = null,
+  children = null,
+}: SettingRowProps) {
   return (
     <li
       className={cn(
@@ -52,7 +60,10 @@ export default function SettingRow({ name, value, note = null, children = null }
         note && 'sm:items-baseline',
       )}
     >
-      <span className="col-start-1 row-start-1 text-sm font-medium text-foreground">{name}</span>
+      <span className="col-start-1 row-start-1 flex items-center gap-2 text-sm font-medium text-foreground">
+        {icon}
+        <span>{name}</span>
+      </span>
       <div className="col-span-2 col-start-1 row-start-2 flex min-w-0 flex-col gap-1 sm:col-span-1 sm:col-start-2 sm:row-start-1">
         <div className="text-sm wrap-anywhere text-foreground">{value}</div>
         {note && (

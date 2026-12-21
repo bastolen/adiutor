@@ -9,6 +9,7 @@ import { type MfaRole, requiresMfa } from './requirement';
 import {
   confirmProviderChange,
   mfaDowngradeBlocks,
+  needsProviderForMfa,
   type SignInChange,
   type UnconfirmedProviderAccount,
   wouldEndMfa,
@@ -46,6 +47,22 @@ describe('the Security page rules', () => {
       );
     },
   );
+});
+
+describe('needsProviderForMfa', () => {
+  it('is true only for a role that requires MFA and has it from that provider alone', () => {
+    expect(needsProviderForMfa(githubOnly, 'manager', 'github', WITH_GITHUB)).toBe(true);
+    // The role doesn't require it, another provider is turned off, or a passkey is left.
+    expect(needsProviderForMfa(githubOnly, 'support', 'github', WITH_GITHUB)).toBe(false);
+    expect(needsProviderForMfa(githubOnly, null, 'github', WITH_GITHUB)).toBe(false);
+    expect(needsProviderForMfa(githubOnly, 'manager', 'google', WITH_GITHUB)).toBe(false);
+    expect(
+      needsProviderForMfa({ ...githubOnly, passkeyCount: 1 }, 'manager', 'github', WITH_GITHUB),
+    ).toBe(false);
+    // Off already, or no MFA at all: there's none to lose.
+    expect(needsProviderForMfa(githubOnly, 'manager', 'github', WITHOUT_GITHUB)).toBe(false);
+    expect(needsProviderForMfa(bare, 'manager', 'github', WITH_GITHUB)).toBe(false);
+  });
 });
 
 describe('wouldRemoveRequiredMfa and mfaDowngradeBlocks', () => {

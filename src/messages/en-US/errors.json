@@ -240,6 +240,19 @@
         "folder": "The mailbox refused to create the Processed folder that read mails move to. Create it yourself, or check what the account may do."
       }
     },
+    "signInProviders": {
+      "fromEnvironment": "The server’s environment chooses these credentials, so they can’t be changed here.",
+      "confirmationRequired": "Confirm it’s you with your second step before changing how people sign in.",
+      "secretNeeded": "Give the client secret too: a saved one is only kept for the same client ID.",
+      "keepsYourMfa": "This is your only second step, which your role requires. Set up a passkey or an authenticator app first.",
+      "changedMeanwhile": "The saved client secret can’t be kept: someone changed this provider while you were saving. Try again.",
+      "check": {
+        "refused": "The provider refused the client ID or the client secret. Check them.",
+        "callback": "The provider doesn’t know this site’s callback address. Add it there, then try again.",
+        "unreachable": "The provider couldn’t be reached, so the credentials weren’t checked. Try again in a moment.",
+        "unexpected": "The provider gave an unexpected answer, so the credentials weren’t checked. Try again later."
+      }
+    },
     "branding": {
       "typeNotAllowed": "Choose a PNG or JPEG image.",
       "empty": "That file is empty.",

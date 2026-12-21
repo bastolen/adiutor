@@ -6,7 +6,6 @@ import { APIError } from 'better-auth/api';
 
 import { db } from '@/db';
 import { mfaGivingProviders, requiresMfa, wouldEndMfa } from '@/lib/authz/mfa';
-import { availableProviders } from '@/lib/sign-in/providers';
 
 import { loadMfaContext } from '../mfa-state';
 import { checkUnderSignInChangeLock } from './change-lock';
@@ -65,20 +64,16 @@ async function refuseResetEndingMfa(ctx: AuthGuardContext, userId: string): Prom
   if (!mfa) {
     return;
   }
-  const { mfaRole, state } = mfa;
+  const { mfaRole, state, available } = mfa;
   if (state.hasPassword) {
     return;
   }
-  if (!wouldEndMfa(state, mfaRole, { kind: 'set_password' }, availableProviders)) {
+  if (!wouldEndMfa(state, mfaRole, { kind: 'set_password' }, available)) {
     return;
   }
   throw new APIError(
     'FORBIDDEN',
-    resetEndsProviderMfaBody(
-      ctx,
-      mfaGivingProviders(state, availableProviders),
-      requiresMfa(mfaRole),
-    ),
+    resetEndsProviderMfaBody(ctx, mfaGivingProviders(state, available), requiresMfa(mfaRole)),
   );
 }
 

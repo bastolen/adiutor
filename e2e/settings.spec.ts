@@ -2,7 +2,7 @@
  * @file End-to-end tests for Settings: the staff's name, the brand colours,
  * the logo and the icon made from it, light and dark mode, the request
  * number prefix, request types, tags, custom fields, where attached files are kept (and the
- * storage chosen kept through confirming it's you), inviting staff, staff
+ * storage chosen kept through confirming it's you), signing in with GitHub, inviting staff, staff
  * roles and the last-Admin guard, confirming it's you before giving a staff
  * role or a company's Admin role, and the addresses of the tabs merged into
  * others. A test that changes a setting puts it back.
@@ -32,6 +32,7 @@ import {
   setDefaultTimeFormat,
   setDefaultTimeZone,
   setRequestPrefix,
+  setSignInProvider,
   setStaffName,
   smtpSettingRow,
   withTestDatabase,
@@ -630,6 +631,66 @@ test('an Admin sets up the mail server, which is tried with a test email first',
     'A password is saved. Leave this empty to keep it while the server, port and username stay the same.',
   );
   await expect(page.getByText('No mail server is set up yet')).toBeHidden();
+});
+
+test('an Admin sees GitHub sign-in set up, and turns it off knowing whose second step goes', async ({
+  browser,
+  page,
+  putBack,
+}) => {
+  putBack(() => setSignInProvider('github', null));
+  await signIn(page, PLATFORM_ADMIN);
+  await page.goto('/admin/settings');
+  const row = settingRow(page, 'GitHub');
+  await expect(row).toContainText('Off');
+  await page.getByRole('button', { name: 'Set up GitHub' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Sign in with GitHub' });
+  await expect(dialog.getByRole('group', { name: 'Callback address' })).toContainText(
+    `${E2E_BASE_URL}/api/auth/callback/github`,
+  );
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+
+  // Saving asks GitHub itself, so the credentials are stored as Settings keeps them.
+  await setSignInProvider('github', 'adiutor-tests-client');
+  const visitor = await browser.newContext();
+  const signInPage = await visitor.newPage();
+  const continueWithGitHub = signInPage.getByRole('button', { name: 'Continue with GitHub' });
+  await signInPage.goto('/sign-in');
+  await expect(continueWithGitHub).toBeVisible();
+
+  await page.reload();
+  await expect(row).toContainText('Client ID adiutor-tests-client');
+  await page.getByRole('button', { name: 'Edit GitHub' }).click();
+  await expect(dialog.getByRole('textbox', { name: 'Client ID' })).toHaveValue(
+    'adiutor-tests-client',
+  );
+  await expect(dialog.getByLabel('Client secret')).toHaveValue('');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+
+  // One seeded Manager signs in only with GitHub, which is their second step.
+  await page.getByRole('button', { name: 'Turn off GitHub' }).click();
+  const question = page.getByRole('alertdialog', { name: 'Turn off sign-in with GitHub?' });
+  await expect(question).toContainText(
+    '1 person has no other second step while their role requires one',
+  );
+  await question.getByRole('button', { name: 'Turn off GitHub' }).click();
+  await expect(toasts(page)).toContainText('Sign-in with GitHub turned off.');
+  await expect(row).toContainText('Off');
+  await expect(page.getByRole('button', { name: 'Set up GitHub' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Turn off GitHub' })).toHaveCount(0);
+  // The button that was pressed is gone, so the keyboard goes on from its card.
+  await expect(page.getByRole('heading', { name: 'Sign in with GitHub or Google' })).toBeFocused();
+  await waitForEmailAbout(
+    PLATFORM_ADMIN.email,
+    `Signing in with GitHub was turned off on ${STAFF_NAME}`,
+  );
+
+  await signInPage.reload();
+  await expect(signInPage.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(continueWithGitHub).toHaveCount(0);
+  await visitor.close();
 });
 
 test('an Admin adds a request type, which a company raises requests with until it’s archived', async ({

@@ -7,8 +7,10 @@ steps are in [Multi-factor authentication](mfa.md), the protections around sign-
 ## Sign-in methods
 
 On `/auth`: email and password, passkey, magic link, and the OAuth providers
-in `OAUTH_PROVIDERS` (`src/lib/sign-in/oauth-providers.ts`: GitHub and Google), each shown when its
-credentials are set in `.env`. Saved passkeys are also offered in the browser's
+in `OAUTH_PROVIDERS` (`src/lib/sign-in/oauth-providers.ts`: GitHub and Google), each shown while it's
+on: its credentials are in the server's environment, or a staff Admin saved them in Settings
+(`src/server/auth/providers.ts`, read for each request;
+[decision 0096](decisions/0096-sign-in-providers-in-settings.md)). Saved passkeys are also offered in the browser's
 suggestions for the email field. The method used last in that browser is marked "Last used" (Better
 Auth's `lastLoginMethod` plugin, a cookie only). OAuth callback URLs are
 `<BETTER_AUTH_URL>/api/auth/callback/<provider ID>`, e.g. `.../callback/github`. Adding a provider

@@ -22,7 +22,6 @@ import {
   OAUTH_PROVIDERS,
   type OAuthProvider,
 } from '@/lib/sign-in/oauth-providers';
-import { availableProviders } from '@/lib/sign-in/providers';
 
 import { assertNotSignedInAs } from '../access';
 import type { Actor } from '../actor';
@@ -31,6 +30,7 @@ import type { ServiceContext } from '../context';
 import { notFoundError, parseId, ServiceError } from '../errors';
 import { checkCurrentPassword, INVALID_PASSWORD_CODE } from './current-password';
 import { loadMfaContext } from './mfa-state';
+import { loadAvailableProviders } from './providers';
 import { withSignInChangeLock } from './sign-in-change-lock';
 
 /**
@@ -129,6 +129,7 @@ export async function listConnectedProviders(
   ctx: Pick<ServiceContext, 'db'>,
   userId: string,
 ): Promise<ConnectedProviderDetails[]> {
+  const available = await loadAvailableProviders(ctx.db);
   const rows = await ctx.db
     .select({
       id: account.id,
@@ -146,10 +147,7 @@ export async function listConnectedProviders(
     provider: row.provider as OAuthProvider,
     // Cleaned again when shown, like when it was stored.
     accountName: cleanAccountName(row.accountName),
-    givesMfa: givesMfa(
-      { providerId: row.provider, mfaVerified: row.mfaVerified },
-      availableProviders,
-    ),
+    givesMfa: givesMfa({ providerId: row.provider, mfaVerified: row.mfaVerified }, available),
   }));
 }
 
@@ -198,7 +196,7 @@ export async function confirmConnectedProvider(
     const mfa = await loadMfaContext(ctx.db, actor.id);
     // Judged with its own provider and MFA, as the Security page judges it (`mfaDowngradeBlocks`).
     const change = confirmProviderChange(found);
-    if (mfa && wouldRemoveRequiredMfa(mfa.state, mfa.mfaRole, change, availableProviders)) {
+    if (mfa && wouldRemoveRequiredMfa(mfa.state, mfa.mfaRole, change, mfa.available)) {
       throw new ServiceError('forbidden', 'errors.signIn.mfaRequiredForRole');
     }
     const [updated] = await ctx.db
@@ -214,7 +212,10 @@ export async function confirmConnectedProvider(
       actorUserId: actor.id,
       targetUserId: actor.id,
       // Whether it's a second step now, for the user's Recent activity.
-      details: { providerId: updated.providerId, givesMfa: givesMfa(change, availableProviders) },
+      details: {
+        providerId: updated.providerId,
+        givesMfa: mfa !== null && givesMfa(change, mfa.available),
+      },
     });
   });
 }
@@ -251,7 +252,7 @@ export async function setFirstPassword(
     const mfa = await loadMfaContext(ctx.db, actor.id);
     if (
       mfa &&
-      wouldRemoveRequiredMfa(mfa.state, mfa.mfaRole, { kind: 'set_password' }, availableProviders)
+      wouldRemoveRequiredMfa(mfa.state, mfa.mfaRole, { kind: 'set_password' }, mfa.available)
     ) {
       throw new ServiceError('forbidden', 'errors.signIn.mfaRequiredForRole');
     }

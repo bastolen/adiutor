@@ -771,6 +771,37 @@ test.describe('signed in', () => {
     await expect(edit).toBeFocused();
   });
 
+  test('a sign-in provider’s dialog goes from Copy to the fields, the guide and its buttons', async ({
+    page,
+  }) => {
+    // Only browsed with Tab: nothing is saved. Opening it needs a recent second step.
+    await backdateMfaConfirmation(PLATFORM_ADMIN.email, 0);
+    await page.goto('/admin/settings');
+    await whenHydrated(page);
+    const setUp = page.getByRole('button', { name: 'Set up GitHub' });
+    await setUp.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Sign in with GitHub' });
+    await expect(dialog).toBeVisible();
+    await pressUntilFocused(page, 'Tab', dialog.getByRole('button', { name: 'Copy' }));
+    await inOrder(
+      [
+        dialog.getByRole('textbox', { name: 'Client ID' }),
+        dialog.getByLabel('Client secret'),
+        dialog.getByRole('link', { name: /^Read the guide/ }),
+        dialog.getByRole('button', { name: 'Cancel' }),
+        dialog.getByRole('button', { name: 'Save and turn on' }),
+      ],
+      async (control) => {
+        await page.keyboard.press('Tab');
+        await expect(control).toBeFocused();
+      },
+    );
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(setUp).toBeFocused();
+  });
+
   test('a colour field’s swatch and text are reached in turn, the swatch with a visible ring', async ({
     page,
   }) => {

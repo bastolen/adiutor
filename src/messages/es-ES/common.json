@@ -30,7 +30,8 @@
       "view": "Ver",
       "viewNamed": "Ver {name}",
       "done": "Listo",
-      "saving": "Guardando…"
+      "saving": "Guardando…",
+      "copy": "Copiar"
     },
     "onOff": {
       "on": "Activado",
@@ -285,6 +286,7 @@
       "putBack": "{reference} se queda donde estaba.",
       "cardsPerLane": "Tarjetas por columna",
       "cardsPerLaneOption": "{size, number} tarjetas por columna"
-    }
+    },
+    "readGuide": "Lee la guía"
   }
 }

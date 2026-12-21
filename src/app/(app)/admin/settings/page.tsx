@@ -5,6 +5,7 @@
  * format, light and dark mode, and whether the staff run projects (decision 0088); the Email
  * card (`email/`) the mail server and the mailbox replies come in, high on
  * the first tab since nobody gets a sign-in link without a mail server; the
+ * next card (`sign-in/`) signing in with GitHub and Google (decision 0096); the
  * Branding card (`appearance/`) the logo, the browser tab icon and the brand
  * colours. Each is a row with its value now and a dialog that changes it.
  * Platform Admins only (`staff:manage`). The heading and tabs come from the
@@ -40,6 +41,7 @@ import DefaultTimeFormatDialog from './default-time-format-dialog';
 import DefaultTimeZoneDialog from './default-time-zone-dialog';
 import EmailSettingsCard from './email/email-card';
 import LanguagesDialog from './languages-dialog';
+import SignInProvidersCard from './sign-in/sign-in-providers-card';
 
 /**
  * Page metadata: "Settings · Adiutor" for those who may see the page
@@ -147,6 +149,7 @@ async function GeneralSettings() {
         </SettingList>
       </Card>{' '}
       <EmailSettingsCard />
+      <SignInProvidersCard />
       <BrandingCard actor={actor} forced={forced} staff={settings.name} />
     </ClientMessages>
   );

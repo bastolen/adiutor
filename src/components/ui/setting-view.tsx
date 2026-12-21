@@ -16,8 +16,10 @@ import { useTransientState } from './use-transient-state';
  * Props for {@link SettingView}.
  */
 interface SettingViewProps {
-  /** The setting's name, as its row has it: the dialog's title, and the button's name with "View". */
+  /** The setting's name, as its row has it, which the button is named with ("View …"). */
   name: string;
+  /** The dialog's title, when the setting's name alone doesn't say enough there. Defaults to it. */
+  title?: string;
   /** Why it can't be changed here (`useSetByEnvironment`). */
   description: string;
   /** What was chosen, usually a `DescriptionList`, without any secret. */
@@ -28,7 +30,12 @@ interface SettingViewProps {
  * "View", named with the setting for screen readers, and its dialog. Escape
  * and the close button close it, and focus returns to the button.
  */
-export default function SettingView({ name, description, children }: SettingViewProps) {
+export default function SettingView({
+  name,
+  title = name,
+  description,
+  children,
+}: SettingViewProps) {
   const t = useTranslations('common.actions');
   const [open, setOpen] = useTransientState(false);
   return (
@@ -42,7 +49,7 @@ export default function SettingView({ name, description, children }: SettingView
       >
         {t('view')}
       </Button>
-      <Modal open={open} onOpenChange={setOpen} title={name} description={description}>
+      <Modal open={open} onOpenChange={setOpen} title={title} description={description}>
         {children}
       </Modal>
     </>

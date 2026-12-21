@@ -1098,6 +1098,40 @@
           "repliesTo": "Replies go to {address}."
         }
       },
+      "signInProviders": {
+        "card": {
+          "title": "Sign in with GitHub or Google",
+          "description": "Let people who have an account here also sign in with GitHub or Google. It connects by itself when the email address is the same."
+        },
+        "clientIdNote": "Client ID {clientId}",
+        "needsSecret": "Needs its secret",
+        "secretUnreadable": "The saved client secret can’t be read any more, so nobody can sign in with {provider}. Enter it again.",
+        "keepsOwnMfa": "{provider} is your only second step, which your role requires. Set up a passkey or an authenticator app before you turn it off.",
+        "dialogTitle": "Sign in with {provider}",
+        "dialogDescription": "Register an OAuth app at {provider} with the callback address below, then enter the client ID and secret it gives you.",
+        "callback": {
+          "label": "Callback address",
+          "hints": {
+            "github": "Enter this at GitHub as the authorization callback URL.",
+            "google": "Enter this at Google as an authorized redirect URI."
+          }
+        },
+        "clientId": "Client ID",
+        "clientSecret": "Client secret",
+        "secretHint": "Kept encrypted, and never shown again.",
+        "secretSaved": "A client secret is saved. Leave this empty to keep it while the client ID stays the same.",
+        "whoIsTold": "Saving tries the client ID and secret at {provider} first, then tells every staff Admin, you included.",
+        "saveAndTurnOn": "Save and turn on",
+        "save": "Test and save",
+        "saved": "Saved. People can sign in with {provider}.",
+        "turnOff": {
+          "label": "Turn off",
+          "title": "Turn off sign-in with {provider}?",
+          "description": "Nobody can sign in with {provider} until it’s set up again: people use their password, a passkey or a link by email. {mfa, select, yes {Two-factor authentication at {provider} no longer counts as anyone’s second step. } other {}}{count, plural, =0 {} one {# person has no other second step while their role requires one: they’re asked to set one up, and so is anyone with access to their inbox. } other {# people have no other second step while their role requires one: they’re asked to set one up, and so is anyone with access to their inbox. }}Connected accounts are kept. Every staff Admin is told.",
+          "confirmLabel": "Turn off {provider}",
+          "done": "Sign-in with {provider} turned off."
+        }
+      },
       "integrations": {
         "title": "Integrations · Settings"
       },

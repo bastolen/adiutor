@@ -62,17 +62,17 @@ Read only while Adiutor is built, never by the running app.
 
 ## Sign-in providers
 
-People can also sign in with GitHub or Google once you set them up here. A provider is on when both of its values are set, and off when either is missing. Create the OAuth app at the provider, and give it this callback address: your `BETTER_AUTH_URL`, then `/api/auth/callback/github` or `/api/auth/callback/google`. For example, `https://adiutor.dev/api/auth/callback/github`.
+People can also sign in with GitHub or Google once you set them up, in **Settings** or here. A provider with both of its values set here is on, and **Settings** can't change it. Without them, **Settings** decides. Create the OAuth app at the provider, and give it this callback address: your `BETTER_AUTH_URL`, then `/api/auth/callback/github` or `/api/auth/callback/google`. For example, `https://adiutor.dev/api/auth/callback/github`.
 
-| Variable               | Default | What it does                                                                                                                                                    |
-| ---------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GITHUB_CLIENT_ID`     | none    | The GitHub OAuth app's client ID.                                                                                                                               |
-| `GITHUB_CLIENT_SECRET` | none    | The GitHub OAuth app's client secret. Only while both GitHub values are set does a person's GitHub two-factor authentication count as a second step in Adiutor. |
-| `GOOGLE_CLIENT_ID`     | none    | The Google OAuth client's ID.                                                                                                                                   |
-| `GOOGLE_CLIENT_SECRET` | none    | The Google OAuth client's secret. Google sign-in never counts as a second step.                                                                                 |
+| Variable               | Default | What it does                                                                                                                                                      |
+| ---------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GITHUB_CLIENT_ID`     | none    | The GitHub OAuth app's client ID.                                                                                                                                 |
+| `GITHUB_CLIENT_SECRET` | none    | The GitHub OAuth app's client secret. Only while signing in with GitHub is on does a person's GitHub two-factor authentication count as a second step in Adiutor. |
+| `GOOGLE_CLIENT_ID`     | none    | The Google OAuth client's ID.                                                                                                                                     |
+| `GOOGLE_CLIENT_SECRET` | none    | The Google OAuth client's secret. Google sign-in never counts as a second step.                                                                                   |
 
 :::caution
-Staff Admins, Managers and company Admins who rely on GitHub as their only second step stop counting as protected when you remove the GitHub values. Ask them to add a passkey or an authenticator app first. See [Sign-in providers](/self-hosting/sign-in-providers/).
+Staff Admins, Managers and company Admins who rely on GitHub as their only second step stop counting as protected when signing in with GitHub is turned off, here or in **Settings**. Ask them to add a passkey or an authenticator app first. See [Sign-in providers](/self-hosting/sign-in-providers/).
 :::
 
 ## Email

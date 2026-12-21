@@ -21,4 +21,11 @@ describe('SettingRow', () => {
     expect(zone).toHaveTextContent('Default time zoneUTCFor everyone without their ownEdit');
     expect(largest?.textContent).toBe('Largest file25 MB');
   });
+
+  it('shows an icon before the name', () => {
+    render(<SettingRow name="GitHub" icon={<svg data-testid="icon" />} value="On" />);
+
+    const name = screen.getByText('GitHub');
+    expect(screen.getByTestId('icon').nextElementSibling).toBe(name);
+  });
 });

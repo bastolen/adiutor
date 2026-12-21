@@ -13,13 +13,15 @@ import { afterAll, beforeAll, beforeEach, inject } from 'vitest';
 import { createDatabase, type Database } from '@/db';
 import type { Email } from '@/lib/email';
 import type { Locale } from '@/lib/i18n/locales';
-import { MFA_PROVIDERS } from '@/lib/sign-in/oauth-providers';
-import { availableProviders, configuredProviders } from '@/lib/sign-in/providers';
+import { environmentCredentials } from '@/lib/sign-in/providers';
 import type { ServiceContext } from '@/server/context';
 import { type FileStorage, storageFor } from '@/server/storage';
 import { tidyTaskPeople } from '@/server/tasks';
 
 import emptyDatabase from '../../database/empty-database';
+
+/** What the tests' environment configures (`vitest.config.mts`), put back before each test. */
+const configuredByEnvironment = { ...environmentCredentials };
 
 /** Test service context plus the emails it "sent". */
 export interface TestContext {
@@ -75,11 +77,7 @@ export function setupTestContext(): TestContext {
   beforeEach(async () => {
     sent.length = 0;
     // Every provider that can prove MFA counts as configured again (see `turnOffGitHubSignIn`).
-    availableProviders.splice(
-      0,
-      availableProviders.length,
-      ...MFA_PROVIDERS.filter((provider) => configuredProviders[provider]),
-    );
+    Object.assign(environmentCredentials, configuredByEnvironment);
     await emptyDatabase(db);
   });
 
@@ -96,14 +94,12 @@ export function setupTestContext(): TestContext {
  * configured on this server (the integration tests configure every provider
  * that can prove MFA), so the MFA rules don't count its accounts' two-factor
  * authentication anywhere: as MFA, as a second step or as something to keep.
- * It changes `availableProviders`, which every service passes to the rules;
- * {@link setupTestContext} turns it back on before the next test.
+ * It takes the credentials out of the environment's (`environmentCredentials`),
+ * so Settings decides, where there are none until a test saves them;
+ * {@link setupTestContext} puts them back before the next test.
  */
 export function turnOffGitHubSignIn(): void {
-  const index = availableProviders.indexOf('github');
-  if (index >= 0) {
-    availableProviders.splice(index, 1);
-  }
+  environmentCredentials.github = null;
 }
 
 /**

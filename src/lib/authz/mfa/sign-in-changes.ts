@@ -108,6 +108,27 @@ export function wouldRemoveRequiredMfa(
 }
 
 /**
+ * Checks whether turning a provider's sign-in off for everyone (in
+ * Settings) would leave an account whose role requires MFA without it: its
+ * MFA is that provider's, which only counts while its sign-in is on.
+ *
+ * @param state - The account's setup now.
+ * @param mfaRole - Which MFA rules apply to the user (see {@link mfaRoleOf}), or `null`.
+ * @param provider - The provider to turn off.
+ * @param available - The configured providers that can prove MFA.
+ * @returns Whether it would take away the MFA their role requires.
+ */
+export function needsProviderForMfa(
+  state: MfaState,
+  mfaRole: MfaRole | null,
+  provider: string,
+  available: ProviderAvailability,
+): boolean {
+  const left = available.filter((other) => other !== provider);
+  return requiresMfa(mfaRole) && hasMfa(state, mfaRole, available) && !hasMfa(state, mfaRole, left);
+}
+
+/**
  * Builds the change of confirming a provider account that was connected while
  * signing in with it, so it counts from then on. Unlike connecting a new
  * account, its provider and MFA are known (stored at its sign-in), so it's

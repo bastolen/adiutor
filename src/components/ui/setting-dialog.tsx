@@ -15,8 +15,10 @@ import ActionDialog from './action-dialog';
  * Props for {@link SettingDialog}.
  */
 interface SettingDialogProps {
-  /** The setting's name, as its row has it: the dialog's title, and the button's name with "Edit". */
+  /** The setting's name, as its row has it, which the button is named with ("Edit …"). */
   name: string;
+  /** The dialog's title, when the setting's name alone doesn't say enough there. Defaults to it. */
+  title?: string;
   /** What the setting does, in the dialog. */
   description: ReactNode;
   /** The server action that saves it. */
@@ -50,6 +52,7 @@ interface SettingDialogProps {
  */
 export default function SettingDialog({
   name,
+  title = name,
   description,
   action,
   saveLabel,
@@ -65,7 +68,7 @@ export default function SettingDialog({
       action={action}
       triggerLabel={setUp ? t('setUp') : t('edit')}
       triggerAriaLabel={setUp ? t('setUpNamed', { name }) : t('editNamed', { name })}
-      title={name}
+      title={title}
       description={description}
       confirmLabel={saveLabel}
       tone="primary"

@@ -9,7 +9,6 @@ import { describe, expect, it } from 'vitest';
 
 import { account } from '@/db/schema';
 import { canConfirmSessions, hasMfa } from '@/lib/authz/mfa';
-import { availableProviders } from '@/lib/sign-in/providers';
 
 import {
   connectProvider,
@@ -34,8 +33,8 @@ async function mfaOf(userId: string) {
   }
   return {
     providerAccounts: mfa.state.providerAccounts,
-    hasMfa: hasMfa(mfa.state, mfa.mfaRole, availableProviders),
-    canConfirmSessions: canConfirmSessions(mfa.state, mfa.mfaRole, availableProviders),
+    hasMfa: hasMfa(mfa.state, mfa.mfaRole, mfa.available),
+    canConfirmSessions: canConfirmSessions(mfa.state, mfa.mfaRole, mfa.available),
   };
 }
 

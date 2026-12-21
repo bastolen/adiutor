@@ -305,6 +305,11 @@
       "username": "Indica el nombre de usuario con el que se inicia sesión en el buzón, de 320 caracteres como máximo.",
       "password": "Esa contraseña es demasiado larga."
     },
+    "signInProvider": {
+      "provider": "Elige un proveedor de la lista.",
+      "clientId": "Escribe el ID de cliente tal como lo muestra el proveedor, sin espacios.",
+      "clientSecret": "Escribe el secreto de cliente tal como lo muestra el proveedor, sin espacios."
+    },
     "savedReplyTitle": {
       "empty": "Escribe un título para la respuesta guardada.",
       "tooLong": "Usa como máximo {maximum, number} caracteres para el título de la respuesta guardada.",

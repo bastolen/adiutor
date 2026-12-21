@@ -33,9 +33,9 @@ import { SECURITY_PAGE } from '@/lib/redirect';
 import type { SearchParams } from '@/lib/search-params';
 import { confirmationWindow } from '@/lib/sign-in/confirm-url';
 import { providerList } from '@/lib/sign-in/oauth-providers';
-import { availableProviders, signInProviders } from '@/lib/sign-in/providers';
 import { listOwnApiTokens, readApiEnabled } from '@/server/api';
 import appContext from '@/server/app-context';
+import { loadSignInProviders } from '@/server/auth/providers';
 import { getSecurityOverview } from '@/server/auth/security';
 import { getActor } from '@/server/authz';
 import { serviceErrorMessage } from '@/server/errors';
@@ -75,7 +75,7 @@ async function Security({ searchParams }: { searchParams: Promise<SearchParams> 
     getTranslations('auth'),
     getLocale(),
   ]);
-  const [overview, lastAdminOf, apiOn, tokens, connections] = await Promise.all([
+  const [overview, lastAdminOf, apiOn, tokens, connections, signInProviders] = await Promise.all([
     // A staff member signed in as the user sees the page read-only, with only the personal details
     // they see on the user's page: the service leaves the passkeys' and accounts' names out.
     getSecurityOverview(appContext, actor),
@@ -84,6 +84,7 @@ async function Security({ searchParams }: { searchParams: Promise<SearchParams> 
     readApiEnabled(appContext.db),
     listOwnApiTokens(appContext, actor),
     listOwnConnections(appContext, actor),
+    loadSignInProviders(appContext.db),
   ]);
   const { connected } = overview;
   const message = accountMessage(t, tAuth, params);
@@ -104,10 +105,13 @@ async function Security({ searchParams }: { searchParams: Promise<SearchParams> 
   const blocked = mfaDowngradeBlocks(
     overview.mfaState,
     actor.mfaRole,
-    availableProviders,
+    actor.availableProviders,
     unconfirmed,
   );
-  const giving = providerList(mfaGivingProviders(overview.mfaState, availableProviders), locale);
+  const giving = providerList(
+    mfaGivingProviders(overview.mfaState, actor.availableProviders),
+    locale,
+  );
   // Shown where a password or another connected account would stop provider MFA counting as the
   // MFA a role requires.
   const providerMfaOnly = t('security.providerMfaOnly', { providers: giving });

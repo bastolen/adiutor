@@ -57,6 +57,24 @@ describe('SettingDialog', () => {
     );
   });
 
+  it('takes a title of its own, while the button keeps the setting’s name', async () => {
+    const user = userEvent.setup();
+    render(
+      <SettingDialog
+        name="GitHub"
+        title="Sign in with GitHub"
+        description="Register an app first."
+        action={vi.fn()}
+        saveLabel="Save"
+      >
+        <TextField label="Client ID" name="clientId" />
+      </SettingDialog>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Edit GitHub' }));
+    expect(screen.getByRole('dialog', { name: 'Sign in with GitHub' })).toBeInTheDocument();
+  });
+
   it('closes once it’s saved, and returns focus to the button', async () => {
     const { user, action, edit } = await typeName({ ok: true });
     await user.click(screen.getByRole('button', { name: 'Save name' }));

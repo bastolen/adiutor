@@ -137,6 +137,16 @@
       "adviceOff": "E-mails over verzoeken krijgen geen antwoordadres meer. Herken je dit niet, controleer dan de instellingen voor inkomende mail en de auditlog.",
       "button": "Instellingen voor inkomende mail openen"
     },
+    "signInProviderChanged": {
+      "subject": "{change, select, turned_on {Inloggen met {provider} is ingesteld op {staff}} turned_off {Inloggen met {provider} is uitgezet op {staff}} other {Inloggen met {provider} is gewijzigd op {staff}}}",
+      "reason": "Je ontvangt dit omdat je beheerder van de medewerkers bent op {staff}: beheerders horen het altijd wanneer inloggen met GitHub of Google wijzigt.",
+      "heading": "{change, select, turned_on {Inloggen met {provider} staat aan} turned_off {Inloggen met {provider} staat uit} other {Inloggen met {provider} is gewijzigd}}",
+      "madeBy": "{change, select, turned_on {{by} heeft inloggen met {provider} ingesteld op {staff}.} turned_off {{by} heeft inloggen met {provider} uitgezet op {staff}.} other {{by} heeft de client-ID of het clientgeheim voor inloggen met {provider} gewijzigd op {staff}.}}",
+      "made": "{change, select, turned_on {Inloggen met {provider} is ingesteld op {staff}.} turned_off {Inloggen met {provider} is uitgezet op {staff}.} other {De client-ID of het clientgeheim voor inloggen met {provider} is gewijzigd op {staff}.}}",
+      "mfaEnds": "Tweestapsverificatie bij {provider} telt niet meer als tweede stap. Wie er een nodig heeft en geen andere had, stelt bij de volgende keer inloggen een passkey of een authenticator-app in.",
+      "advice": "Herken je dit niet, controleer dan de inloginstellingen en de auditlog.",
+      "button": "Inloginstellingen openen"
+    },
     "replyNotice": {
       "subject": "Je reactie over {reference} is niet toegevoegd",
       "reason": "Je krijgt dit omdat er een mail kwam als antwoord op een e-mail die {staff} je over een verzoek stuurde.",

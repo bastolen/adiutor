@@ -1,16 +1,12 @@
 /**
- * @file Which sign-in providers are configured on this server, from the
- * environment. Kept out of `src/lib/auth.ts`, so the MFA code can ask without
- * loading the auth config.
+ * @file The sign-in providers' credentials the server's environment gives
+ * (`GITHUB_CLIENT_ID` with `GITHUB_CLIENT_SECRET`, and Google's). They win
+ * over the ones a staff Admin saves in Settings (decision 0096), so whether a
+ * provider's sign-in is on is only known from both: ask
+ * `src/server/auth/providers.ts`, never this file alone.
  */
-import type { ProviderAvailability } from '../authz/mfa';
 import { env } from '../env';
-import {
-  MFA_PROVIDERS,
-  type MfaProvider,
-  OAUTH_PROVIDERS,
-  type OAuthProvider,
-} from './oauth-providers';
+import type { OAuthProvider } from './oauth-providers';
 
 /** A provider's OAuth credentials, both set. */
 export interface ProviderCredentials {
@@ -19,6 +15,9 @@ export interface ProviderCredentials {
   /** The OAuth client secret. */
   clientSecret: string;
 }
+
+/** Each provider's credentials from one source, or `null` when it gives none. */
+export type CredentialsByProvider = Record<OAuthProvider, ProviderCredentials | null>;
 
 /**
  * Pairs a provider's client ID and secret when both are set.
@@ -35,30 +34,12 @@ function credentials(
 }
 
 /**
- * Each provider's OAuth credentials, or `null` when they aren't both set
- * (then its sign-in is off). A new provider needs its credentials read here.
+ * Each provider's credentials from the environment, or `null` when they
+ * aren't both set (then Settings decides). A new provider needs its
+ * credentials read here. (The integration tests change it, to have Settings
+ * decide; see `turnOffGitHubSignIn`.)
  */
-export const providerCredentials: Readonly<Record<OAuthProvider, ProviderCredentials | null>> = {
+export const environmentCredentials: CredentialsByProvider = {
   github: credentials(env.GITHUB_CLIENT_ID, env.GITHUB_CLIENT_SECRET),
   google: credentials(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET),
 };
-
-/** Whether each provider's sign-in is configured: both its OAuth credentials are set. */
-export const configuredProviders: Readonly<Record<OAuthProvider, boolean>> = {
-  github: providerCredentials.github !== null,
-  google: providerCredentials.google !== null,
-};
-
-/** The providers whose sign-in is configured, in the order of `OAUTH_PROVIDERS`. */
-export const signInProviders: readonly OAuthProvider[] = OAUTH_PROVIDERS.filter(
-  (provider) => configuredProviders[provider],
-);
-
-/**
- * The providers that can prove MFA and are configured here, for the MFA rules
- * in `src/lib/authz/mfa/`: provider MFA only counts for these. (A list the
- * integration tests change, to turn a provider off; see `turnOffGitHubSignIn`.)
- */
-export const availableProviders: ProviderAvailability & MfaProvider[] = MFA_PROVIDERS.filter(
-  (provider) => configuredProviders[provider],
-);

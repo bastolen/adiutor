@@ -15,6 +15,7 @@ import {
   type MfaRole,
   mfaRoleOf,
   type MfaState,
+  type ProviderAvailability,
   requiresMfa,
   type SessionMfaInput,
   sessionMfaOf,
@@ -23,9 +24,9 @@ import {
 import type { Permission } from '@/lib/authz/permissions';
 import { COMPANY_ADMIN_ROLE, type CompanyRole, type PlatformRole } from '@/lib/authz/roles';
 import { isTimeZone } from '@/lib/i18n/time-zones';
-import { availableProviders } from '@/lib/sign-in/providers';
 
 import { loadMfaStates } from './auth/mfa-state';
+import { loadAvailableProviders } from './auth/providers';
 
 /**
  * A staff member signed in as the user ("Sign in as", see
@@ -86,6 +87,8 @@ export interface Actor {
    * again under its lock (`withSignInChangeLock`), never from here.
    */
   mfaState: MfaState;
+  /** The providers whose MFA counts now, loaded with the actor (`loadAvailableProviders`). */
+  availableProviders: ProviderAvailability;
   /** Whether their role requires MFA before they can use the app. */
   mfaRequired: boolean;
   /**
@@ -187,7 +190,7 @@ export async function loadActor(
     createdAt?: Date | string | null;
   } = {},
 ): Promise<Actor | null> {
-  const [[found], mfaStates, rows] = await Promise.all([
+  const [[found], mfaStates, rows, availableProviders] = await Promise.all([
     db
       .select({
         id: user.id,
@@ -211,6 +214,7 @@ export async function loadActor(
       .from(membership)
       .innerJoin(company, eq(company.id, membership.companyId))
       .where(eq(membership.userId, userId)),
+    loadAvailableProviders(db),
   ]);
   const mfaState = mfaStates.get(userId);
   // The setup alone is missing when the user was deleted between the queries: they're gone too.
@@ -232,6 +236,7 @@ export async function loadActor(
     memberships: Object.fromEntries(rows.map((row) => [row.companyId, row.role])),
     mfaRole,
     mfaState,
+    availableProviders,
     mfaEnabled: hasMfa(mfaState, mfaRole, availableProviders),
     mfaRequired: requiresMfa(mfaRole),
     canConfirmSessions: canConfirmSessions(mfaState, mfaRole, availableProviders),

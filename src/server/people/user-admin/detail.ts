@@ -13,7 +13,6 @@ import { reactivationNeedsConfirmation } from '@/lib/authz/guards';
 import { type MfaState, type MfaStatus, mfaStatus, requiresMfa } from '@/lib/authz/mfa';
 import type { CompanyRole, PlatformRole } from '@/lib/authz/roles';
 import { OAUTH_PROVIDERS } from '@/lib/sign-in/oauth-providers';
-import { availableProviders } from '@/lib/sign-in/providers';
 import { type Paged, resolveTableState, type TableState } from '@/lib/tables/table-state';
 import { type DeviceSort, USER_COMPANIES_TABLE, type UserCompanySort } from '@/lib/tables/tables';
 
@@ -172,14 +171,14 @@ export async function getUserDetail(
   if (!mfa) {
     throw notFoundError();
   }
-  const { state, mfaRole } = mfa;
+  const { state, mfaRole, available } = mfa;
 
   return {
     ...found,
     staffRole: found.staffRole,
     mfa: {
       ...state,
-      status: mfaStatus(state, mfaRole, availableProviders),
+      status: mfaStatus(state, mfaRole, available),
       required: requiresMfa(mfaRole),
     },
     connectedAccounts,

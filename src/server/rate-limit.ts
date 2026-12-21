@@ -195,6 +195,11 @@ export const RATE_LIMITS = {
    */
   imapTestsPerUser: { limit: 20, windowSeconds: 60 * 60 },
   /**
+   * Sign-in providers' credentials tried on the General tab of Settings, per
+   * staff Admin: each try asks GitHub or Google whether they're right.
+   */
+  providerChecksPerUser: { limit: 20, windowSeconds: 60 * 60 },
+  /**
    * Emails telling one person their emailed replies weren't added: past it,
    * a reply is still refused, without one. Anyone can send a mail to a
    * reply address with that person's name on it.

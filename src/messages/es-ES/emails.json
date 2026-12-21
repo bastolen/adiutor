@@ -137,6 +137,16 @@
       "adviceOff": "Los correos sobre solicitudes dejan de tener dirección de respuesta. Si no reconoces este cambio, revisa los ajustes del correo entrante y el registro de auditoría.",
       "button": "Abrir los ajustes del correo entrante"
     },
+    "signInProviderChanged": {
+      "subject": "{change, select, turned_on {Se ha configurado el inicio de sesión con {provider} en {staff}} turned_off {Se ha desactivado el inicio de sesión con {provider} en {staff}} other {Ha cambiado el inicio de sesión con {provider} en {staff}}}",
+      "reason": "Recibes esto porque eres administrador del personal en {staff}: los administradores del personal reciben un aviso cada vez que cambia el inicio de sesión con GitHub o Google.",
+      "heading": "{change, select, turned_on {El inicio de sesión con {provider} está activado} turned_off {El inicio de sesión con {provider} está desactivado} other {Ha cambiado el inicio de sesión con {provider}}}",
+      "madeBy": "{change, select, turned_on {{by} ha configurado el inicio de sesión con {provider} en {staff}.} turned_off {{by} ha desactivado el inicio de sesión con {provider} en {staff}.} other {{by} ha cambiado el ID de cliente o el secreto de cliente para iniciar sesión con {provider} en {staff}.}}",
+      "made": "{change, select, turned_on {Se ha configurado el inicio de sesión con {provider} en {staff}.} turned_off {Se ha desactivado el inicio de sesión con {provider} en {staff}.} other {Se ha cambiado el ID de cliente o el secreto de cliente para iniciar sesión con {provider} en {staff}.}}",
+      "mfaEnds": "La autenticación en dos pasos de {provider} ya no cuenta como segundo paso. Quien necesite uno y no tenga otro configurará una llave de acceso o una app de autenticación la próxima vez que inicie sesión.",
+      "advice": "Si no reconoces este cambio, revisa los ajustes de inicio de sesión y el registro de auditoría.",
+      "button": "Abrir los ajustes de inicio de sesión"
+    },
     "replyNotice": {
       "subject": "Tu respuesta sobre {reference} no se ha añadido",
       "reason": "Recibes esto porque llegó un correo en respuesta a un correo que {staff} te envió sobre una solicitud.",

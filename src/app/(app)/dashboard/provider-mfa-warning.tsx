@@ -1,7 +1,7 @@
 /**
  * @file Dashboard banner for staff Admins: users whose role requires MFA lost
  * it because a provider that gave it (e.g. GitHub with two-factor
- * authentication) isn't configured on this server (`getProviderMfaWarning`).
+ * authentication) is off (`getProviderMfaWarning`).
  */
 import { ShieldAlert } from 'lucide-react';
 import Link from 'next/link';
@@ -21,7 +21,7 @@ interface ProviderMfaWarningProps {
 /**
  * Says how many users lost their provider MFA, what that means, and links to
  * the users without MFA. It isn't dismissible: it stays until the provider is
- * configured again or they've set up other MFA. Its text comes from the
+ * turned on again or they've set up other MFA. Its text comes from the
  * `dashboard` namespace.
  */
 export default function ProviderMfaWarning({ warning }: ProviderMfaWarningProps) {

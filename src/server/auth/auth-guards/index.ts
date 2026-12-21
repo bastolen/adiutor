@@ -47,3 +47,4 @@ export {
 export { holdSignInChangeLock, releaseSignInChangeLockOf } from './change-lock';
 export { beforeAuthRequest } from './before-request';
 export { SIGN_IN_APP_NAME_PATHS, signInAppNameFor } from './sign-in-app-name';
+export { SOCIAL_PROVIDER_PATHS, socialProvidersFor } from './social-providers';
