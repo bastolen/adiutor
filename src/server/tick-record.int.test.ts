@@ -9,8 +9,8 @@ import { describe, expect, it } from 'vitest';
 
 import { setting } from '@/db/schema';
 
-import { later, saveSettings, setupTestContext } from '../../../tests/integration/helpers';
-import { runTick } from './tick';
+import { later, saveSettings, setupTestContext } from '../../tests/integration/helpers';
+import { runTick } from './jobs';
 import { isTickLate, readLastTick, TICK_LATE_MINUTES } from './tick-record';
 
 const { ctx, db } = setupTestContext();

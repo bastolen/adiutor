@@ -20,6 +20,7 @@ import { assertPermission, getGlobalPermissions } from '../access';
 import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 import { orderTerms, paginate } from '../pagination';
+import { isTickLate, readLastTick } from '../tick-record';
 import type { JobSummary } from './define';
 import { type JobListing, listJobs } from './list';
 import {
@@ -28,7 +29,6 @@ import {
   type QueuedKindListing,
   readFailedQueuedJobs,
 } from './manage-queue';
-import { isTickLate, readLastTick } from './tick-record';
 
 /** A recurring job on the Jobs page. */
 export interface RecurringJobOverview extends JobListing {

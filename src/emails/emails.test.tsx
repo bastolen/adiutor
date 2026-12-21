@@ -810,12 +810,27 @@ describe('staff-made changes', () => {
     const url = `${appUrl}/admin/settings#email-settings`;
     const test = await smtpTestEmail('jane@adiutor.test', {
       ...english,
+      purpose: 'saving',
       server: 'smtp.adiutor.test:587',
       url,
     });
     expect(test.subject).toBe('Adiutor can send email through this mail server');
     expect(test.text).toContain('Adiutor sent this test email through smtp.adiutor.test:587');
     expect(test.text).toContain('saving a mail server on the General tab');
+    expectBasics(test, url);
+  });
+
+  it('tries the mail server in use with a test email that says so', async () => {
+    const url = `${appUrl}/admin/settings#email-settings`;
+    const test = await smtpTestEmail('jane@adiutor.test', {
+      ...english,
+      purpose: 'checking',
+      server: 'smtp.adiutor.test:587',
+      url,
+    });
+    expect(test.text).toContain('through smtp.adiutor.test:587, its mail server.');
+    expect(test.text).toContain('you asked for a test email in the setup guide');
+    expect(test.text).not.toContain('saving');
     expectBasics(test, url);
   });
 
@@ -2321,6 +2336,26 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
         appUrl,
         locale,
         brand,
+        purpose: 'saving',
+        server: 'smtp.adiutor.test:587',
+        url,
+      });
+      return { email, url };
+    },
+    /**
+     * The test email through the mail server in use.
+     *
+     * @param locale - The language.
+     * @param brand - The brand, if any.
+     * @returns The email and its main link.
+     */
+    'mail server check': async (locale, brand) => {
+      const url = `${appUrl}/admin/settings#email-settings`;
+      const email = await smtpTestEmail('jane@adiutor.test', {
+        appUrl,
+        locale,
+        brand,
+        purpose: 'checking',
         server: 'smtp.adiutor.test:587',
         url,
       });

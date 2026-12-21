@@ -12,8 +12,8 @@ import { describe, expect, it } from 'vitest';
 import { jobRun, jobState, queuedJob } from '@/db/schema';
 
 import { saveSettings, setupTestContext, staffActor } from '../../../tests/integration/helpers';
+import { recordTick } from '../tick-record';
 import { getTickWarning, listFailedJobs, listJobRuns, loadJobsOverview } from './overview';
-import { recordTick } from './tick-record';
 
 const { ctx, db } = setupTestContext();
 

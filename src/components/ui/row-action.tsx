@@ -11,7 +11,7 @@
  */
 'use client';
 
-import { type MouseEvent, useCallback, useLayoutEffect, useRef } from 'react';
+import { type MouseEvent, type ReactNode, useCallback, useLayoutEffect, useRef } from 'react';
 
 import { ReturnToField, useRecentConfirmation } from '@/components/auth/recent-confirmation';
 import type { ActionResult } from '@/lib/action-result';
@@ -36,6 +36,8 @@ interface RowActionProps {
   fields?: Record<string, string>;
   /** Button text. */
   label: string;
+  /** A decorative icon before the text, which makes way for the spinner while it runs. */
+  icon?: ReactNode;
   /** Accessible name, when the button text alone is ambiguous in a list. Defaults to the label. */
   ariaLabel?: string;
   /** Button style. Defaults to `secondary`. */
@@ -107,6 +109,7 @@ export default function RowAction({
   action,
   fields = {},
   label,
+  icon = null,
   ariaLabel = label,
   variant = 'secondary',
   confirm = undefined,
@@ -176,6 +179,7 @@ export default function RowAction({
         }
       }}
     >
+      {!pending && icon}
       {label}
     </Button>
   );

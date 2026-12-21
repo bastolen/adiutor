@@ -215,6 +215,7 @@
       "notSetUp": "Bestanden toevoegen is nog niet ingesteld. Vraag een beheerder om in te stellen waar bestanden worden bewaard."
     },
     "email": {
+      "noMailServer": "Er is nog geen mailserver, of het adres ervan kan niet worden gelezen.",
       "serverFromEnvironment": "De omgeving van de server kiest de mailserver, dus die kun je hier niet wijzigen.",
       "confirmationRequired": "Bevestig met je tweede stap dat jij het bent, voordat je de mailserver wijzigt.",
       "passwordNeeded": "Geef het wachtwoord opnieuw: een opgeslagen wachtwoord geldt alleen voor dezelfde server, poort en gebruikersnaam.",

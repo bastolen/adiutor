@@ -12,11 +12,13 @@
       "required": "Obligatorio",
       "skipped": "Omitido",
       "optional": "Opcional",
-      "finishLater": "Terminar más tarde"
+      "finishLater": "Terminar más tarde",
+      "finish": "Terminar"
     },
     "position": {
       "required": "Paso {step, number} de {total, number} · Obligatorio",
-      "optional": "Paso {step, number} de {total, number} · Opcional"
+      "optional": "Paso {step, number} de {total, number} · Opcional",
+      "finish": "Paso {step, number} de {total, number} · Último paso"
     },
     "steps": {
       "account": {
@@ -36,27 +38,37 @@
       "email": {
         "name": "Correo e inicio de sesión",
         "pageTitle": "Correo e inicio de sesión · Configuración inicial",
-        "intro": "Sin un servidor de correo nadie recibe una invitación ni un enlace para iniciar sesión. Iniciar sesión con GitHub o Google es un extra."
+        "intro": "Sin un servidor de correo nadie recibe una invitación ni un enlace para iniciar sesión. Iniciar sesión con GitHub o Google es un extra.",
+        "summary": "El servidor de correo, y el inicio de sesión con GitHub o Google."
       },
       "branding": {
         "name": "Marca",
         "pageTitle": "Marca · Configuración inicial",
-        "intro": "Tu logotipo y tus colores en cada página y correo. Hasta que los cambies, la gente ve los de Adiutor."
+        "intro": "Tu logotipo y tus colores en cada página y correo. Hasta que los cambies, la gente ve los de Adiutor.",
+        "summary": "Tu logotipo y tus colores en cada página y correo."
       },
       "requests": {
         "name": "Solicitudes y funciones",
         "pageTitle": "Solicitudes y funciones · Configuración inicial",
-        "intro": "Cómo se numeran las solicitudes y qué está activado. Todo funciona tal como está."
+        "intro": "Cómo se numeran las solicitudes y qué está activado. Todo funciona tal como está.",
+        "summary": "Cómo se numeran las solicitudes, y qué está activado."
       },
       "extras": {
         "name": "Extras",
         "pageTitle": "Extras · Configuración inicial",
-        "intro": "Listas y conexiones que casi todos añaden más tarde. Añade una ahora o déjalas: cada una está en Ajustes, en la pestaña que da nombre a su tarjeta."
+        "intro": "Listas y conexiones que casi todos añaden más tarde. Añade una ahora o déjalas: cada una está en Ajustes, en la pestaña que da nombre a su tarjeta.",
+        "summary": "Listas y conexiones que la mayoría añade más tarde."
       },
       "people": {
         "name": "Personas",
         "pageTitle": "Personas · Configuración inicial",
-        "intro": "Invita al personal con el que trabajas y añade tu primera empresa. Ambos reciben una invitación por correo."
+        "intro": "Invita al personal con el que trabajas y añade tu primera empresa. Ambos reciben una invitación por correo.",
+        "summary": "Invita al personal con el que trabajas y añade tu primera empresa."
+      },
+      "checks": {
+        "name": "Comprobación del servidor",
+        "pageTitle": "Comprobación del servidor · Configuración inicial",
+        "intro": "Lo que el servidor necesita para funcionar bien, y qué hay que arreglar. Nada de esto te impide terminar."
       }
     },
     "actions": {
@@ -114,6 +126,87 @@
         "description": "Las empresas te envían solicitudes. Cada una empieza con su administrador, que recibe una invitación e invita a sus compañeros.",
         "added": "Añadidas: {names}"
       }
+    },
+    "otherAddress": {
+      "title": "Esta no es la dirección del servidor",
+      "description": "Has abierto esta página en {opened}, pero el servidor está configurado con {origin}. Las llaves de acceso y el inicio de sesión con GitHub o Google solo funcionan allí.",
+      "action": "Abrir {origin}"
+    },
+    "checks": {
+      "title": "Comprobaciones",
+      "checked": "Comprobado a las {time}.",
+      "again": "Comprobar de nuevo",
+      "checkedAgain": "Se ha vuelto a comprobar el servidor.",
+      "banner": {
+        "label": "Comprobación del servidor",
+        "attention": "{count, plural, one {# punto necesita atención} other {# puntos necesitan atención}}",
+        "attentionDescription": "{count, plural, one {Puedes arreglarlo ahora o más tarde: esta comprobación sigue en la guía de configuración, que se abre desde Ajustes.} other {Puedes arreglarlos ahora o más tarde: esta comprobación sigue en la guía de configuración, que se abre desde Ajustes.}}",
+        "fine": "Todo está bien",
+        "fineDescription": "El servidor tiene lo que necesita para funcionar bien.",
+        "notSetUpDescription": "Lo que aún no está configurado se puede añadir cuando lo necesites.",
+        "waitingDescription": "Las tareas en segundo plano aún no han empezado, así que vuelve a comprobarlo en unos minutos."
+      },
+      "status": {
+        "fine": "Bien",
+        "attention": "Necesita atención",
+        "notSetUp": "Sin configurar"
+      },
+      "address": {
+        "name": "Dirección",
+        "secure": "Se llega a {staff} en {origin}, con una conexión segura.",
+        "local": "{staff} está en {origin}, a la que solo llega este ordenador.",
+        "insecure": "La dirección es {origin}, sin una conexión segura. Las llaves de acceso y el inicio de sesión con GitHub o Google necesitan https.",
+        "other": "Has abierto esta página en {opened}, pero el servidor está configurado con {origin}. Los enlaces de los correos llevan allí, y las llaves de acceso y el inicio de sesión con GitHub o Google solo funcionan allí."
+      },
+      "jobs": {
+        "name": "Tareas en segundo plano",
+        "fine": "El último tic empezó {time}.",
+        "waiting": "A la espera de la primera ejecución. Un tic inicia las tareas en segundo plano cada pocos minutos, así que vuelve a comprobarlo en un momento."
+      },
+      "ip": {
+        "name": "Tu dirección IP",
+        "address": "El servidor te ve en {address}. Si no es tu dirección, el servidor está detrás de un proxy que no conoce.",
+        "network": "El servidor te ve en la red {address}. Si tu dirección no empieza así, el servidor está detrás de un proxy que no conoce.",
+        "local": "Estás en el mismo ordenador que el servidor, así que no hay dirección que comparar.",
+        "private": "El servidor te ve en {address}, una dirección privada. Es correcto si estás en la misma red privada. Si no, todos cuentan como un solo visitante, y el servidor tiene que saber detrás de qué proxy está.",
+        "unknown": "El servidor no puede leer tu dirección IP, así que todos cuentan como un solo visitante. Tiene que saber detrás de qué proxy está."
+      },
+      "mail": {
+        "name": "Servidor de correo",
+        "fine": "Envía a través de {host} como {from}.",
+        "unreadable": "El entorno del servidor indica un servidor de correo (SMTP_URL) que no se puede leer, así que no se envía ningún correo.",
+        "missing": "Todavía no hay servidor de correo, así que no se envía ninguna invitación ni enlace para iniciar sesión.",
+        "sendTest": "Enviar un correo de prueba",
+        "sent": "Correo de prueba enviado a {address}.",
+        "setUp": "Configurar: servidor de correo"
+      },
+      "storage": {
+        "name": "Almacenamiento de archivos",
+        "fine": "Los archivos se guardan en {place}.",
+        "fineButOff": "Los archivos se guardarían en {place}, pero adjuntar archivos está desactivado.",
+        "bucketNotContacted": "Aquí no se contacta con el bucket: pruébalo guardándolo otra vez en su paso.",
+        "unreachable": "No se puede acceder a {place}, así que no se pueden adjuntar ni abrir archivos.",
+        "notSetUp": "{place} no está configurado para los archivos, así que no se puede guardar ni abrir nada allí.",
+        "off": "El entorno del servidor ha desactivado los archivos adjuntos.",
+        "setUp": "Configurar: almacenamiento de archivos",
+        "openStep": "Abrir el paso: almacenamiento de archivos"
+      },
+      "setUp": "Configurar",
+      "openStep": "Abrir el paso",
+      "finish": "Terminar la configuración"
+    },
+    "done": {
+      "title": "Configuración terminada",
+      "heading": "Todo listo en {staff}",
+      "intro": "Puedes cambiarlo todo en Ajustes, y volver a abrir esta guía desde allí.",
+      "skipped": {
+        "title": "Omitido por ahora",
+        "description": "Retómalo cuando quieras, aquí o en Ajustes."
+      },
+      "openStep": "Abrir el paso",
+      "openStepNamed": "Abrir el paso: {step}",
+      "dashboard": "Ir a tu panel",
+      "settings": "Abrir Ajustes"
     }
   }
 }

@@ -58,10 +58,7 @@ describe('checkBeforeSaving', () => {
 
     expect(refusal).toBeInstanceOf(ServiceError);
     expect(refusal).toMatchObject({ code: 'invalid', key: 'errors.forbidden' });
-    expect(warn).toHaveBeenCalledWith(
-      'A mail server failed its test before it was saved:',
-      'refused',
-    );
+    expect(warn).toHaveBeenCalledWith('A mail server failed its test:', 'refused');
     expect(JSON.stringify(warn.mock.calls)).not.toContain('secret');
   });
 

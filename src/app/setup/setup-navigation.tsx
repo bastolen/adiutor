@@ -23,10 +23,16 @@ import { focusRing } from '@/components/ui/styles';
 import { useTransientState } from '@/components/ui/use-transient-state';
 import type { BuildInfo } from '@/lib/build-info';
 import { DEFAULT_SIGNED_IN_PATH } from '@/lib/redirect';
-import { areRequiredStepsDone, type SetupStep, type SetupStepGroup, setupPath } from '@/lib/setup';
+import {
+  areRequiredStepsDone,
+  SETUP_DONE_PATH,
+  type SetupStep,
+  type SetupStepGroup,
+  setupPath,
+} from '@/lib/setup';
 
 /** The groups of steps, in the order the list shows them. */
-const GROUPS: readonly SetupStepGroup[] = ['required', 'optional'];
+const GROUPS: readonly SetupStepGroup[] = ['required', 'optional', 'finish'];
 
 /** Props for {@link SetupNavigation}. */
 interface SetupNavigationProps {
@@ -75,7 +81,8 @@ function SetupLogo({
  * The logo, the steps, and at the foot the theme and language button, Sign
  * out and which version runs, used in both the sidebar and the sheet. The
  * sheet also has Finish later, which is beside the step's heading on large
- * screens (`SetupStepHeader`), once every required step is done.
+ * screens (`SetupStepHeader`), once every required step is done and until the last
+ * page, which has its own way to the dashboard.
  */
 function SetupPanel({
   steps,
@@ -150,7 +157,7 @@ function SetupPanel({
         <Alert tone="error" alsoToast onDismiss={() => setSignOutFailed(false)}>
           {signOutFailed ? tCommon('signOutFailed') : null}
         </Alert>
-        {onNavigate && mayLeave && (
+        {onNavigate && mayLeave && pathname !== SETUP_DONE_PATH && (
           <Button asChild variant="secondary" className="w-full">
             <Link href={DEFAULT_SIGNED_IN_PATH} onClick={onNavigate}>
               {t('finishLater')}

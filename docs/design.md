@@ -253,15 +253,20 @@ its menu, and one step per page beside it:
   can't be opened yet is text instead of a link. Each state is also in words, for screen readers and
   on hover. On a phone the list is a `Sheet` behind a **Steps** button, which opens with focus on
   the step shown.
-- **The heading** (`StepHeader`) says where the step is ("Step 2 of 8 · Required", "Step 5 of 8 ·
+- **The heading** (`StepHeader`) says where the step is ("Step 2 of 9 · Required", "Step 5 of 9 ·
   Optional"), names it and says what it's for. On small screens a thin bar shows the same. On large
   screens an optional step has **Finish later** beside it. The heading takes focus when the step is
-  shown, since the button that led there is gone, unless the address names a card.
+  shown, since the button that led there is gone, unless the address names a card. The page after
+  the last step has a check and "Setup finished" in the position's place, without a bar.
 - **The buttons** (`StepActions`) are one row under the last card: **Back** at the left, the button
   that goes on at the right, full width below each other on a phone. An optional step's says **Skip
   for now**, as a secondary button, while nothing in the step is set, and **Continue** once
   something is; on a phone **Finish later** is at the foot of the Steps sheet. When the step can't
   be left yet, the button stays focusable and the reason stands beside it.
+- **A check** (`CheckRow`) is a `SettingRow` that says how one part is: its value is a badge
+  (**Fine**, **Needs attention** or **Not set up**), its note says what that means with a link to
+  the guide, and it has at most one button. A `Banner` above the card counts what needs attention;
+  what isn't set up yet doesn't count.
 - **The frame** (`src/app/setup/`) has the theme and language button at the foot of the list
   (`PreferencesMenu inline`), with **Sign out** once there's an account. The logo leads to the
   dashboard only once the required steps are done, as it would only lead back before.

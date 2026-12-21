@@ -715,7 +715,9 @@ read every sign-in link, password reset link and emailed code Adiutor sends, so:
   saving it (`sendThrough`, with the send time limits). A failure is named by its kind only
   (`smtpFailureOf`, through `checkBeforeSaving`): couldn't connect, timed out, couldn't secure the
   connection, refused the login, an address or the email, never what the server replied. The tries
-  are limited per staff Admin (`smtpTestsPerUser`).
+  are limited per staff Admin (`smtpTestsPerUser`). The setup's server check sends the same email
+  through the mail server in use (`sendTestEmail`, for one from `SMTP_URL` too): only ever to the
+  staff Admin's own address, under the same limit, with the same kinds of failure.
 - **In production a connection must be secured** (TLS, or STARTTLS that must succeed), except to a
   mail server on this computer (`smtpProblems`), as `SMTP_URL` must.
 - **A staff Admin can make the server connect to any host it reaches**, as with a storage. An

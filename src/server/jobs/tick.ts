@@ -9,13 +9,13 @@ import { SEND_TIMEOUT_MS } from '@/lib/email-limits';
 
 import type { ServiceContext } from '../context';
 import { notFoundError } from '../errors';
+import { recordTick } from '../tick-record';
 import type { QueuedJobRunner, RecurringJob } from './define';
 import { findRecurringJob, RECURRING_JOBS } from './registry';
 import { type JobRunResult, recordUnfinishedRuns, runRecurringJob } from './run';
 import { runQueue } from './run-queue';
 import { isDue, lastScheduledAt } from './schedule';
 import { isPaused, loadJobStates } from './state';
-import { recordTick } from './tick-record';
 
 /**
  * How long the platform lets the function behind a request run, in seconds:

@@ -202,6 +202,10 @@
       "reason": "You're receiving this because you're saving a mail server on the General tab of Settings.",
       "heading": "This mail server works",
       "body": "{staff} sent this test email through {server} before saving it as the mail server. It reached you, so emails can go out through it.",
+      "checking": {
+        "reason": "You're receiving this because you asked for a test email in the setup guide.",
+        "body": "{staff} sent this test email through {server}, its mail server. It reached you, so emails can go out through it."
+      },
       "button": "Open the mail server settings"
     },
     "jobFailing": {

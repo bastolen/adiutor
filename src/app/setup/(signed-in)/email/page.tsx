@@ -15,6 +15,7 @@ import { isSetupStepSet } from '@/server/setup';
 
 import EmailSettingsCard from '../../../(app)/admin/settings/email/email-card';
 import SignInProvidersCard from '../../../(app)/admin/settings/sign-in/sign-in-providers-card';
+import OtherAddressNotice from '../../other-address-notice';
 import SetupStepHeader from '../../setup-step-header';
 import PassStepForm from '../pass-step-form';
 
@@ -38,6 +39,7 @@ async function EmailStep() {
   return (
     <>
       <SetupStepHeader step="email" />
+      <OtherAddressNotice origin={new URL(appContext.baseUrl).origin} />
       <EmailSettingsCard id="setup-email" returnTo={setupPath('email')} />
       <SignInProvidersCard id="setup-providers" returnTo={setupPath('email')} />
       <PassStepForm step="email" isSet={isSet} />
@@ -49,7 +51,7 @@ async function EmailStep() {
 export default function SetupEmailPage() {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <ClientMessages namespaces={['setup.actions']}>
+      <ClientMessages namespaces={['setup.actions', 'setup.otherAddress']}>
         <EmailStep />
       </ClientMessages>
     </Suspense>

@@ -11,9 +11,9 @@ import { DEFAULT_SIGNED_IN_PATH } from '@/lib/redirect';
 import { SETUP_STEPS, type SetupStepKey } from '@/lib/setup';
 
 /**
- * "Step 2 of 8 · Required", the step's name as the page's `h1`, and what it's
+ * "Step 2 of 9 · Required", the step's name as the page's `h1`, and what it's
  * for. The number and the total follow the list of steps (`SETUP_STEPS`). A
- * step that can be skipped has Finish later at its right, which goes to the
+ * step that isn't required has Finish later at its right, which goes to the
  * dashboard; on small screens it's in the Steps sheet instead.
  *
  * @param props - Component props.
@@ -28,12 +28,11 @@ export default function SetupStepHeader({ step }: { step: SetupStepKey }) {
   return (
     <StepHeader
       position={t(`position.${group}`, { step: number, total })}
-      step={number}
-      total={total}
+      progress={{ step: number, total }}
       title={t(`steps.${step}.name`)}
       intro={t(`steps.${step}.intro`)}
       actions={
-        group === 'optional' && (
+        group !== 'required' && (
           <Button asChild variant="ghost" size="sm" className="max-lg:hidden">
             <Link href={DEFAULT_SIGNED_IN_PATH}>{t('navigation.finishLater')}</Link>
           </Button>
