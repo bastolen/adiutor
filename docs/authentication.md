@@ -527,10 +527,11 @@ your sign-in is protected, with a link to the Security tab.
 ### Preferences (`/account/preferences`)
 
 Change your language (saved with the account, so emails reach you in it and every browser you sign
-in on shows it; see [Languages](i18n.md#how-the-language-is-chosen)) and your time zone (pick one,
-or this browser's, which set it the first time; see [Time zones](i18n.md#time-zones)); either
+in on shows it; see [Languages](i18n.md#how-the-language-is-chosen)), your time zone (pick one,
+or this browser's, which set it the first time; see [Time zones](i18n.md#time-zones)) and your time
+format (a 12- or 24-hour clock, or the default; see [Time format](i18n.md#time-format)); each
 reloads the page at their card, saying it's saved (`?language=saved#language-and-time`,
-`?timeZone=saved#language-and-time`), in this tab only. The **Emails** card (`#emails`, which those emails' footers
+`?timeZone=saved#language-and-time`, `?timeFormat=saved#language-and-time`), in this tab only. The **Emails** card (`#emails`, which those emails' footers
 link to) has a row per kind, and turning one off asks first: **Emails about requests** (`setOwnRequestEmails` in `src/server/people/request-emails.ts`, see
 [Emails](requests.md#emails)), for the staff who work on requests, **Emails about new
 requests** (`setOwnNewRequestEmails`), and, while logging time is on, for

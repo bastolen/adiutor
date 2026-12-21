@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-This page is for everyone. It lists what each of the four staff roles and the three company roles may do, then the rules around roles: where they apply, who must use two-step verification, who may give which role, and what signing in as a user allows. [Concepts and glossary](/concepts/) explains the words.
+This page is for everyone. It lists what each of the four staff roles and the three company roles may do, then the rules for projects and the rules around roles: where they apply, who must use two-step verification, who may give which role, and what signing in as a user allows. [Concepts and glossary](/concepts/) explains the words.
 
 ## How roles work
 
@@ -151,6 +151,39 @@ These apply in the company where the person has the role, while it's active. Not
 | See a request's priority or its internal notes                                                | No    | No     | No      |
 
 Admins of a company manage its people, as [Your company](/using/your-company/) describes. The company's name and web address are for the staff. A Client or Watcher who wants a different role, or to leave, asks an Admin.
+
+## Projects
+
+[Projects](/projects/projects/) have their own rules, on top of the roles above. Nobody gets a place in a project through a role alone: it comes from being one of the project's staff members, or from the company's access and its level, worked out every time a project is read. A project someone may not see is "not found" to them.
+
+**Staff**
+
+| Ability                                                                | Admin | Manager | Finance | Support |
+| ---------------------------------------------------------------------- | ----- | ------- | ------- | ------- |
+| Turn projects on or off in **Settings**                                | Yes   | No      | No      | No      |
+| Create projects, and see and manage every project without being in it  | Yes   | Yes     | No      | No      |
+| Set up a project: its name, lead, staff members, companies, archiving  | Yes   | Yes     | No      | No      |
+| Edit a project's description, milestones and labels                    | Yes   | Yes     | No      | No      |
+| See a project they are a staff member of                               | Yes   | Yes     | Yes     | Yes     |
+| Create, change, assign and comment on tasks, and log time, as a member | Yes   | Yes     | No      | Yes     |
+| Read and comment on its tasks, and follow them, as a member            | Yes   | Yes     | Yes     | Yes     |
+
+Staff Admins and Managers work on a project's tasks once they add themselves to its staff members, like the rest of the staff; Finance follows. Support and Finance who aren't members don't see the project. Taking someone off the staff ends their places in projects, and coming back doesn't give them back.
+
+**The lead** edits the project's description, milestones and labels, as long as they still work on the project. Nothing else: the name, the lead and who's in it are for the staff Admins and Managers. The lead also logs time for others and corrects anyone's time on its tasks, as the staff Admins and Managers among its staff members do, and gets no place on its tasks otherwise.
+
+**Companies** get the level the staff gave them in each project. Everyone at the company who isn't a Watcher takes it:
+
+| Ability                                                     | Follow | Work | Watcher (any level) |
+| ----------------------------------------------------------- | ------ | ---- | ------------------- |
+| See the project, its tasks and who's in it                  | Yes    | Yes  | Yes                 |
+| Subscribe to its tasks                                      | Yes    | Yes  | Yes                 |
+| Comment on its tasks                                        | Yes    | Yes  | No                  |
+| Create tasks, change and assign them, be assigned, log time | No     | Yes  | No                  |
+
+Someone at two companies with access gets the higher level. A deactivated company's people lose its access, and get it back when the company is active again.
+
+An archived project is only read, apart from restoring it. While you're signed in as a user, every project is read-only, the user's own work included: [Signing in as a user](#signing-in-as-a-user) allows request work only.
 
 ## Who must use two-step verification
 

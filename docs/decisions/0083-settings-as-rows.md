@@ -20,7 +20,8 @@ how a row works in [Design](../design.md#settings).
 
 - **A setting is a row with its value,** and **Edit** opens its form in a dialog, with the long
   explanation there. What's only on or off has **Turn on** or **Turn off** on the row instead, and
-  turning off asks first.
+  turning off asks first. [Decision 0095](0095-a-time-format-for-the-platform-and-each-person.md) adds
+  a toggle on the row for a choice between two short values.
 - **Second actions sit on the row** (Remove for the logo, Turn off for incoming mail, setting up the
   storage's folder), never in the dialog, so no dialog opens above another.
 - **What the server's environment chooses** shows its value and says so, with **View** for the

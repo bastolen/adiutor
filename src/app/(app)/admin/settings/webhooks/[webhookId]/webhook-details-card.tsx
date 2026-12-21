@@ -12,8 +12,7 @@ import Card from '@/components/ui/card';
 import RelativeTime from '@/components/ui/relative-time';
 import RowAction from '@/components/ui/row-action';
 import SettingRow, { SettingList } from '@/components/ui/setting-row';
-import { formatDateTime } from '@/lib/format';
-import useReaderTimeZone from '@/lib/i18n/use-reader-time-zone';
+import useReaderTimes from '@/lib/i18n/reader-times';
 import type { WebhookEvent } from '@/lib/webhooks';
 import type { WebhookView } from '@/server/webhooks';
 
@@ -55,15 +54,14 @@ function timeTag(date: Date) {
  */
 function StatusRow({ webhook }: { webhook: WebhookView }) {
   const t = useTranslations('admin.settings.webhooks');
-  const locale = useLocale();
-  const timeZone = useReaderTimeZone();
+  const times = useReaderTimes();
   const turnedOffByHand = !webhook.on && (webhook.offReason ?? 'manual') === 'manual';
   // Off by hand, what went wrong before doesn't matter any more: turning it on starts afresh.
   const note = turnedOffByHand
     ? t('page.offNote', { reason: 'manual' })
     : webhook.failingSince && (
         <span className="text-danger">
-          {t('page.failingSince', { time: formatDateTime(webhook.failingSince, locale, timeZone) })}
+          {t('page.failingSince', { time: times.dateTime(webhook.failingSince) })}
         </span>
       );
   return (

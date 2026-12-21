@@ -37,6 +37,7 @@ import { sendEmail, sendFailureOf } from './email';
 import { appUrl, env } from './env';
 import { loadLanguageSettings, localeFromHeaders } from './i18n/default-locale';
 import { type Locale, LOCALES, offeredLocale } from './i18n/locales';
+import { TIME_FORMATS } from './i18n/time-formats';
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from './input-rules';
 import ipAddressOptions from './request/ip-address-options';
 import { ACTIVITY_ORDERS } from './requests';
@@ -542,6 +543,13 @@ export const auth = betterAuth({
        * set through Better Auth's endpoints.
        */
       timeZone: { type: 'string', required: false, input: false },
+      /**
+       * The clock the user chose on their account's Preferences tab, for the
+       * times on pages and in their emails (decision 0095). Empty while they
+       * follow the platform's default. Never set through Better Auth's
+       * endpoints.
+       */
+      timeFormat: { type: [...TIME_FORMATS], required: false, input: false },
       /**
        * When the user dismissed the dashboard's recommendation to add a
        * passkey or two-step verification, so it stays hidden on every device.

@@ -90,3 +90,26 @@ describe('GlobalError in another language', () => {
     expect(document.documentElement).toHaveAttribute('lang', 'nl-NL');
   });
 });
+
+describe('GlobalError’s time', () => {
+  afterEach(() => {
+    document.cookie = 'adiutor.time-format=; max-age=0';
+  });
+
+  it.each([
+    ['24h', /, \d{2}:\d{2}$/],
+    ['12h', /, \d{1,2}:\d{2} [AP]M$/],
+  ])('is written as the time format cookie says (%s)', async (timeFormat, written) => {
+    mockSystemDark(false);
+    document.cookie = `adiutor.time-format=${timeFormat}`;
+    vi.mocked(reportErrorAction).mockResolvedValueOnce({
+      reference: '7KQ2-M9XD',
+      at: new Date('2026-10-28T17:40:00Z'),
+    });
+
+    render(<GlobalError error={new Error('Client render')} retry={vi.fn()} />);
+
+    const time = (await screen.findByText(/7KQ2-M9XD/)).closest('p')?.parentElement;
+    expect(time?.querySelector('time')?.textContent).toMatch(written);
+  });
+});

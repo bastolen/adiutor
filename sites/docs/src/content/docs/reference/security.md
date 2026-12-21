@@ -79,7 +79,7 @@ Staff can sign in as a user to see what isn't working for them, and for no other
 - **Who:** staff Admins can sign in as anyone except staff Admins, Managers as company users, and Support as company users who aren't an Admin in any company. Finance can't.
 - **For how long:** 30 minutes, never extended. It ends sooner when the staff member goes back to their own account or either person's rights change.
 - **What they need:** a strong second step on their own account, confirmed in the last 15 minutes. They may give a reason, which only staff Admins and Managers see, in the audit log.
-- **What they can do:** only the user's request work, such as replying. Settings, account details and sign-in methods can't be changed, and every page shows a banner saying whom they're signed in as.
+- **What they can do:** only the user's request work, such as replying. Projects and tasks can only be read. Settings, account details and sign-in methods can't be changed, and every page shows a banner saying whom they're signed in as.
 - **What you see:** you get an email each time, and your **Recent activity** shows when it started and ended, naming the staff member.
 - **You can turn it off:** **Sign-ins by staff** on the **Security** tab. Nobody can then sign in as you.
 
@@ -113,6 +113,8 @@ Some things on a request are for the staff only, and never reach a company user,
 - which staff members follow a request;
 - earlier versions of an edited description or reply.
 
+Projects are another matter, since the staff share them with companies. Someone sees a project only if they're one of its staff members, if a company they belong to has access to it, or, for the staff Admins and Managers, as the staff who manage every project; to everyone else it is "not found", and so is every project while projects are off. Everyone who reads a project reads its tasks, comments, files and logged time, so only two things on a task are kept from some of its readers: the earlier versions of an edited text, which only the staff see, and a linked request, which shows only to people who can read that request too. People in a project show by name only, never by email address, and only the staff get a link to a person's page. Tasks never reach a request list, report, webhook, API token or email about requests. [Roles and permissions](/reference/roles-and-permissions/#projects) has who may do what.
+
 People appear on a request by name only, never by email address. A company's users see only their own companies and what belongs to them. The server checks permissions on every action, not only by hiding buttons.
 
 ## Request text
@@ -145,6 +147,8 @@ See [Files](/using/files/).
 Emails about a request have links that sign you in and open the request, so you don't need a password. They work for 14 days, are made for one person and one request, and can sign in at most 10 times an hour. A link that's only fetched, as a mail scanner does, signs nobody in: it shows a page to continue from. The email asks you not to forward it, because anyone with it can open the request as you. These links stop early when you sign out your other devices, change or reset your password, turn two-step verification off, are signed out everywhere or deactivated, or lose access to the request.
 
 The Approve and Deny links in a solution's email answer one proposal, as the person it went to, once, for 14 days, and can do nothing else. See [Links in emails about requests](/using/signing-in/#links-in-emails-about-requests) and [From the email](/using/solutions/#from-the-email).
+
+Emails about tasks have the same kind of link, which signs you in and opens the task at the comment it is about. It works only while you can still read the project, and says nothing about a task you can't. A mail scanner that only fetches it signs nobody in either.
 
 Once incoming mail is set up, each email about a request also has a reply address of its own, so that answering the email adds a reply. It's made for one person and one request, works for 30 days, and is kept only as a hash. It stops sooner when the person's links in emails stop, and all of them stop when incoming mail is turned off. Only a mail from the address of that person's account is added, and only as them; a mail that doesn't fit is told only to the account's own address. See [Replying by email](/using/replying-by-email/).
 

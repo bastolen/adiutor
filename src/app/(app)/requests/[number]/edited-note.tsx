@@ -5,10 +5,9 @@
  * for the readers who may know. Its text comes from `requests.edit` (and the
  * mark's from `requests.signedInAs`).
  */
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 
-import { formatDateTime } from '@/lib/format';
-import useReaderTimeZone from '@/lib/i18n/use-reader-time-zone';
+import useReaderTimes from '@/lib/i18n/reader-times';
 import type { RequestText as RequestTextValue } from '@/server/requests';
 
 import { personName, type SideNames } from '../../_requests/request-person';
@@ -49,8 +48,7 @@ export default function EditedNote({
   staffOnly?: boolean;
 }) {
   const t = useTranslations('requests.edit');
-  const locale = useLocale();
-  const timeZone = useReaderTimeZone();
+  const times = useReaderTimes();
   if (!text.editedAt) {
     return null;
   }
@@ -63,7 +61,7 @@ export default function EditedNote({
             <p className="text-xs text-muted-foreground">
               {t('versionLine', {
                 name: personName(version.editedBy, names),
-                time: formatDateTime(version.at, locale, timeZone),
+                time: times.dateTime(version.at),
               })}
             </p>
             {version.signedInAs && (

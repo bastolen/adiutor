@@ -7,6 +7,8 @@ sidebar:
 
 This page is for staff Admins who set up webhooks, and for developers who write the receiver. It lists the events a webhook can be told about, shows exactly what is sent in each format, and explains the headers, the timeouts, the retries and when a webhook turns itself off. Setting a webhook up is on [Webhooks](/settings/webhooks/), and checking its signature on [Verifying webhooks](/settings/verifying-webhooks/).
 
+Webhooks hear of requests only. Nothing that happens to a [project or a task](/projects/projects/), such as a comment, a status change or time logged on a task, is sent to a webhook.
+
 ## What a webhook is told
 
 A webhook is an address that Adiutor sends what happens to requests to: a system of the staff's own, as signed JSON, or a chat channel, as a message. Each webhook chooses:

@@ -12,6 +12,7 @@ import {
   isSlaCounting,
   isWeekday,
   minutesOfClockTime,
+  minutesOfTypedTime,
   SLA_MAX_MINUTES,
 } from './values';
 
@@ -70,6 +71,54 @@ describe('clock times', () => {
     for (const text of ['24:00', '9:30', '09:60', '09:30:00', '', 'noon']) {
       expect(minutesOfClockTime(text)).toBeNull();
     }
+  });
+
+  it.each([
+    ['9', 540],
+    ['9:30', 570],
+    ['09:30', 570],
+    ['9.30', 570],
+    ['930', 570],
+    ['0930', 570],
+    ['9u30', 570],
+    ['9h30', 570],
+    ['9 uur', 540],
+    ['21:30', 1290],
+    ['2130', 1290],
+    ['9am', 540],
+    [' 9:30 AM ', 570],
+    ['9:30\u202fPM', 1290],
+    ['9:30 p.m.', 1290],
+    ['9:30\u00a0p.\u00a0m.', 1290],
+    ['12 am', 0],
+    ['12:05 a.m.', 5],
+    ['12 pm', 720],
+    ['0', 0],
+    ['00:00', 0],
+    ['23:59', 1439],
+  ])('reads %j as someone typed it', (text, minutes) => {
+    expect(minutesOfTypedTime(text)).toBe(minutes);
+  });
+
+  it.each([
+    '',
+    ' ',
+    '24:00',
+    '24',
+    '9:60',
+    '960',
+    '9:5',
+    '9:',
+    '13 pm',
+    '0 am',
+    '-9',
+    '9:30:00',
+    '12345',
+    'noon',
+    '9 xm',
+    `9${' '.repeat(20)}`,
+  ])('refuses %j', (text) => {
+    expect(minutesOfTypedTime(text)).toBeNull();
   });
 
   it('writes minutes after midnight as a time field shows them', () => {

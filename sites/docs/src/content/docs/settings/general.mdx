@@ -1,6 +1,6 @@
 ---
 title: 'General'
-description: 'How Settings works, its five tabs, and the name users see, the languages offered, and the default language and time zone.'
+description: 'How Settings works, its five tabs, and the name users see, the languages offered, the default language, time zone and time format, and turning projects on or off.'
 sidebar:
   order: 1
 ---
@@ -10,25 +10,25 @@ import GuideScreenshot from '../../../components/GuideScreenshot.astro';
 import generalTabDark from '../../../assets/screens/settings/general-tab-dark.png';
 import generalTabLight from '../../../assets/screens/settings/general-tab-light.png';
 
-This page is for staff Admins. It covers **Settings**, how its rows and dialogs work, the five tabs it is made of, and the first three rows of the **Basics** card on the **General** tab: the name users see, the languages offered, and the default time zone. Open **Settings** in the sidebar.
+This page is for staff Admins. It covers **Settings**, how its rows and dialogs work, the five tabs it is made of, and five rows of the **Basics** card on the **General** tab: the name users see, the languages offered, the default time zone, the default time format, and whether the staff run projects. Open **Settings** in the sidebar.
 
 <GuideScreenshot
   light={generalTabLight}
   dark={generalTabDark}
-  alt="The Settings page with its five tabs, General selected, and the Basics card with the rows Name shown to users, Languages, Default time zone and Light and dark mode, each with its value and an Edit button."
+  alt="The Settings page with its five tabs, General selected, and the Basics card with the rows Name shown to users, Languages, Default time zone, Default time format and Light and dark mode, each with its value and an Edit button, and the row Projects, which says On, with a Turn off button."
 />
 
 ## The five tabs
 
 **Settings** describes itself as "How users see you, who’s on the staff, how requests are numbered and typed, what your SLAs promise, how emails go out, and which other systems you connect." Its tabs:
 
-| Tab              | What's on it                                                                                                                                                                                                                    | Page                                                                                                                                |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| **General**      | The **Basics** card (the name, languages, default time zone, and light and dark mode), the **Email** card (the mail server and incoming mail) and the **Branding** card (the logo, the browser tab icon and the brand colours). | This page, [Mail server](/settings/mail-server/), [Incoming mail](/settings/incoming-mail/) and [Appearance](/settings/appearance/) |
-| **Staff**        | Who is on the staff, their roles, and invitations.                                                                                                                                                                              | [Staff](/settings/staff/)                                                                                                           |
-| **Requests**     | How requests are numbered and typed, requests raised by email, time and reserved hours, and ratings, then the **Attachments** card, the request types, fields, tags and shared replies.                                         | [Request settings](/settings/requests/), [Attachments](/settings/attachments/)                                                      |
-| **SLAs**         | The SLAs you promise companies, and the business hours and closed days they're counted with.                                                                                                                                    | [SLAs](/settings/slas/)                                                                                                             |
-| **Integrations** | How other systems work with Adiutor: the **Webhooks** and **API** cards.                                                                                                                                                        | [Webhooks](/settings/webhooks/), [API](/settings/api/)                                                                              |
+| Tab              | What's on it                                                                                                                                                                                                                                                                  | Page                                                                                                                                |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **General**      | The **Basics** card (the name, languages, default time zone, default time format, light and dark mode, and whether projects are on), the **Email** card (the mail server and incoming mail) and the **Branding** card (the logo, the browser tab icon and the brand colours). | This page, [Mail server](/settings/mail-server/), [Incoming mail](/settings/incoming-mail/) and [Appearance](/settings/appearance/) |
+| **Staff**        | Who is on the staff, their roles, and invitations.                                                                                                                                                                                                                            | [Staff](/settings/staff/)                                                                                                           |
+| **Requests**     | How requests are numbered and typed, requests raised by email, time and reserved hours, and ratings, then the **Attachments** card, the request types, fields, tags and shared replies.                                                                                       | [Request settings](/settings/requests/), [Attachments](/settings/attachments/)                                                      |
+| **SLAs**         | The SLAs you promise companies, and the business hours and closed days they're counted with.                                                                                                                                                                                  | [SLAs](/settings/slas/)                                                                                                             |
+| **Integrations** | How other systems work with Adiutor: the **Webhooks** and **API** cards.                                                                                                                                                                                                      | [Webhooks](/settings/webhooks/), [API](/settings/api/)                                                                              |
 
 ## How a setting works
 
@@ -76,6 +76,29 @@ The default applies to people who haven't chosen a language, to signed-out visit
 
 Press **Edit** next to **Default time zone**, pick a zone in **Default time zone** (you can search the list) and press **Save default time zone**. The dialog closes and a toast says "Default time zone saved." The zone is used on pages for people who aren’t signed in, for emails to people without a zone, and for everyone until their browser sets their own. It has no effect on anyone whose own zone is already known, you included. Until you choose one it is UTC.
 
+## Default time format
+
+Choose how times are written for everyone who hasn't chosen a time format on their account: on pages, the signed-out ones included, and in emails.
+
+<Steps>
+
+1. Press **Edit** next to **Default time format**.
+2. Under **Write times with**, choose **Automatic**, **12-hour** or **24-hour**. **Automatic** goes by each person's language: 12-hour in English (US), 24-hour in Dutch and Spanish.
+3. Press **Save default time format**. The page reloads and a toast says "Default time format saved."
+
+</Steps>
+
+It is **24-hour** until you change it. Whoever chose a format on their account keeps it, you included. See [Your account](/using/your-account/#preferences).
+
+## Projects
+
+The **Projects** row of the **Basics** card says **On** or **Off**. Projects are off until you turn them on. [Projects](/projects/projects/) explains what they are.
+
+- **Turn on** works at once. You see "Projects are on." The **Projects** section appears in the menu and on the dashboard, and the staff Admins and Managers can create projects.
+- **Turn off** asks first: "Turn off projects?" It says "Nobody sees a project until you turn them on again. The projects and who’s in them are kept." Confirm and you see "Projects are off." While they're off, every project and task is "not found" to everyone, the staff who manage projects too, **Projects** and **My tasks** are gone from the menu and the dashboard, requests don't show their tasks, no emails about tasks or their due dates go out, and nothing about a project can change.
+
+Nothing is deleted when you turn projects off: the projects, their tasks, files, people and companies are kept, and they're all back when you turn projects on again. Each change is recorded in the audit log as "Turned projects on or off".
+
 ## Example
 
 The staff go by "Adiutor". All three languages are offered, English (US) is the default and the default time zone is Amsterdam. Alex Admin presses **Edit** next to **Name shown to users**, renames the staff "Adiutor Support" and presses **Save name**. From then on pages, page titles and emails say "Adiutor Support", and the small "Powered by Adiutor" appears in the sidebar, on the sign-in pages and in emails.
@@ -86,8 +109,8 @@ Only staff Admins see **Settings**. Managers, Finance, Support and everyone at a
 
 ## Good to know
 
-- None of these three rows asks you to confirm it's you, and none sends an email.
-- Changing the name is recorded in the audit log as "Changed the name shown to users". Languages and the default time zone aren't recorded. Staff Admins and Managers can read the audit log, see [Logs](/staff/logs/).
+- None of these rows asks you to confirm it's you, and none sends an email.
+- Changing the name is recorded in the audit log as "Changed the name shown to users", and the **Projects** row as "Turned projects on or off". Languages, the default time zone and the default time format aren't recorded. Staff Admins and Managers can read the audit log, see [Logs](/staff/logs/).
 - Other open tabs and windows pick up a change the next time they load a page afresh.
 
 ## Related
@@ -95,4 +118,4 @@ Only staff Admins see **Settings**. Managers, Finance, Support and everyone at a
 - [Appearance](/settings/appearance/): light and dark mode, the logo, the icon and the colours
 - [SLAs](/settings/slas/)
 - [Staff](/settings/staff/)
-- [Account language and time zone](/using/your-account/)
+- [Account language, time zone and time format](/using/your-account/)

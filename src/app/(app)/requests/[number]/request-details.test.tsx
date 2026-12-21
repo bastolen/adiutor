@@ -442,8 +442,8 @@ describe('the deadlines in RequestDetails', () => {
   };
 
   it.each([
-    ['due_soon', 'Due soonDue Nov 13, 2026, 1:00 PM'],
-    ['overdue', 'OverdueDue Nov 13, 2026, 1:00 PM'],
+    ['due_soon', 'Due soonDue Nov 13, 2026, 13:00'],
+    ['overdue', 'OverdueDue Nov 13, 2026, 13:00'],
   ] as const)('shows a deadline that’s %s right under the status', async (status, text) => {
     await renderDetails({
       detail: detailOf({

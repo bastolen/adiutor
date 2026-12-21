@@ -1,7 +1,8 @@
 ---
 /**
- * @file "Why Adiutor": six short points in two columns from 640px, each under a strong rule.
+ * @file "Why Adiutor": six short points (`Points.astro`).
  */
+import Points from './Points.astro';
 
 /** Why companies and their staff would use Adiutor. */
 const points = [
@@ -32,11 +33,4 @@ const points = [
 ];
 ---
 
-<ul class="grid gap-x-12 gap-y-8 sm:grid-cols-2">
-  {points.map(({ title, text }) => (
-    <li class="border-t-2 border-foreground pt-5">
-      <h3 class="text-lg font-semibold tracking-[-0.01em]">{title}</h3>
-      <p class="mt-2 text-muted-foreground">{text}</p>
-    </li>
-  ))}
-</ul>
+<Points points={points} />

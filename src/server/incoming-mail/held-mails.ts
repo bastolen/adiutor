@@ -593,6 +593,8 @@ export interface HeldMailEmail {
   locale: string | null;
   /** Their saved time zone, when they chose one. */
   timeZone: string | null;
+  /** Their own time format, when they chose one. */
+  timeFormat: string | null;
   /** Their ID. */
   userId: string;
   /** What the mail becomes. */
@@ -629,6 +631,7 @@ export async function heldMailEmailFor(
       receivedAt: heldMail.createdAt,
       locale: user.locale,
       timeZone: user.timeZone,
+      timeFormat: user.timeFormat,
     })
     .from(heldMail)
     .innerJoin(user, eq(user.id, heldMail.userId))
@@ -666,6 +669,7 @@ export async function heldMailEmailFor(
     to: person.email,
     locale: found.locale,
     timeZone: found.timeZone,
+    timeFormat: found.timeFormat,
     userId: person.id,
     kind: found.kind,
     reference,

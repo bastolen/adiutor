@@ -16,7 +16,8 @@ import DetailRow, { detailList } from '@/components/ui/detail-row';
 import Popover from '@/components/ui/popover';
 import TextLink from '@/components/ui/text-link';
 import { hoursAndMinutes, todayIn } from '@/lib/calendar';
-import { formatCalendarDay, formatDateTime } from '@/lib/format';
+import { formatCalendarDay } from '@/lib/format';
+import getReaderTimes from '@/lib/i18n/request-times';
 import { taskPath } from '@/lib/tasks';
 import type { TaskView } from '@/server/tasks';
 
@@ -80,12 +81,13 @@ export default async function TaskDetails({
   milestoneMenu?: ReactNode;
   labelsMenu?: ReactNode;
 }) {
-  const [t, tDue, tDuration, locale, timeZone] = await Promise.all([
+  const [t, tDue, tDuration, locale, timeZone, times] = await Promise.all([
     getTranslations('tasks.detail'),
     getTranslations('tasks.due'),
     getTranslations('common.duration'),
     getLocale(),
     getTimeZone(),
+    getReaderTimes(),
   ]);
   const subscriberAvatars = task.subscribers.slice(0, MAX_SUBSCRIBER_AVATARS);
   const moreSubscribers = task.subscribers.length - subscriberAvatars.length;
@@ -216,7 +218,7 @@ export default async function TaskDetails({
               <TaskPersonLine person={task.createdBy} />
             </div>
             <time dateTime={task.createdAt.toISOString()} className="text-muted-foreground">
-              {formatDateTime(task.createdAt, locale, timeZone)}
+              {times.dateTime(task.createdAt)}
             </time>
           </div>
         </DetailRow>

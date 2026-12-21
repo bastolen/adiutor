@@ -1,0 +1,130 @@
+---
+title: 'Subtasks, checklists and links'
+description: 'Breaking a task down with a checklist and subtasks, linking tasks to each other, and linking requests to tasks or turning a request into a task.'
+sidebar:
+  order: 6
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import linkTaskDark from '../../../assets/screens/projects/link-task-dark.png';
+import linkTaskLight from '../../../assets/screens/projects/link-task-light.png';
+import requestTasksDark from '../../../assets/screens/projects/request-tasks-dark.png';
+import requestTasksLight from '../../../assets/screens/projects/request-tasks-light.png';
+
+This page is for the people who work on a project, and for the staff who work on requests. It explains three ways to break a task down or tie it to other work: a checklist, subtasks and links between tasks, and then how requests and tasks are linked. Everyone who sees the project sees all of them; only whoever works on the project changes them. The rest of a task's page is on [Tasks](/projects/tasks/).
+
+## The checklist
+
+A task has one checklist, for small steps that don't need a task of their own. It shows under the description, with how far it is, such as "2 of 4 done".
+
+<Steps>
+
+1. Press **Add**, then **Checklist item**, or press **Add item** in a checklist that has items already.
+2. Type the step in **New item**: one line, up to 200 characters.
+3. Press **Add**. You see "Item added." **Cancel** closes the form.
+
+</Steps>
+
+- **Tick an item** to mark it done, and tick it again to undo it. A ticked item says who ticked it: "Ticked by you" or "Ticked by Sam Support".
+- **Actions for** an item opens a menu: **Edit** changes its words in a dialog, **Move up** and **Move down** change its place, and **Remove** deletes it after asking "Remove this item?" The item keeps its place when you edit it.
+- A task has up to 50 items. A full checklist says "This checklist has 50 items, as many as a task may have."
+
+A checklist is a working list, not a record: its changes don't appear in the activity, and don't move the task's last activity. It works on a task in any status.
+
+## Subtasks
+
+A subtask is a task of the same project, with a number of its own, put under another task. Use subtasks for pieces of work that someone else may do, or that need their own status, due date or comments. A parent can be done while a subtask is open, and the other way round: nothing follows from a status.
+
+- **A new subtask.** Press **Add**, then **Subtask**, or **Add subtask** in the Subtasks section, which shows once there is a subtask. Type the title in **New subtask** and press **Add**: you see "Subtask WEB-15 created." It gets the project's next number and the defaults of a new task. Press **Add with details** to fill in the whole new task form instead; it opens with the parent filled in.
+- **An existing task.** Press **Add**, then **Existing task as a subtask…**. Type its **Task number**, such as "WEB-12", and press **Add as subtask**. A task that has subtasks of its own can't become one, and neither can a subtask of another task: the dialog says which parent it has.
+- **One level deep.** A subtask can't have subtasks. Its page shows **Parent task** in the **Details** card and a link back to the parent, and the list says "Subtask of WEB-5" beside it.
+- **Removing.** Open **Actions for** a subtask and choose **Remove from this task**. The subtask stays a task of the project, of its own.
+
+A task has up to 50 subtasks: "This task has 50 subtasks, as many as a task may have." The Subtasks section shows how many are done, and each subtask's status, due date and who it's assigned to. The parent's activity says which subtask was added or removed, and the subtask's own says that it was put under a parent or taken off one.
+
+## Linked tasks
+
+A task can be linked to other tasks of the same project to say how they relate. The **Linked tasks** section groups them: **Blocked by**, **Blocks** and **Related**, each with the task's number and title, its status, due date and assignees.
+
+<Steps>
+
+1. Press **Add**, then **Linked task…**, or **Link task** in the section, which shows once there is a link.
+2. Choose the **Link**: **Related to this task** (to begin with), **This task blocks it** or **This task is blocked by it**.
+3. Type the other task's **Task number**, such as "WEB-12".
+4. Press **Link task**. You see "WEB-12 linked."
+
+</Steps>
+
+<GuideScreenshot
+  light={linkTaskLight}
+  dark={linkTaskDark}
+  alt="The Link a task dialog on WEB-5, with the Link set to Related to this task, the Task number WEB-11 and the buttons Cancel and Link task."
+/>
+
+- **A link changes nothing by itself.** A blocked task can still be started and closed. The link is there so people see what depends on what.
+- **Both tasks show the link,** from their own side (if one blocks the other, the other is blocked by it), and both activities say who made it.
+- **Same project only.** A task can't be linked to a task of another project, or to itself. A parent and its subtask can be linked.
+- **Changing the kind.** If two tasks are linked already in another way, remove that link first. **Actions for** a linked task has **Remove link**.
+- A task has up to 20 links: "This task is linked to 20 tasks, as many as a task may be."
+
+## Requests and tasks
+
+A request and a task can be linked, so the staff see from a request what's being done about it, and from a task whom it's for. It's meant for the staff: a link shows only to people who may read both the request and the task, and nobody is told when one is made, by email or otherwise. Neither the request's history nor the task's activity gets an entry.
+
+<GuideScreenshot
+  light={requestTasksLight}
+  dark={requestTasksDark}
+  alt="The Tasks card of a request, with the buttons Link a task and Turn into a task and the linked task WEB-5; the menu of Turn into a task is open to choose a project, Intranet or Website relaunch."
+/>
+
+### On a task
+
+The **Requests** card on a task's page lists its linked requests: the request's number and title, its status, and for the staff its company, or **Internal** for an internal request. Without links it says "No requests linked yet." Press **Link a request**, type the **Request number** and press **Link request**. **Remove** takes a link away. A task has up to 20 requests: "This task is linked to 20 requests, as many as a task may be."
+
+### On a request
+
+The **Tasks** card on a request's page lists its linked tasks, with the task's number, title, project and status, and **Remove** for the staff who may.
+
+<Steps>
+
+1. To link a task that exists, press **Link a task**, type the **Task number** with its project's key, such as "WEB-12", and press **Link task**.
+2. To make a new task from the request, press **Turn into a task** and choose the project under **Choose a project**. The list shows the projects you work on.
+3. The **New task** form opens filled in from the request: its title and its description. Read it and change what you like, because everyone who sees the project reads the task. For an internal request, the form says that only the staff read the request.
+4. Press **Create task**. The task is made and linked in one go. The request stays as it was: its status, people and files don't change.
+
+</Steps>
+
+A request has up to 20 tasks, in any projects. When it has all of them, the card says "No more tasks can be linked to this request: it has as many as a request may have." and offers no more.
+
+### Who can link and who sees links
+
+Only staff who work on requests and also work on the project can link, remove a link or turn a request into a task, and not while signed in as someone. A number you can't use gets the same answer whether it exists or not: "There’s no task with that number that you can link. Enter it with its project’s key, such as ABC-12."
+
+A task's page shows only the requests its reader may read. A company's people see only their own company's requests, without company names, and a request's page shows only tasks in projects its reader sees. The card shows to the staff who may link even when it's empty, and to others only once there's something they may see.
+
+## Example
+
+Morgan Manager gets the request "The newsletter sign-up form is broken" from Adiutor Beta. On the request, Morgan presses **Turn into a task** and chooses **Website relaunch**. The form opens with the title and text of the request. Morgan changes the title to "Fix the newsletter sign-up form" and presses **Create task**: WEB-14 exists, and the **Tasks** card of the request lists it.
+
+Mika Multi, the Admin of Adiutor Beta, follows the Website relaunch, so Mika sees WEB-14 on the request and the request on WEB-14. Casey Client of Adiutor Alpha works on the project too and sees WEB-14, but not its request, which is another company’s.
+
+## Who can do this
+
+| You may                                             | If you are                                    |
+| --------------------------------------------------- | --------------------------------------------- |
+| See checklists, subtasks and links                  | Anyone who sees the project                   |
+| Change checklists, subtasks and task links          | Whoever works on the project                  |
+| Link requests and tasks, turn a request into a task | Staff who work on requests and on the project |
+
+## Good to know
+
+- An archived project and signing in as someone make all of this read-only.
+- A subtask is a task of its own: it can be assigned, commented on and linked like any other.
+- Linking a request leaves no trace in the request's emails or webhooks, and no reports count it.
+
+## Related
+
+- [Tasks](/projects/tasks/)
+- [The task list, the board and My tasks](/projects/lists-and-board/)
+- [Projects](/projects/projects/)

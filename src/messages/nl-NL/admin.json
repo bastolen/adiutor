@@ -297,7 +297,7 @@
       "general": {
         "basics": {
           "title": "Basis",
-          "description": "Hoe mensen {staff} zien, welke taal en tijdzone ze krijgen, en of de medewerkers projecten gebruiken."
+          "description": "Hoe mensen {staff} zien, welke taal, tijdzone en tijdnotatie ze krijgen, en of de medewerkers projecten gebruiken."
         },
         "name": {
           "title": "Naam die gebruikers zien",
@@ -323,6 +323,23 @@
           "label": "Standaardtijdzone",
           "save": "Standaardtijdzone opslaan",
           "saved": "Standaardtijdzone opgeslagen."
+        },
+        "timeFormat": {
+          "title": "Standaardtijdnotatie",
+          "description": "Hoe tijden op pagina’s en in e-mails staan, voor iedereen die in het eigen account geen tijdnotatie heeft gekozen.",
+          "legend": "Tijden schrijven met",
+          "auto": {
+            "label": "Automatisch",
+            "description": "Volgt ieders taal: 12 uur in het Engels (VS), 24 uur in het Nederlands en Spaans."
+          },
+          "12h": {
+            "label": "12 uur"
+          },
+          "24h": {
+            "label": "24 uur"
+          },
+          "save": "Standaardtijdnotatie opslaan",
+          "saved": "Standaardtijdnotatie opgeslagen."
         },
         "projects": {
           "title": "Projecten",

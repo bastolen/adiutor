@@ -159,6 +159,20 @@ describe('the security-notice job', () => {
     expect(sent[0]?.text).toMatch(/When: .+ GMT\+5:30/);
   });
 
+  it('writes the time on the recipient’s clock, else on the default one', async () => {
+    const jane = await createUser(db, 'jane@adiutor.test');
+    await queueSecurityNotice(db, jane, 'mfa_reset');
+    await sendQueuedEmails(ctx, [securityNoticeJob]);
+    await db.update(user).set({ timeFormat: '12h' }).where(eq(user.id, jane));
+    await queueSecurityNotice(db, jane, 'mfa_reset');
+
+    await sendQueuedEmails(ctx, [securityNoticeJob]);
+
+    const [onDefault, onTheirs] = sent.map(({ text }) => text);
+    expect(onDefault).toMatch(/When: .+, \d{2}:\d{2} UTC/);
+    expect(onTheirs).toMatch(/When: .+, \d{1,2}:\d{2}\s[AP]M UTC/);
+  });
+
   it('names the provider of a connected account', async () => {
     const jane = await createUser(db, 'jane@adiutor.test');
     await queueSecurityNotice(db, jane, 'provider_connected', { providerId: 'github' });

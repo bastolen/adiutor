@@ -5,12 +5,13 @@
  * people work with; a deadline that asks for attention shows there too. Its
  * text comes from `requests.detail` and `requests.deadline`.
  */
-import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 import Card from '@/components/ui/card';
 import DetailRow, { detailList } from '@/components/ui/detail-row';
 import RelativeTime from '@/components/ui/relative-time';
-import { formatDateTime, formatDuration } from '@/lib/format';
+import { formatDuration } from '@/lib/format';
+import getReaderTimes from '@/lib/i18n/request-times';
 import type { RequestDetail } from '@/server/requests';
 
 import DeadlineValue from './deadline-value';
@@ -30,11 +31,11 @@ import DeadlineValue from './deadline-value';
  * @param props.detail - The request, as its reader gets it.
  */
 export default async function RequestDates({ detail }: { detail: RequestDetail }) {
-  const [t, tDeadline, locale, timeZone] = await Promise.all([
+  const [t, tDeadline, locale, times] = await Promise.all([
     getTranslations('requests.detail'),
     getTranslations('requests.deadline'),
     getLocale(),
-    getTimeZone(),
+    getReaderTimes(),
   ]);
 
   // The title names deadlines only on a request that has them (or its SLA's name).
@@ -44,9 +45,7 @@ export default async function RequestDates({ detail }: { detail: RequestDetail }
     <Card title={hasDeadlines ? t('dates') : t('datesOnly')}>
       <dl className={detailList}>
         <DetailRow term={t('raised')}>
-          <time dateTime={detail.createdAt.toISOString()}>
-            {formatDateTime(detail.createdAt, locale, timeZone)}
-          </time>
+          <time dateTime={detail.createdAt.toISOString()}>{times.dateTime(detail.createdAt)}</time>
         </DetailRow>
         {/* The staff's own request has no first response to wait for. */}
         {detail.raisedBy.side === 'company' && (
@@ -54,7 +53,7 @@ export default async function RequestDates({ detail }: { detail: RequestDetail }
             {detail.firstResponseAt ? (
               <time
                 dateTime={detail.firstResponseAt.toISOString()}
-                title={formatDateTime(detail.firstResponseAt, locale, timeZone)}
+                title={times.dateTime(detail.firstResponseAt)}
               >
                 {t('firstResponseAfter', {
                   duration: formatDuration(
@@ -73,7 +72,7 @@ export default async function RequestDates({ detail }: { detail: RequestDetail }
         )}
         {detail.deadlines.deadlines.map((deadline) => (
           <DetailRow key={deadline.kind} term={tDeadline('kind', { kind: deadline.kind })}>
-            <DeadlineValue deadline={deadline} locale={locale} timeZone={timeZone} />
+            <DeadlineValue deadline={deadline} times={times} />
           </DetailRow>
         ))}
         <DetailRow term={t('lastActivity')}>

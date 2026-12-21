@@ -223,6 +223,7 @@ describe('company emails', () => {
     const email = await invitationReminderEmail('jane@adiutor.test', {
       ...english,
       timeZone: 'UTC',
+      timeFormat: '24h',
       inviterName: 'Sam Doe',
       companyName: 'Adiutor Tests',
       target: 'company',
@@ -234,7 +235,7 @@ describe('company emails', () => {
     expect(email.subject).toBe('Reminder: join Adiutor Tests on Adiutor');
     expect(email.html).toContain('Your invitation expires soon');
     expect(email.text).toContain(
-      `Sam Doe invited you to join Adiutor Tests on Adiutor as Client. The invitation is still open until Oct 25, 2026, 2:05 PM UTC.`,
+      `Sam Doe invited you to join Adiutor Tests on Adiutor as Client. The invitation is still open until Oct 25, 2026, 14:05 UTC.`,
     );
     expect(email.text).toContain('replaces the one in the earlier email');
     expectBasics(email, url);
@@ -316,6 +317,7 @@ describe('company emails', () => {
       invitationReminderEmail('jane@adiutor.test', {
         ...toStaff,
         timeZone: 'UTC',
+        timeFormat: '24h',
         inviterName: 'Sam Doe',
         role: 'support',
         url,
@@ -961,12 +963,13 @@ describe('requests raised by email', () => {
       supportAddress: 'support@adiutor.test',
       receivedAt: new Date('2026-10-23T14:05:00Z'),
       timeZone: 'UTC',
+      timeFormat: '24h',
       url,
     });
 
     expect(email.subject).toBe('Raise your mail as a request?');
     expect(email.text).toContain(
-      'Adiutor received a mail from your email address at support@adiutor.test on Oct 23, 2026, 2:05 PM UTC.',
+      'Adiutor received a mail from your email address at support@adiutor.test on Oct 23, 2026, 14:05 UTC.',
     );
     expect(email.text).toContain('Nothing is raised until you review it');
     expect(email.text).toContain('The link works for 7 days.');
@@ -980,10 +983,11 @@ describe('requests raised by email', () => {
       supportAddress: 'support@adiutor.test',
       receivedAt: new Date('2026-10-23T14:05:00Z'),
       timeZone: 'Europe/Amsterdam',
+      timeFormat: '24h',
       url: `${appUrl}/mail/abc`,
     });
 
-    expect(email.text).toContain('4:05 PM');
+    expect(email.text).toContain('16:05');
   });
 
   it('asks to add a mail naming a request to it, by its number, without quoting the mail', async () => {
@@ -993,13 +997,14 @@ describe('requests raised by email', () => {
       supportAddress: 'support@adiutor.test',
       receivedAt: new Date('2026-10-23T14:05:00Z'),
       timeZone: 'UTC',
+      timeFormat: '24h',
       url,
       reference: 'AD-142',
     });
 
     expect(email.subject).toBe('Add your mail to AD-142?');
     expect(email.text).toContain(
-      'Adiutor received a mail from your email address at support@adiutor.test on Oct 23, 2026, 2:05 PM UTC, about AD-142.',
+      'Adiutor received a mail from your email address at support@adiutor.test on Oct 23, 2026, 14:05 UTC, about AD-142.',
     );
     expect(email.text).toContain('Nothing is added to the request until you review it');
     expect(email.text).toContain('If you didn’t send it, ignore this email: nothing is added.');
@@ -1343,6 +1348,7 @@ describe('security notices', () => {
     const email = await securityNoticeEmail('jane@adiutor.test', {
       ...english,
       timeZone: 'UTC',
+      timeFormat: '24h',
       kind: 'two_factor_disabled',
       when,
       device: 'Firefox on Windows',
@@ -1350,7 +1356,7 @@ describe('security notices', () => {
     });
 
     expect(email.subject).toBe('Two-step verification was turned off for your account on Adiutor');
-    expect(email.text).toContain('When: Oct 23, 2026, 2:05 PM UTC');
+    expect(email.text).toContain('When: Oct 23, 2026, 14:05 UTC');
     expect(email.text).toContain('From: Firefox on Windows, 203.0.113.7');
     expect(email.text).toContain("If this wasn't you, reset your password");
     expectBasics(email, `${appUrl}/account/security`);
@@ -1360,6 +1366,7 @@ describe('security notices', () => {
     const email = await securityNoticeEmail('jane@adiutor.test', {
       ...english,
       timeZone: 'UTC',
+      timeFormat: '24h',
       kind: 'provider_connected',
       when,
       provider: 'GitHub',
@@ -1373,6 +1380,7 @@ describe('security notices', () => {
     const email = await securityNoticeEmail('jane@adiutor.test', {
       ...english,
       timeZone: 'UTC',
+      timeFormat: '24h',
       kind: 'account_deactivated',
       when,
     });
@@ -1385,6 +1393,7 @@ describe('security notices', () => {
     const email = await securityNoticeEmail('jane@adiutor.test', {
       ...english,
       timeZone: 'UTC',
+      timeFormat: '24h',
       kind: 'password_sign_in_paused',
       when,
     });
@@ -1404,6 +1413,7 @@ describe('security notices', () => {
     const email = await securityNoticeEmail('jane@adiutor.test', {
       ...english,
       timeZone: 'UTC',
+      timeFormat: '24h',
       kind: 'account_deleted',
       when,
     });
@@ -1420,6 +1430,7 @@ describe('security notices', () => {
     const email = await securityNoticeEmail('jane@adiutor.test', {
       ...english,
       timeZone: 'UTC',
+      timeFormat: '24h',
       kind: 'two_factor_locked',
       when,
     });
@@ -1439,6 +1450,7 @@ describe('security notices', () => {
     const email = await securityNoticeEmail('jane@adiutor.test', {
       ...english,
       timeZone: 'UTC',
+      timeFormat: '24h',
       kind: 'mfa_reset',
       when,
     });
@@ -1459,6 +1471,7 @@ describe('security notices', () => {
       const email = await securityNoticeEmail('jane@adiutor.test', {
         ...english,
         timeZone: 'UTC',
+        timeFormat: '24h',
         kind,
         when,
       });
@@ -1473,6 +1486,7 @@ describe('security notices', () => {
     const email = await securityNoticeEmail('jane@adiutor.test', {
       ...english,
       timeZone: 'UTC',
+      timeFormat: '24h',
       kind,
       when,
     });
@@ -1486,6 +1500,7 @@ describe('security notices', () => {
     const email = await securityNoticeEmail('jane@adiutor.test', {
       ...english,
       timeZone: 'UTC',
+      timeFormat: '24h',
       kind: 'company_role_changed',
       when,
       company: 'Adiutor Tests',
@@ -1503,6 +1518,7 @@ describe('security notices', () => {
     const email = await securityNoticeEmail('jane@adiutor.test', {
       ...english,
       timeZone: 'UTC',
+      timeFormat: '24h',
       kind: 'removed_from_company',
       when,
       company: 'Adiutor Tests',
@@ -1518,6 +1534,7 @@ describe('security notices', () => {
     const email = await securityNoticeEmail('jane@adiutor.test', {
       ...english,
       timeZone: 'UTC',
+      timeFormat: '24h',
       kind: 'removed_from_company',
       when,
     });
@@ -1529,6 +1546,7 @@ describe('security notices', () => {
     const email = await securityNoticeEmail('jane@adiutor.test', {
       ...english,
       timeZone: 'UTC',
+      timeFormat: '24h',
       kind: 'removed_from_company',
       when,
       company: 'Adiutor <script>Tests</script>',
@@ -1542,6 +1560,7 @@ describe('security notices', () => {
     const email = await securityNoticeEmail('jane@adiutor.test', {
       ...english,
       timeZone: 'UTC',
+      timeFormat: '24h',
       kind: 'impersonation_started',
       when,
       staffMember: 'Sam Lee',
@@ -1566,6 +1585,7 @@ describe('security notices', () => {
     const email = await securityNoticeEmail('jane@adiutor.test', {
       ...english,
       timeZone: 'UTC',
+      timeFormat: '24h',
       kind: 'impersonation_started',
       when,
     });
@@ -1577,6 +1597,7 @@ describe('security notices', () => {
     const email = await securityNoticeEmail('jane@adiutor.test', {
       ...english,
       timeZone: 'UTC',
+      timeFormat: '24h',
       kind: 'staff_role_changed',
       when,
       role: 'manager',
@@ -1679,6 +1700,7 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
         locale,
         brand,
         timeZone: 'UTC',
+        timeFormat: '24h',
         inviterName: 'Sam Doe',
         companyName: 'Adiutor Tests',
         target: 'company',
@@ -1781,6 +1803,7 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
         locale,
         brand,
         timeZone: 'UTC',
+        timeFormat: '24h',
         inviterName: 'Sam Doe',
         companyName: emailName(brand),
         target: 'staff',
@@ -1861,6 +1884,7 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
         locale,
         brand,
         timeZone: 'UTC',
+        timeFormat: '24h',
         inviterName: null,
         companyName: emailName(brand),
         target: 'staff',
@@ -2416,6 +2440,7 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
         supportAddress: 'support@adiutor.test',
         receivedAt: new Date('2026-10-23T14:05:00Z'),
         timeZone: 'UTC',
+        timeFormat: '24h',
         url,
       });
       return { email, url };
@@ -2436,6 +2461,7 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
         supportAddress: 'support@adiutor.test',
         receivedAt: new Date('2026-10-23T14:05:00Z'),
         timeZone: 'UTC',
+        timeFormat: '24h',
         url,
         reference: 'AD-142',
       });
@@ -2552,7 +2578,13 @@ describe('every template in every language', () => {
   it.each(
     LOCALES.flatMap((locale) => SECURITY_NOTICE_KINDS.map((kind) => [locale, kind] as const)),
   )('%s: the %s security notice', async (locale, kind) => {
-    const props = { appUrl, kind, when: new Date('2026-10-23T14:05:00Z'), timeZone: 'UTC' };
+    const props = {
+      appUrl,
+      kind,
+      when: new Date('2026-10-23T14:05:00Z'),
+      timeZone: 'UTC',
+      timeFormat: '24h',
+    } as const;
     const [email, inEnglish] = await Promise.all([
       securityNoticeEmail('jane@adiutor.test', { ...props, locale }),
       securityNoticeEmail('jane@adiutor.test', { ...props, locale: 'en-US' }),
@@ -2561,7 +2593,7 @@ describe('every template in every language', () => {
     expect(email.html).toContain(`lang="${locale}"`);
     expect(email.subject).not.toMatch(/[{}]/);
     expect(email.text).toContain(
-      formatDateTime(props.when, locale, props.timeZone, { zoneName: true }),
+      formatDateTime(props.when, locale, props.timeZone, props.timeFormat),
     );
     if (locale !== 'en-US') {
       expect(email.subject).not.toBe(inEnglish.subject);
@@ -2575,6 +2607,7 @@ describe('every template in every language', () => {
       appUrl,
       locale,
       timeZone: 'UTC',
+      timeFormat: '24h',
       kind,
       when: new Date('2026-10-23T14:05:00Z'),
     });
@@ -2590,6 +2623,7 @@ describe('every template in every language', () => {
         appUrl,
         locale,
         timeZone: 'UTC',
+        timeFormat: '24h',
         kind: 'mfa_reset',
         when: new Date('2026-10-23T14:05:00Z'),
       });
@@ -2607,6 +2641,7 @@ describe('every template in every language', () => {
         appUrl,
         locale,
         timeZone: 'UTC',
+        timeFormat: '24h',
         kind: 'two_factor_disabled',
         when: new Date('2026-10-23T14:05:00Z'),
       });
@@ -2640,14 +2675,16 @@ describe('every template in every language', () => {
     const notice = await securityNoticeEmail('jane@adiutor.test', {
       ...english,
       timeZone: 'America/New_York',
+      timeFormat: '24h',
       kind: 'password_changed',
       when: new Date('2026-10-23T14:05:00Z'),
     });
-    expect(notice.text).toContain('When: Oct 23, 2026, 10:05 AM EDT');
+    expect(notice.text).toContain('When: Oct 23, 2026, 10:05 EDT');
 
     const reminder = await invitationReminderEmail('jane@adiutor.test', {
       ...english,
       timeZone: 'Asia/Kolkata',
+      timeFormat: '24h',
       inviterName: 'Sam Doe',
       companyName: 'Adiutor Tests',
       target: 'company',
@@ -2655,7 +2692,29 @@ describe('every template in every language', () => {
       url: `${appUrl}/invite/abc`,
       expiresAt: new Date('2026-10-25T14:05:00Z'),
     });
-    expect(reminder.text).toContain('still open until Oct 25, 2026, 7:35 PM GMT+5:30.');
+    expect(reminder.text).toContain('still open until Oct 25, 2026, 19:35 GMT+5:30.');
+  });
+
+  it('writes times in the recipient’s time format', async () => {
+    const notice = { kind: 'password_changed', when: new Date('2026-10-23T14:05:00Z') } as const;
+    const [chosen, byLanguage] = await Promise.all([
+      securityNoticeEmail('jane@adiutor.test', {
+        ...english,
+        ...notice,
+        timeZone: 'UTC',
+        timeFormat: '12h',
+      }),
+      securityNoticeEmail('jane@adiutor.test', {
+        appUrl,
+        ...notice,
+        locale: 'nl-NL',
+        timeZone: 'UTC',
+        timeFormat: 'auto',
+      }),
+    ]);
+
+    expect(chosen.text).toContain('When: Oct 23, 2026, 2:05 PM UTC');
+    expect(byLanguage.text).toContain('23 okt 2026, 14:05 UTC');
   });
 
   it('names roles, dates and the device in the recipient’s language', async () => {
@@ -2663,6 +2722,7 @@ describe('every template in every language', () => {
       appUrl,
       locale: 'nl-NL',
       timeZone: 'Europe/Amsterdam',
+      timeFormat: '24h',
       inviterName: 'Sam Doe',
       companyName: 'Adiutor Tests',
       target: 'company',
@@ -2690,6 +2750,7 @@ describe('every template in every language', () => {
       appUrl,
       locale: 'es-ES',
       timeZone: 'UTC',
+      timeFormat: '24h',
       kind: 'company_role_changed',
       when: new Date('2026-10-23T14:05:00Z'),
       device: 'Firefox en Windows',
@@ -2739,6 +2800,7 @@ function everyNotice(locale: Locale, kind: SecurityNoticeKind, brand?: EmailBran
     kind,
     when: new Date('2026-10-23T14:05:00Z'),
     timeZone: 'UTC',
+    timeFormat: '24h',
     provider: 'GitHub',
     role: 'client',
     company: 'Adiutor Tests',
@@ -2838,6 +2900,7 @@ describe('the staff’s name', () => {
         ...english,
         brand: acme,
         timeZone: 'UTC',
+        timeFormat: '24h',
         inviterName: null,
         companyName: 'Acme Support',
         target: 'staff',
@@ -2856,7 +2919,7 @@ describe('the staff’s name', () => {
     ]);
 
     expect(reminder.text).toContain(
-      "You're invited to join Acme Support as Manager. The invitation is still open until Oct 25, 2026, 2:05 PM UTC.",
+      "You're invited to join Acme Support as Manager. The invitation is still open until Oct 25, 2026, 14:05 UTC.",
     );
     expect(reminder.text).toContain(
       "You're receiving this because this email address was invited to Acme Support and the invitation hasn't been accepted yet.",

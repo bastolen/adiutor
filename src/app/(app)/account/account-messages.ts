@@ -37,6 +37,8 @@ export interface AccountParams {
   language?: string | string[];
   /** Set by us after saving the time zone (`saved`), once the page reloaded in it. */
   timeZone?: string | string[];
+  /** Set by us after saving the time format (`saved`), once the page reloaded in it. */
+  timeFormat?: string | string[];
 }
 
 /**

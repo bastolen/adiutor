@@ -38,6 +38,7 @@ export {
   isSlaCounting,
   isWeekday,
   minutesOfClockTime,
+  minutesOfTypedTime,
   SLA_COUNTINGS,
   SLA_MAX_HOURS,
   SLA_MAX_MINUTES,

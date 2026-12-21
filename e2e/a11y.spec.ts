@@ -1616,6 +1616,7 @@ test.describe('in forced-colours mode', () => {
             'Name shown to users',
             'Languages',
             'Default time zone',
+            'Default time format',
             'Light and dark mode',
             'Logo',
             'Browser tab icon',

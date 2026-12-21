@@ -105,7 +105,7 @@ describe('TaskDetails', () => {
     expect(valueOf('Priority')).toHaveTextContent('High');
     expect(valueOf('Due date')).toHaveTextContent('No due date');
     expect(valueOf('Created')).toHaveTextContent('Sam Support');
-    expect(valueOf('Created')).toHaveTextContent('Dec 15, 2026, 9:00 AM');
+    expect(valueOf('Created')).toHaveTextContent('Dec 15, 2026, 09:00');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 

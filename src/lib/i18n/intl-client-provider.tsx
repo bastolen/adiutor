@@ -9,9 +9,18 @@
 import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
 
+import { timeFormats } from '../format';
 import type { Locale } from './locales';
 import { onMessageError } from './message-errors';
 import type { Messages } from './messages';
+import type { DefaultTimeFormat } from './time-formats';
+
+/** The formats of times, by time format: the same objects every time, so nothing renders again for them. */
+const FORMATS = {
+  auto: { dateTime: timeFormats('auto') },
+  '12h': { dateTime: timeFormats('12h') },
+  '24h': { dateTime: timeFormats('24h') },
+} satisfies Record<DefaultTimeFormat, unknown>;
 
 /** Props of {@link IntlClientProvider}. */
 interface IntlClientProviderProps {
@@ -21,20 +30,22 @@ interface IntlClientProviderProps {
   messages: Partial<Messages>;
   /** The request's time zone (`getTimeZone()`), for the times client components show. */
   timeZone: string;
+  /** The request's time format (`requestTimeFormat()`), for the same times. */
+  timeFormat: DefaultTimeFormat;
   /** The components that translate. */
   children: ReactNode;
 }
 
 /**
- * Provides a language, its messages and the time zone to the client
- * components below. An
- * inner provider replaces the messages of an outer one, so each passes
- * `common` along with its own namespaces.
+ * Provides a language, its messages, the time zone and how times are written
+ * to the client components below. An inner provider replaces the messages of
+ * an outer one, so each passes `common` along with its own namespaces.
  */
 export default function IntlClientProvider({
   locale,
   messages,
   timeZone,
+  timeFormat,
   children,
 }: IntlClientProviderProps) {
   return (
@@ -42,6 +53,7 @@ export default function IntlClientProvider({
       locale={locale}
       messages={messages}
       timeZone={timeZone}
+      formats={FORMATS[timeFormat]}
       onError={onMessageError}
     >
       {children}

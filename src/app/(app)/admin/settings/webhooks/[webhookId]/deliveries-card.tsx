@@ -18,7 +18,7 @@ import RowAction from '@/components/ui/row-action';
 import SortMenu from '@/components/ui/sort-menu';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import TextLink from '@/components/ui/text-link';
-import { formatDateTime } from '@/lib/format';
+import useReaderTimes from '@/lib/i18n/reader-times';
 import { requestPath } from '@/lib/requests';
 import type { TableLinks } from '@/lib/tables/page-url';
 import type { Paged } from '@/lib/tables/table-state';
@@ -46,8 +46,6 @@ interface DeliveriesCardProps {
   deliveries: Paged<DeliveryView>;
   /** The table's links (sorts and pages). */
   table: TableLinks<WebhookDeliverySort>;
-  /** The reader's time zone, for the next attempt's time and the one Send again is named with. */
-  timeZone: string;
 }
 
 /**
@@ -78,15 +76,10 @@ function Outcome({ delivery }: { delivery: DeliveryView }) {
 /**
  * The deliveries, or that there are none yet.
  */
-export default function DeliveriesCard({
-  webhookId,
-  on,
-  deliveries,
-  table,
-  timeZone,
-}: DeliveriesCardProps) {
+export default function DeliveriesCard({ webhookId, on, deliveries, table }: DeliveriesCardProps) {
   const t = useTranslations('admin.settings.webhooks');
   const locale = useLocale();
+  const times = useReaderTimes();
   const list = new Intl.ListFormat(locale, { type: 'conjunction' });
   return (
     <Card
@@ -137,7 +130,7 @@ export default function DeliveriesCard({
                   {delivery.status === 'pending' && delivery.nextAttemptAt && (
                     <span className="text-xs">
                       {t('deliveries.nextAttempt', {
-                        time: formatDateTime(delivery.nextAttemptAt, locale, timeZone),
+                        time: times.dateTime(delivery.nextAttemptAt),
                       })}
                     </span>
                   )}
@@ -185,7 +178,7 @@ export default function DeliveriesCard({
                         fields={{ webhook: webhookId, delivery: delivery.id }}
                         label={t('deliveries.resend')}
                         ariaLabel={t('deliveries.resendLabel', {
-                          time: formatDateTime(delivery.createdAt, locale, timeZone),
+                          time: times.dateTime(delivery.createdAt),
                         })}
                         variant="ghost"
                       />

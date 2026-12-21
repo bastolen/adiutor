@@ -8,6 +8,7 @@ import { z } from 'zod';
 
 import { DEFAULT_LOW_MINUTES, DEFAULT_TIME_ROUNDING } from '@/lib/hours';
 import { type Locale, LOCALES } from '@/lib/i18n/locales';
+import { FIRST_DEFAULT_TIME_FORMAT } from '@/lib/i18n/time-formats';
 import { DEFAULT_TIME_ZONE } from '@/lib/i18n/time-zones';
 import type { ImapConfig } from '@/lib/incoming-mail';
 import { DEFAULT_REQUEST_PREFIX } from '@/lib/requests';
@@ -18,6 +19,7 @@ import { DEFAULT_MAX_FILE_MB, MAX_FILE_MB, type StorageConfig } from '@/lib/stor
 import {
   brandColourSchema,
   businessHoursSchema,
+  defaultTimeFormatSchema,
   forcedThemeSchema,
   localeSchema,
   lowMinutesSchema,
@@ -80,6 +82,12 @@ export const SETTINGS = {
    * page (docs/i18n.md, "Time zones"). UTC until then.
    */
   'staff.default_time_zone': defineSetting(timeZoneSchema, DEFAULT_TIME_ZONE as string),
+  /**
+   * How times are written for everyone who hasn't chosen a time format, on
+   * pages and in emails (docs/i18n.md, "Time format", decision 0095): 24-hour
+   * until a staff Admin chooses 12-hour or Automatic (by each reader's language).
+   */
+  'staff.default_time_format': defineSetting(defaultTimeFormatSchema, FIRST_DEFAULT_TIME_FORMAT),
   /**
    * What request numbers are shown with ("AD" in "AD-142"), changeable on the
    * Requests tab of Settings. A request's number doesn't change with it, but its address

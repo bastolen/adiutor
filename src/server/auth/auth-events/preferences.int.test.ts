@@ -1,9 +1,9 @@
 /**
- * @file Integration tests for the language and time zone at sign-in: the
- * browser gets the account's language and zone, an account on Default saves
+ * @file Integration tests for the language, time zone and time format at
+ * sign-in: the browser gets the account's, an account on Default saves
  * no language (not a guessed one, and not the one left in the browser, which
- * is removed), an account without a zone gets none (and one left in the
- * browser is removed), and a password whose code step is still to come
+ * is removed), an account without a zone or a time format gets none (and one
+ * left in the browser is removed), and a password whose code step is still to come
  * changes nothing.
  */
 import { eq } from 'drizzle-orm';
@@ -17,6 +17,7 @@ import {
   createUser,
   setUserLocale,
   savedLocale,
+  savedTimeFormat,
   savedTimeZone,
 } from '../../../../tests/integration/helpers';
 import { afterAuthRequest } from './after-request';
@@ -234,5 +235,77 @@ describe('the time zone at sign-in', () => {
     await afterAuthRequest(ctx);
 
     expect(zoneCookies(setCookie)).toEqual(['America/New_York']);
+  });
+});
+
+/**
+ * The values a request set the time format cookie to.
+ *
+ * @param setCookie - The request's `setCookie` mock.
+ * @returns The values, in order.
+ */
+const formatCookies = (setCookie: ReturnType<typeof passwordSignIn>['setCookie']) =>
+  setCookie.mock.calls.filter(([name]) => name === 'adiutor.time-format').map(([, value]) => value);
+
+describe('the time format at sign-in', () => {
+  it("gives the browser the account's choice over the one it had, readable in the browser", async () => {
+    const jane = await createUser(db, 'jane@adiutor.test');
+    await db.update(user).set({ timeFormat: '12h' }).where(eq(user.id, jane));
+    const sessionId = await createSession(db, jane);
+    const { ctx, setCookie } = passwordSignIn(
+      { cookie: 'adiutor.time-format=24h' },
+      { sessionId, userId: jane },
+    );
+
+    await afterPasswordSignIn(ctx);
+
+    expect(formatCookies(setCookie)).toEqual(['12h']);
+    expect(setCookie).toHaveBeenCalledWith(
+      'adiutor.time-format',
+      '12h',
+      expect.objectContaining({ path: '/', httpOnly: false, sameSite: 'lax' }),
+    );
+  });
+
+  it('saves nothing for an account that follows the default, and removes the one left in the browser', async () => {
+    const jane = await createUser(db, 'jane@adiutor.test');
+    const sessionId = await createSession(db, jane);
+    const { ctx, setCookie } = passwordSignIn(
+      { cookie: 'adiutor.time-format=12h' },
+      { sessionId, userId: jane },
+    );
+
+    await afterPasswordSignIn(ctx);
+
+    expect(await savedTimeFormat(db, jane)).toBeNull();
+    expect(setCookie).toHaveBeenCalledWith(
+      'adiutor.time-format',
+      '',
+      expect.objectContaining({ maxAge: 0, path: '/' }),
+    );
+  });
+
+  it('changes nothing for a password whose code step is still to come', async () => {
+    const jane = await createUser(db, 'jane@adiutor.test');
+    await db.update(user).set({ timeFormat: '12h' }).where(eq(user.id, jane));
+    const sessionId = await createSession(db, jane);
+    const before = passwordSignIn({}, { sessionId, userId: jane });
+    await afterAuthRequest(before.ctx);
+    const after = passwordSignIn({}, null);
+    await afterPasswordSignIn(after.ctx);
+
+    expect(formatCookies(before.setCookie)).toEqual([]);
+    expect(formatCookies(after.setCookie)).toEqual([]);
+  });
+
+  it('does the same for a sign-in with a provider', async () => {
+    const jane = await createUser(db, 'jane@adiutor.test');
+    await db.update(user).set({ timeFormat: '24h' }).where(eq(user.id, jane));
+    const sessionId = await createSession(db, jane);
+    const { ctx, setCookie } = githubCallback(new Headers(), { sessionId, userId: jane });
+
+    await afterAuthRequest(ctx);
+
+    expect(formatCookies(setCookie)).toEqual(['24h']);
   });
 });

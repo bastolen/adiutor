@@ -1,7 +1,7 @@
 /**
  * @file Server actions for the General tab of Settings: changing the name
  * shown to users, Adiutor's languages (the default and the ones it offers)
- * and its default time zone, and turning projects on or off (decision
+ * its default time zone and time format, and turning projects on or off (decision
  * 0088). The Requests tab's actions are in
  * `requests/actions.ts`; staff roles use `src/app/(app)/_people/staff-actions.ts`,
  * and invitations and invite links `src/app/(app)/_people/invitation-actions.ts`.
@@ -16,7 +16,12 @@ import field from '@/lib/form-data';
 import runAction from '@/server/action-result';
 import appContext from '@/server/app-context';
 import { getActor } from '@/server/authz';
-import { renameStaff, setDefaultTimeZone, setLanguages } from '@/server/people/staff';
+import {
+  renameStaff,
+  setDefaultTimeFormat,
+  setDefaultTimeZone,
+  setLanguages,
+} from '@/server/people/staff';
 import { setProjectsEnabled } from '@/server/projects';
 
 /**
@@ -82,6 +87,26 @@ export async function saveDefaultTimeZoneAction(
     await setDefaultTimeZone(appContext, actor, field(formData, 'defaultTimeZone'));
     refresh();
     const t = await getTranslations('admin.settings.general.timeZone');
+    return { ok: true, message: t('saved') };
+  });
+}
+
+/**
+ * Sets the default time format. The dialog loads the page afresh then, so
+ * every page shows times in it.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Field `defaultTimeFormat` (`auto`, `12h` or `24h`).
+ * @returns A confirmation, or why it failed.
+ */
+export async function saveDefaultTimeFormatAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    await setDefaultTimeFormat(appContext, actor, field(formData, 'defaultTimeFormat'));
+    const t = await getTranslations('admin.settings.general.timeFormat');
     return { ok: true, message: t('saved') };
   });
 }

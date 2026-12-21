@@ -7,16 +7,16 @@ its fonts and images are its own. How the sites are built, previewed, checked an
 
 ## What's here
 
-| Path                          | What it is                                                                                                                                                            |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/pages/index.astro`       | The landing page: the hero, why Adiutor, the features, the screenshots (from `../shared/screens/`), running it                                                        |
-| `src/pages/404.astro`         | The page for addresses that don't exist                                                                                                                               |
-| `src/layouts/Base.astro`      | Every page's frame: the head (title, description, Open Graph, icons), the skip link, the header and the footer                                                        |
-| `src/components/`             | The page's parts: `Hero`, `DemoRequest` (the example request and its animation), `WhyPoints`, `FeatureList`, `RunIt`, `Section`, `Button`, `SiteHeader`, `SiteFooter` |
-| `src/styles/global.css`       | Tailwind, the app's `theme.css` and `../shared/styles/site.css`, plus the page's container and base styles                                                            |
-| `public/`                     | Files served as they are: the favicon, `robots.txt`, `images/og.png`, the fonts' licences and `.well-known/security.txt`                                              |
-| `nginx/adiutor.dev.conf`      | The nginx site: HTTPS, redirects to the bare domain, caching, the 404 page                                                                                            |
-| `nginx/security-headers.conf` | The Content Security Policy, HSTS and the other headers, included per location                                                                                        |
+| Path                          | What it is                                                                                                                                                                                                                                 |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/pages/index.astro`       | The landing page: the hero, why Adiutor, the screenshots (from `../shared/screens/`), projects and tasks, the features, running it                                                                                                         |
+| `src/pages/404.astro`         | The page for addresses that don't exist                                                                                                                                                                                                    |
+| `src/layouts/Base.astro`      | Every page's frame: the head (title, description, Open Graph, icons), the skip link, the header and the footer                                                                                                                             |
+| `src/components/`             | The page's parts: `Hero`, `DemoRequest` (the example request and its animation), `WhyPoints`, `Points` (a list of short points), `Shots` (pictures with captions), `FeatureList`, `RunIt`, `Section`, `Button`, `SiteHeader`, `SiteFooter` |
+| `src/styles/global.css`       | Tailwind, the app's `theme.css` and `../shared/styles/site.css`, plus the page's container and base styles                                                                                                                                 |
+| `public/`                     | Files served as they are: the favicon, `robots.txt`, `images/og.png`, the fonts' licences and `.well-known/security.txt`                                                                                                                   |
+| `nginx/adiutor.dev.conf`      | The nginx site: HTTPS, redirects to the bare domain, caching, the 404 page                                                                                                                                                                 |
+| `nginx/security-headers.conf` | The Content Security Policy, HSTS and the other headers, included per location                                                                                                                                                             |
 
 `pnpm build` (from `sites/`) writes the site to `dist/`, with the sitemap made from the pages.
 Styles, fonts and images land in `dist/_astro/` with their content's hash in their names, which
@@ -37,7 +37,7 @@ component.
 
 - **When the app's screens change:** take the screenshots again with `pnpm sites:screenshots` from
   the repository root (`../../docs/development.md`), which writes them to `../shared/screens/`,
-  where the README shows the request and the board too. `Screenshot` reads each file's size, so
+  where the README shows the request and both boards too. `Screenshot` reads each file's size, so
   nothing else needs changing.
 - **When the features change:** the text follows the repository's README ("Why Adiutor" and
   "Features"): update `WhyPoints.astro` and `FeatureList.astro` with it.

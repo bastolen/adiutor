@@ -1,0 +1,143 @@
+---
+title: 'Setting up a project'
+description: 'Turning projects on, creating a project and its key, then the Settings tab: details, the lead, staff members, companies and their level, and archiving.'
+sidebar:
+  order: 3
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import newProjectDark from '../../../assets/screens/projects/new-project-dark.png';
+import newProjectLight from '../../../assets/screens/projects/new-project-light.png';
+import peopleAndCompaniesDark from '../../../assets/screens/projects/people-and-companies-dark.png';
+import peopleAndCompaniesLight from '../../../assets/screens/projects/people-and-companies-light.png';
+import giveAccessDark from '../../../assets/screens/projects/give-access-dark.png';
+import giveAccessLight from '../../../assets/screens/projects/give-access-light.png';
+
+This page is for staff Admins and Managers, who create projects and decide who is in them, and for a project's lead, who may do a part of it. It covers turning projects on, creating a project and every card on its **Settings** tab.
+
+## Turn projects on
+
+Projects are off until a staff Admin turns them on with the **Projects** row on the **General** tab of Settings ([Projects](/settings/general/#projects)). While they're off, nobody sees a project, the staff who manage them included, and **Projects** isn't in the menu. What was stored is kept for when they're turned on again.
+
+## Create a project
+
+<Steps>
+
+1. Open **Projects** in the menu and press **New project**.
+2. Fill in the **Name**, such as "Website relaunch". The **Key** is suggested as you type: the first letter of each word for several words ("WR"), or the first three letters of a single word ("WEB"). Change it if you like.
+3. Check the **Key**: "2 to 10 letters and digits, starting with a letter. Tasks are numbered WEB-1, WEB-2 and on, and the key never changes."
+4. Add a **Description (optional)**: what the project is about, for everyone who sees it.
+5. Press **Create project**. You see "Project created." on the project's **Overview**.
+
+</Steps>
+
+The key can be typed in small letters; it's saved in capitals. It can't be a key another project has or ever had, an archived project's too, and it can't be the prefix your request numbers start with, such as `AD`. You can't change it afterwards. You add staff members and companies once the project is created.
+
+<GuideScreenshot
+  light={newProjectLight}
+  dark={newProjectDark}
+  alt="The New project form with the Name Website relaunch, the Key WEB with its explanation, the description editor and the Create project button."
+/>
+
+## The Settings tab
+
+Staff Admins and Managers open every project's **Settings** tab. A project's lead opens it too and sees only what they may change: the description, the milestones and the labels. An archived project can't be changed, so its cards offer nothing but **Restore project** until it's restored, and its lead doesn't see the tab.
+
+<GuideScreenshot
+  light={peopleAndCompaniesLight}
+  dark={peopleAndCompaniesDark}
+  alt="The Settings tab of Website relaunch with the Staff members card listing Alex Admin, Frankie Finance, Morgan Manager and Sam Support with their staff roles and a Remove button each, and the Companies card with Adiutor Alpha at Work and Adiutor Beta at Follow, each with its level to choose and a Remove button."
+/>
+
+### Details
+
+The **Details** card says "What the project is called and about, and who leads it." It has a row for each of these:
+
+- **Name**: change it with **Edit** and **Save name**. You see "Name saved."
+- **Key**: shown with the note "It never changes, so WEB-12 always means the same task."
+- **Description**: the project's text in Markdown, with **Edit** (**Set up** while there is none) and **Save description**. Staff Admins, Managers and the lead may change it.
+- **Lead**: see below.
+
+## The lead
+
+The lead is one person who keeps the project's description, milestones and labels up to date. They must work on the project: one of its staff members whose role works (Admin, Manager or Support), or an Admin or Client at a company with Work access. The **Lead** dialog says so: "Staff members who work on the project, and Admins and Clients at companies with Work access."
+
+<Steps>
+
+1. In the **Details** card, press **Edit** on the **Lead** row, or **Set up** while the project has no lead.
+2. Choose a person, or **No lead**.
+3. Press **Save lead**. You see "Lead saved." or "The project has no lead now."
+
+</Steps>
+
+Leading gives nothing extra on the tasks: the lead isn't subscribed to them or put first anywhere. The lead counts only while they work on the project. If they're taken off it, their company loses its Work access or their role changes, the row says **No longer works on it**, "Avery Alpha no longer works on the project, so they don’t count as its lead. Choose someone else." and they can no longer edit.
+
+## Staff members
+
+The **Staff members** card says "They take part by their staff role: Admins, Managers and Support work on it, Finance follows it."
+
+- **Add member** opens "Add a staff member to Website relaunch". Choose someone in **Staff member** and press **Add member**. You see "Staff member added." When everyone on the staff is in already, the button can't be pressed and the card says "Everyone on the staff is a staff member of the project already."
+- **Add myself** is there for Admins and Managers who aren't in the project yet. You see "You’re a staff member of the project now." Admins and Managers see every project without being in it; add yourself to work on its tasks or follow them.
+- **Remove** takes someone off, after "Remove Sam Support from Website relaunch?" and the note "Unless they manage projects, they no longer see it." They're taken off the project's tasks too. You see "Staff member removed."
+
+Each staff member is listed with their staff role. If someone leaves the staff, they leave their projects with it.
+
+## Companies and their level
+
+The **Companies** card says "Everyone at a company with access sees the project. Its Admins and Clients take its level; Watchers only read." A level is what the company may do:
+
+| Level      | What it means                                       |
+| ---------- | --------------------------------------------------- |
+| **Follow** | Reads the project and comments on its tasks.        |
+| **Work**   | Also creates tasks, assigns them and works on them. |
+
+<Steps>
+
+1. Press **Give access** in the **Companies** card: "Give a company access to Website relaunch".
+2. Choose the **Company** and its **Level**. It starts on **Follow**.
+3. Press **Give access**. You see "Adiutor Alpha has access now."
+
+</Steps>
+
+To change a level, use the select on the company's row (**Level of Adiutor Alpha**). It saves at once, and you see "The company works on the project now." or "The company follows the project now." To take access away, press **Remove** and confirm **Remove access** after "Take Adiutor Alpha’s access to Website relaunch away?"; nobody at the company sees the project anymore. You see "Access taken away."
+
+Only active companies get access. When none is left, **Give access** can't be pressed and the card says "Every active company has access already." Someone at two companies with access gets the higher level.
+
+<GuideScreenshot
+  light={giveAccessLight}
+  dark={giveAccessDark}
+  alt="The dialog Give a company access to Website relaunch, with the Company picker, the Level choice between Follow and Work with their explanations, and the Give access button."
+/>
+
+## Milestones and Labels
+
+The **Milestones** and **Labels** cards group and sort a project's tasks. They are for staff Admins and Managers and the lead, and have their own page: [Milestones and labels](/projects/milestones-and-labels/).
+
+## Archive and Restore
+
+The **Archive** card says "Archived projects stay readable for everyone in them, but nothing in them changes." **Archive project** asks "Archive Website relaunch?" and, on **Archive**, you see "Website relaunch archived." The project moves to the **Archived** list. In an archived project the card is called **Restore**, with **Restore project**. It asks "Restore Website relaunch?", and **Restore** makes everything changeable again as it was.
+
+## Example
+
+Morgan Manager creates **Website relaunch** with the key `WEB`, joins it with **Add myself** and becomes its lead, adds Alex, Sam and Frankie as staff members, and gives Adiutor Alpha **Work** and Adiutor Beta **Follow**. Casey Client at Adiutor Alpha can now create tasks in `WEB`; Blake Beta at Adiutor Beta can read them and comment.
+
+## Who can do this
+
+| What                                              | Who                                     |
+| ------------------------------------------------- | --------------------------------------- |
+| Turn projects on and off                          | Staff Admins                            |
+| Create a project, its name, lead, people, archive | Staff Admins and Managers               |
+| Description, milestones and labels                | Staff Admins and Managers, and the lead |
+
+## Good to know
+
+- Staff Admins and Managers always see the **Settings** tab, even when they're not staff members of the project.
+- While you're signed in as someone, you change nothing.
+- A staff Admin turning projects off keeps everything stored.
+
+## Related
+
+- [Projects](/projects/projects/)
+- [Milestones and labels](/projects/milestones-and-labels/)
+- [Tasks](/projects/tasks/)

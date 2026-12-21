@@ -202,6 +202,7 @@ import {
 } from './people/members';
 import { dismissMfaRecommendation } from './people/mfa-recommendation';
 import setOwnLocale from './people/own-locale';
+import setOwnTimeFormat from './people/own-time-format';
 import saveFirstTimeZone, { setOwnTimeZone } from './people/own-time-zone';
 import { setOwnPicture } from './people/pictures';
 import { setOwnNewRequestEmails, setOwnRequestEmails } from './people/request-emails';
@@ -211,6 +212,7 @@ import {
   listStaff,
   removeFromStaff,
   renameStaff,
+  setDefaultTimeFormat,
   setDefaultTimeZone,
   setLanguages,
   setRequestPrefix,
@@ -911,6 +913,7 @@ function listOperations(): Operation[] {
     ['choose own language', (w) => setOwnLocale(ctx, w.actor, 'nl-NL')],
     ['save own first time zone', (w) => saveFirstTimeZone(ctx, w.actor, 'Europe/Amsterdam')],
     ['choose own time zone', (w) => setOwnTimeZone(ctx, w.actor, 'Europe/Amsterdam')],
+    ['choose own time format', (w) => setOwnTimeFormat(ctx, w.actor, '12h')],
     ['choose own picture', (w) => setOwnPicture(ctx, w.actor, 'initials')],
     ['turn off own emails about requests', (w) => setOwnRequestEmails(ctx, w.actor, false)],
     ['turn on own emails about new requests', (w) => setOwnNewRequestEmails(ctx, w.actor, true)],
@@ -933,6 +936,7 @@ function listOperations(): Operation[] {
       'set languages',
       (w) => setLanguages(ctx, w.actor, { defaultLocale: 'nl-NL', offered: ['en-US', 'nl-NL'] }),
     ],
+    ['set default time format', (w) => setDefaultTimeFormat(ctx, w.actor, '12h')],
     ['set default time zone', (w) => setDefaultTimeZone(ctx, w.actor, 'Europe/Amsterdam')],
     [
       'set brand colours',
@@ -2754,6 +2758,7 @@ const EXPECTED: Record<string, string> = {
   'choose own language': 'AAAAAAA',
   'save own first time zone': 'AAAAAAA',
   'choose own time zone': 'AAAAAAA',
+  'choose own time format': 'AAAAAAA',
   'choose own picture': 'AAAAAAA',
   // Everyone chooses whether they get emails about requests, for themselves only.
   'turn off own emails about requests': 'AAAAAAA',
@@ -2775,6 +2780,7 @@ const EXPECTED: Record<string, string> = {
   'rename staff': 'FFFFFFA',
   'set languages': 'FFFFFFA',
   'set default time zone': 'FFFFFFA',
+  'set default time format': 'FFFFFFA',
   'set brand colours': 'FFFFFFA',
   'upload the logo': 'FFFFFFA',
   'remove the logo': 'FFFFFFA',

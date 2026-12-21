@@ -14,11 +14,11 @@
  * Text from `navigation.signedInAs`.
  */
 import { Eye } from 'lucide-react';
-import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
 
 import { SignedInAsMarker } from '@/components/ui/signed-in-as';
 import displayName from '@/lib/display-name';
-import { formatTime } from '@/lib/format';
+import getReaderTimes from '@/lib/i18n/request-times';
 import { getOptionalActor } from '@/server/authz';
 
 import BackToOwnAccountButton from './back-to-own-account-button';
@@ -39,10 +39,9 @@ export default async function SignedInAsBanner() {
   // it's request-time work, which Cache Components allows.
   // eslint-disable-next-line react-hooks/purity -- a server component renders once per request: this is how long is left at that moment
   const endsInMs = actor.signedInAs.endsAt.getTime() - Date.now();
-  const [t, locale, timeZone] = await Promise.all([
+  const [t, times] = await Promise.all([
     getTranslations('navigation.signedInAs'),
-    getLocale(),
-    getTimeZone(),
+    getReaderTimes(),
   ]);
   return (
     <section
@@ -55,7 +54,7 @@ export default async function SignedInAsBanner() {
           {t('text', {
             name: displayName(actor),
             email: actor.email,
-            time: formatTime(actor.signedInAs.endsAt, locale, timeZone),
+            time: times.time(actor.signedInAs.endsAt),
           })}
         </span>
       </p>

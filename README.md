@@ -32,7 +32,7 @@ solution the company approves. Your staff see every company's requests; each com
 - **Accessible, in light and dark.** Built to WCAG 2.2 AA, and everything works with the keyboard
   alone.
 - **Everyone's own language and time.** English, Dutch and Spanish, with every time shown in the
-  reader's own time zone.
+  reader's own time zone, on the clock they prefer.
 
 ## Features
 
@@ -102,6 +102,14 @@ solution the company approves. Your staff see every company's requests; each com
   writing to the support address, once they confirm it with a link sent to their account. The staff
   can send a reply as the solution, which the company approves or denies. See [Emails](docs/requests.md#emails) and
   [Solutions](docs/requests.md#solutions).
+- **Projects and tasks.** Once a staff Admin turns them on, the staff plan work in projects beside
+  the requests, each with a key its tasks are numbered with (`WEB-1`), and share a project with the
+  companies it's for, which follow it or work along. Tasks have comments, files, assignees and
+  subscribers, subtasks, checklists, links to each other, due dates with reminders by email,
+  milestones, labels, estimates and logged time, on a list, a board and everyone's own My tasks, and
+  an overview shows how a project stands. The staff link requests to tasks, or turn a request into
+  one. See [Projects](docs/projects.md) and, in the guide,
+  [Projects](https://docs.adiutor.dev/projects/projects/).
 - **Webhooks.** Send what happens to requests to your own systems as signed JSON, or to a chat
   channel as a message, per request type and event, retried when a receiver is down. See
   [Webhooks](docs/webhooks.md).
@@ -135,17 +143,23 @@ solution the company approves. Your staff see every company's requests; each com
   email shows them in light and dark mode, adjusted where needed so text stays readable, or in one
   mode only; the browser tab icon is made from the logo. Every text names the staff instead of
   Adiutor, with a small "Powered by Adiutor". See [Brand](docs/design.md#brand).
-- **Languages and time zones.** Staff Admins choose the languages Adiutor offers and its default;
-  everyone can pick their own, and emails reach them in it. Times show in each person's own zone.
+- **Languages, time zones and clocks.** Staff Admins choose the languages Adiutor offers and its default;
+  everyone can pick their own, and emails reach them in it. Times show in each person's own zone, on a
+  12- or 24-hour clock: the default staff Admins choose, or their own.
   See [Languages](docs/i18n.md).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="sites/shared/screens/project-board-dark.png" />
+  <img src="sites/shared/screens/project-board-light.png" width="880" alt="A project's board in Adiutor: filters above lanes for To do, In progress, In review and Closed, each card showing a task's number, title, priority, due date, labels, who it's assigned to and a Move button." />
+</picture>
 
 ## Status
 
 Adiutor is in early development. Requests are built, with assignees, subscribers, attachments,
 tags, custom fields, related and merged requests, ratings, saved replies, emails, replies and new
-requests by email, and solutions the company approves. So are SLAs with their deadlines, logged
-time and reserved hours, reports with graphs, webhooks, companies, roles, invitations and sign-in
-security.
+requests by email, and solutions the company approves. So are projects with their tasks, SLAs with
+their deadlines, logged time and reserved hours, reports with graphs, webhooks, companies, roles,
+invitations and sign-in security.
 
 ## Tech stack
 
@@ -233,7 +247,7 @@ The [docs](docs/README.md) go into detail, one topic each:
 | [Email](docs/email.md)                                    | Templates, previews, Mailpit, how emails are sent                                                  |
 | [Background jobs](docs/jobs.md)                           | The tick, recurring and queued jobs, the Jobs page, commands, adding a job                         |
 | [Design, accessibility and dark mode](docs/design.md)     | Components, tables, colours, keyboard support, dark mode, brand                                    |
-| [Languages](docs/i18n.md)                                 | Choosing a language, translation catalogues, time zones, formatting, checks                        |
+| [Languages](docs/i18n.md)                                 | Choosing a language, translation catalogues, time zones, the time format, formatting, checks       |
 | [Self-hosting][guide-self-hosting] (the guide)            | Docker, a Node.js server or Vercel, first run, upgrades, jobs, mail, files, secrets, logs          |
 | [Decision records](docs/decisions/README.md)              | Why Adiutor works the way it does, one decision per page                                           |
 | [The website and the guide](sites/README.md)              | adiutor.dev and the guide: building, previewing, checking and publishing them                      |

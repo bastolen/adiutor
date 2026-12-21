@@ -55,7 +55,7 @@ test("a new account takes its browser's zone, and pages show times in it", async
   });
   await page.goto(`/requests/AD-${number}`);
   const dates = page.getByRole('region', { name: 'Dates' });
-  await expect(dates).toContainText('Nov 19, 2026, 10:00 AM');
+  await expect(dates).toContainText('Nov 19, 2026, 10:00');
   await expect(dates).not.toContainText('UTC');
 
   // The note above copied code holds the day it was in Adelaide.
@@ -81,7 +81,7 @@ test('the Time zone row changes the zone every page shows, and offers the browse
   expect(await savedTimeZoneOf(email)).toBe('Australia/Adelaide');
 
   await page.goto('/account/preferences');
-  const card = page.getByRole('region', { name: 'Language and time zone' });
+  const card = page.getByRole('region', { name: 'Language and time' });
   await expect(card).toContainText('Adelaide');
   const edit = card.getByRole('button', { name: 'Edit Time zone' });
   await edit.click();
@@ -113,7 +113,7 @@ test('the Time zone row changes the zone every page shows, and offers the browse
     at: new Date('2026-11-18T23:30:00Z'),
   });
   await page.goto(`/requests/AD-${number}`);
-  await expect(page.getByRole('region', { name: 'Dates' })).toContainText('Nov 19, 2026, 8:30 AM');
+  await expect(page.getByRole('region', { name: 'Dates' })).toContainText('Nov 19, 2026, 08:30');
 
   // Back to the browser's own zone in one press.
   await page.goto('/account/preferences');

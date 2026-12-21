@@ -1,10 +1,12 @@
 /**
  * @file Tests for the time zone rules: which names Adiutor accepts, how an
- * offset is written, and the list people pick from.
+ * offset is written, the list people pick from, and the browser's own zone.
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { spellingsOf } from '../../../tests/i18n/spellings';
 import {
+  browserTimeZone,
   compareTimeZoneOptions,
   isTimeZone,
   TIME_ZONE_REGIONS,
@@ -13,8 +15,13 @@ import {
   timeZoneOptions,
 } from './time-zones';
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
 describe('isTimeZone', () => {
-  it.each(['UTC', 'Europe/Amsterdam', 'America/Port-au-Prince', 'Asia/Kolkata', 'Europe/Kyiv'])(
+  it.each(['UTC', 'Europe/Amsterdam', 'America/Port-au-Prince', 'Etc/GMT+5'])(
     'accepts %s',
     (zone) => {
       expect(isTimeZone(zone)).toBe(true);
@@ -22,7 +29,43 @@ describe('isTimeZone', () => {
   );
 
   it.each([
+    'Asia/Calcutta',
+    'Asia/Kolkata',
+    'Europe/Kiev',
+    'Europe/Kyiv',
+    'US/Eastern',
+    'GB-Eire',
+    'Etc/UTC',
+    'GMT',
+  ])('accepts %s, whichever of its names the runtime uses', (zone) => {
+    expect(isTimeZone(zone)).toBe(true);
+  });
+
+  it('accepts every zone the runtime lists, and none of them in other letter case', () => {
+    const zones = Intl.supportedValuesOf('timeZone');
+
+    expect(zones.filter((zone) => !isTimeZone(zone))).toEqual([]);
+    expect(zones.map((zone) => zone.toLowerCase()).filter(isTimeZone)).toEqual([]);
+  });
+
+  it.each(['US/Eastern', 'Asia/Kolkata'])('accepts %s in one spelling only', (zone) => {
+    expect(spellingsOf(zone).filter(isTimeZone)).toEqual([zone]);
+  });
+
+  it('never accepts another spelling in a runtime without Temporal either', () => {
+    vi.stubGlobal('Temporal', undefined);
+
+    expect(isTimeZone('Europe/Amsterdam')).toBe(true);
+    // Whether the alias itself counts then depends on the name the runtime answers with.
+    expect(
+      spellingsOf('US/Eastern').filter((zone) => zone !== 'US/Eastern' && isTimeZone(zone)),
+    ).toEqual([]);
+  });
+
+  it.each([
     ['a name the runtime knows in other letter case', 'europe/amsterdam'],
+    ['an alias in other letter case', 'us/eastern'],
+    ['an offset', '+05'],
     ['an unknown name', 'Mars/Olympus_Mons'],
     ['an empty name', ''],
     ['a name with spaces', 'Europe/ Amsterdam'],
@@ -111,5 +154,40 @@ describe('timeZoneOptions', () => {
     expect(chosen).toEqual([
       { value: 'Asia/Kolkata', label: 'Kolkata (UTC+05:30)', region: 'Asia' },
     ]);
+  });
+});
+
+describe('browserTimeZone', () => {
+  /**
+   * Has the browser report a zone as the one it's set to.
+   *
+   * @param timeZone - The zone.
+   */
+  function setBrowserZone(timeZone: string) {
+    const { resolvedOptions } = Intl.DateTimeFormat.prototype;
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementationOnce(function own(
+      this: Intl.DateTimeFormat,
+    ) {
+      return { ...resolvedOptions.call(this), timeZone };
+    });
+  }
+
+  it.each(['Europe/Amsterdam', 'Asia/Kolkata'])('is %s as the browser spells it', (zone) => {
+    setBrowserZone(zone);
+
+    expect(browserTimeZone()).toBe(zone);
+  });
+
+  it('is an alias in a browser without Temporal too', () => {
+    vi.stubGlobal('Temporal', undefined);
+    setBrowserZone('Asia/Kolkata');
+
+    expect(browserTimeZone()).toBe('Asia/Kolkata');
+  });
+
+  it.each(['+05:30', 'Mars/Olympus_Mons'])('is nothing for %s', (zone) => {
+    setBrowserZone(zone);
+
+    expect(browserTimeZone()).toBeNull();
   });
 });

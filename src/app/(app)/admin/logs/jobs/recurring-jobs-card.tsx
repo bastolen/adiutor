@@ -14,8 +14,8 @@ import Card from '@/components/ui/card';
 import RelativeTime from '@/components/ui/relative-time';
 import RowAction from '@/components/ui/row-action';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
-import { formatDateTime, formatRelative, formatTime, isSameDay } from '@/lib/format';
-import type { Locale } from '@/lib/i18n/locales';
+import { formatRelative, isSameDay } from '@/lib/format';
+import useReaderTimes, { type ReaderTimes } from '@/lib/i18n/reader-times';
 import useReaderTimeZone from '@/lib/i18n/use-reader-time-zone';
 import type { RecurringJobOverview } from '@/server/jobs';
 
@@ -40,7 +40,7 @@ import {
  */
 function NextRun({ job }: { job: RecurringJobOverview }) {
   const t = useTranslations('admin.jobs.recurring');
-  const locale = useLocale();
+  const times = useReaderTimes();
   const timeZone = useReaderTimeZone();
   if (job.paused || !job.nextRunAt) {
     return <span>{t('whilePaused')}</span>;
@@ -52,14 +52,8 @@ function NextRun({ job }: { job: RecurringJobOverview }) {
   // Today where the reader is: then the time alone says when.
   const today = isSameDay(job.nextRunAt, new Date(), timeZone);
   return (
-    <time
-      dateTime={moment}
-      title={formatDateTime(job.nextRunAt, locale, timeZone)}
-      className="whitespace-nowrap"
-    >
-      {today
-        ? formatTime(job.nextRunAt, locale, timeZone)
-        : formatDateTime(job.nextRunAt, locale, timeZone)}
+    <time dateTime={moment} title={times.dateTime(job.nextRunAt)} className="whitespace-nowrap">
+      {today ? times.time(job.nextRunAt) : times.dateTime(job.nextRunAt)}
     </time>
   );
 }
@@ -69,14 +63,13 @@ function NextRun({ job }: { job: RecurringJobOverview }) {
  * exact date and time as its tooltip.
  *
  * @param at - The moment.
- * @param locale - The reader's language.
- * @param timeZone - The reader's time zone.
+ * @param times - Shows the reader's times.
  * @returns The renderer `t.rich` takes for the tag.
  */
-function timeTag(at: Date, locale: Locale, timeZone: string) {
+function timeTag(at: Date, times: ReaderTimes) {
   return function TimeTag(chunks: ReactNode) {
     return (
-      <time dateTime={at.toISOString()} title={formatDateTime(at, locale, timeZone)}>
+      <time dateTime={at.toISOString()} title={times.dateTime(at)}>
         {chunks}
       </time>
     );
@@ -94,6 +87,7 @@ function LastTick({ at }: { at: Date | null }) {
   const tTime = useTranslations('common.relativeTime');
   const locale = useLocale();
   const timeZone = useReaderTimeZone();
+  const times = useReaderTimes();
   if (!at) {
     return <span className="text-sm text-muted-foreground">{t('noTick')}</span>;
   }
@@ -101,7 +95,7 @@ function LastTick({ at }: { at: Date | null }) {
     <span className="text-sm whitespace-nowrap text-muted-foreground">
       {t.rich('lastTick', {
         time: formatRelative(at, locale, timeZone, { justNow: tTime('justNow') }),
-        when: timeTag(at, locale, timeZone),
+        when: timeTag(at, times),
       })}
     </span>
   );

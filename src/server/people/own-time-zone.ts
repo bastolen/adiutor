@@ -2,7 +2,7 @@
  * @file The signed-in user's own time zone, saved with their account, so
  * every page, email and copied note shows times in it, on every browser they
  * sign in on (the time zone cookie mirrors it: set at sign-in,
- * `rememberLanguageAndTimeZone`, and whenever it's saved). Their browser saves the first
+ * `rememberPreferences`, and whenever it's saved). Their browser saves the first
  * one, the first time they're signed in; after that they choose it on the
  * account's Time zone row. Not a security change: no audit event or notice.
  * See docs/i18n.md, "Time zones".
@@ -19,10 +19,27 @@ import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 
 /**
+ * Reads the zone saved with the user's account, accepted or not.
+ *
+ * @param ctx - Service context.
+ * @param actor - The signed-in user.
+ * @returns The saved value, or `null` when there's none.
+ */
+async function savedZone(ctx: ServiceContext, actor: Actor): Promise<string | null> {
+  const [found] = await ctx.db
+    .select({ timeZone: user.timeZone })
+    .from(user)
+    .where(eq(user.id, actor.id));
+  return found?.timeZone ?? null;
+}
+
+/**
  * Saves the zone the user's browser shows as their account's, the first time
  * they're signed in: only while the account has no zone yet, so it never
- * overwrites one they (or another browser) saved before. A zone Adiutor
- * doesn't accept (`isTimeZone`) saves nothing.
+ * overwrites one they (or another browser) saved before. A saved value
+ * Adiutor doesn't accept (`isTimeZone`) counts as none, as it does wherever
+ * the zone is read, so it's replaced. A browser's zone Adiutor doesn't accept
+ * saves nothing.
  *
  * @param ctx - Service context.
  * @param actor - The signed-in user.
@@ -38,17 +55,22 @@ export default async function saveFirstTimeZone(
   browserZone: unknown,
 ): Promise<string | null> {
   assertNotSignedInAs(actor);
-  if (isTimeZone(browserZone)) {
-    await ctx.db
-      .update(user)
-      .set({ timeZone: browserZone })
-      .where(and(eq(user.id, actor.id), isNull(user.timeZone)));
+  const before = await savedZone(ctx, actor);
+  if (isTimeZone(before) || !isTimeZone(browserZone)) {
+    return isTimeZone(before) ? before : null;
   }
-  const [found] = await ctx.db
-    .select({ timeZone: user.timeZone })
-    .from(user)
-    .where(eq(user.id, actor.id));
-  return isTimeZone(found?.timeZone) ? found.timeZone : null;
+  // Only over what was read: another browser may save a zone meanwhile.
+  await ctx.db
+    .update(user)
+    .set({ timeZone: browserZone })
+    .where(
+      and(
+        eq(user.id, actor.id),
+        before === null ? isNull(user.timeZone) : eq(user.timeZone, before),
+      ),
+    );
+  const after = await savedZone(ctx, actor);
+  return isTimeZone(after) ? after : null;
 }
 
 /**

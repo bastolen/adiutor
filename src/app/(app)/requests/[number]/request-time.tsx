@@ -14,7 +14,7 @@
  * typed), what was done, who worked it and when, and how much of it is taken
  * off the company's reserved hours. Its text comes from `requests.time`.
  */
-import { getLocale, getTimeZone, getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
 import Badge from '@/components/ui/badge';
@@ -23,7 +23,8 @@ import RowAction from '@/components/ui/row-action';
 import ShowMoreList from '@/components/ui/show-more-list';
 import TextLink from '@/components/ui/text-link';
 import { hoursAndMinutes } from '@/lib/calendar';
-import { formatCalendarDay, formatDateTime } from '@/lib/format';
+import { formatCalendarDay } from '@/lib/format';
+import getReaderTimes from '@/lib/i18n/request-times';
 import { KEEP_TIME_WORKER } from '@/lib/requests';
 import type {
   CompanyTimeView,
@@ -148,11 +149,11 @@ export default async function RequestTime({
   if (time.audience === 'company') {
     return companyTimeCard(detail, time);
   }
-  const [t, tDuration, locale, timeZone] = await Promise.all([
+  const [t, tDuration, locale, times] = await Promise.all([
     getTranslations('requests.time'),
     getTranslations('common.duration'),
     getLocale(),
-    getTimeZone(),
+    getReaderTimes(),
   ]);
   const names = requestSideNames(detail);
   /**
@@ -213,7 +214,7 @@ export default async function RequestTime({
             {t('versionLine', {
               change: version.change,
               name: personName(version.by, names),
-              time: formatDateTime(version.at, locale, timeZone),
+              time: times.dateTime(version.at),
             })}
             {index === 0 && <Badge>{t('versionCurrent')}</Badge>}
           </p>

@@ -112,24 +112,20 @@ test("an account's language: saved on the account page, kept at sign-out, winnin
   await page.goto('/account/preferences');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
   // A new account follows Adiutor's default language until it chooses one.
-  await expect(page.getByRole('region', { name: 'Language and time zone' })).toContainText(
-    'Default',
-  );
+  await expect(page.getByRole('region', { name: 'Language and time' })).toContainText('Default');
   await saveAccountLanguage(page, 'Edit Language', 'Language', 'Nederlands', 'Save language');
 
   // The page reloads in Dutch, on the language's card, and says it's saved, once: what asked for
   // that leaves the address, the card stays in it.
   await expect(page.locator('html')).toHaveAttribute('lang', 'nl-NL');
-  await expect(page.getByRole('heading', { name: 'Taal en tijdzone', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Taal en tijd', exact: true })).toBeVisible();
   await expect(toasts(page)).toContainText('Taal opgeslagen.');
   await expect(page).toHaveURL(/\/account\/preferences#language-and-time$/);
 
   // A second change reloads just the same, the button usable again.
   await saveAccountLanguage(page, 'Taal bewerken', 'Taal', 'Español', 'Taal opslaan');
   await expect(page.locator('html')).toHaveAttribute('lang', 'es-ES');
-  await expect(
-    page.getByRole('heading', { name: 'Idioma y zona horaria', exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Idioma y hora', exact: true })).toBeVisible();
   await expect(toasts(page)).toContainText('Idioma guardado.');
   await expect(page.getByRole('button', { name: 'Editar Idioma', exact: true })).toBeEnabled();
   // Pages visited before the change are in Spanish too.
@@ -176,7 +172,7 @@ test("an account on Default follows Adiutor's default language, also after it ch
   await saveAccountLanguage(page, 'Taal bewerken', 'Taal', /^Standaard/, 'Taal opslaan');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
   await expect(toasts(page)).toContainText('Language saved.');
-  await expect(page.getByRole('region', { name: 'Language and time zone' })).toContainText(
+  await expect(page.getByRole('region', { name: 'Language and time' })).toContainText(
     'Default, now English (US)',
   );
   const cookies = await page.context().cookies();
@@ -186,7 +182,7 @@ test("an account on Default follows Adiutor's default language, also after it ch
   await setDefaultLocale('es-ES');
   await page.goto('/account/preferences');
   await expect(page.locator('html')).toHaveAttribute('lang', 'es-ES');
-  await expect(page.getByRole('region', { name: 'Idioma y zona horaria' })).toContainText(
+  await expect(page.getByRole('region', { name: 'Idioma y hora' })).toContainText(
     'Predeterminado, ahora Español',
   );
 
@@ -195,7 +191,7 @@ test("an account on Default follows Adiutor's default language, also after it ch
   await expect(page.locator('html')).toHaveAttribute('lang', 'nl-NL');
   await setDefaultLocale('en-US', ['en-US', 'es-ES']);
   await page.goto('/account/preferences');
-  const card = page.getByRole('region', { name: 'Language and time zone' });
+  const card = page.getByRole('region', { name: 'Language and time' });
   await expect(card).toContainText('Default, now English (US)');
   await expect(card).toContainText("You chose Nederlands, which isn't offered right now");
 });
@@ -226,9 +222,7 @@ test('a language left in the browser is not saved with an account on Default, an
     const cookies = await shared.cookies();
     expect(cookies.find(({ name }) => name === LOCALE_COOKIE)).toBeUndefined();
     await other.goto('/account/preferences');
-    await expect(other.getByRole('region', { name: 'Language and time zone' })).toContainText(
-      'Default',
-    );
+    await expect(other.getByRole('region', { name: 'Language and time' })).toContainText('Default');
   } finally {
     await shared.close();
   }
@@ -252,15 +246,13 @@ test('the theme and language menu on a page reached signed in saves the language
   // Saved with the account, not only in the cookie: the Language row agrees with the screens.
   await page.goto('/account/preferences');
   await expect(page.locator('html')).toHaveAttribute('lang', 'nl-NL');
-  await expect(page.getByRole('region', { name: 'Taal en tijdzone' })).toContainText('Nederlands');
+  await expect(page.getByRole('region', { name: 'Taal en tijd' })).toContainText('Nederlands');
 
   // Default in that menu saves none again, and the browser follows Adiutor's default language.
   await page.goto('/does-not-exist');
   await chooseLanguage(page, 'Thema en taal: Systeem, Nederlands', 'Standaard', 'en-US');
   await page.goto('/account/preferences');
-  await expect(page.getByRole('region', { name: 'Language and time zone' })).toContainText(
-    'Default',
-  );
+  await expect(page.getByRole('region', { name: 'Language and time' })).toContainText('Default');
 });
 
 test('an invitation sent in Dutch arrives in Dutch', async ({ page }) => {

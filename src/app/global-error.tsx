@@ -26,6 +26,7 @@ import {
   type Locale,
   localeForLanguages,
 } from '@/lib/i18n/locales';
+import { type DefaultTimeFormat, timeFormatCookieValue } from '@/lib/i18n/time-formats';
 import { browserTimeZone, DEFAULT_TIME_ZONE } from '@/lib/i18n/time-zones';
 import { noSubscription } from '@/lib/in-browser';
 import { applyStoredTheme, THEME_STORAGE_KEY } from '@/lib/theme';
@@ -86,6 +87,24 @@ function savedTimeZone(): string {
 }
 
 /**
+ * The time format on the server, which knows nobody's choice here: the
+ * language decides.
+ */
+function serverTimeFormat(): DefaultTimeFormat {
+  return 'auto';
+}
+
+/**
+ * The browser's time format: its person's choice in the time format cookie,
+ * else the language decides, since the platform's default can't be read here.
+ *
+ * @returns How times are written.
+ */
+function savedTimeFormat(): DefaultTimeFormat {
+  return timeFormatCookieValue(document.cookie) ?? 'auto';
+}
+
+/**
  * The document's title, inside the provider. It names Adiutor, not the
  * staff's name every other title ends with: this page replaces the root
  * layout, which reads that name, and can't reach the database itself (it
@@ -108,6 +127,9 @@ export default function GlobalError({ error, retry }: ErrorPageProps) {
   // UTC while hydrating, then the browser's own zone.
   const timeZone = useSyncExternalStore(noSubscription, savedTimeZone, serverTimeZone);
 
+  // The language's clock while hydrating, then the cookie's.
+  const timeFormat = useSyncExternalStore(noSubscription, savedTimeFormat, serverTimeFormat);
+
   useEffect(() => {
     applyStoredTheme(THEME_STORAGE_KEY);
   }, []);
@@ -115,7 +137,12 @@ export default function GlobalError({ error, retry }: ErrorPageProps) {
   return (
     <html lang={locale} className={fontVariables}>
       <body className="bg-background text-foreground antialiased">
-        <IntlClientProvider locale={locale} messages={COMMON_MESSAGES[locale]} timeZone={timeZone}>
+        <IntlClientProvider
+          locale={locale}
+          messages={COMMON_MESSAGES[locale]}
+          timeZone={timeZone}
+          timeFormat={timeFormat}
+        >
           <ErrorTitle />
           <RootError error={error} retry={retry} />
         </IntlClientProvider>

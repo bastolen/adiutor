@@ -6,7 +6,7 @@
  * webhook that isn't there is the 404 page.
  */
 import { notFound } from 'next/navigation';
-import { getTimeZone, getTranslations } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 
 import { RecentConfirmationProvider } from '@/components/auth/recent-confirmation';
@@ -78,12 +78,11 @@ async function WebhookSettings({
   const { webhookId } = await params;
   const query = await searchParams;
   const requested = parseTableState(WEBHOOK_DELIVERIES_TABLE, query);
-  const [webhook, deliveries, types, events, timeZone] = await Promise.all([
+  const [webhook, deliveries, types, events] = await Promise.all([
     orNotFound(getWebhook(appContext, actor, { webhook: webhookId })),
     orNotFound(listDeliveries(appContext, actor, { webhook: webhookId }, requested)),
     listRequestTypes(appContext, actor),
     listWebhookEvents(appContext, actor),
-    getTimeZone(),
   ]);
   const url = createPageUrl(
     `/admin/settings/webhooks/${encodeURIComponent(webhook.id)}`,
@@ -112,7 +111,6 @@ async function WebhookSettings({
           on={webhook.on}
           deliveries={deliveries}
           table={table}
-          timeZone={timeZone}
         />
         <RemoveWebhookCard webhook={{ id: webhook.id, name: webhook.name }} />
       </RecentConfirmationProvider>
