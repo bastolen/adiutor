@@ -89,8 +89,10 @@ holds a token (a sign-in with it at the same moment would lend its 2FA); when th
 be told, nothing is checked and the sign-in doesn't count as confirmed. Google can't, so a Google
 account never
 counts. A provider's MFA only counts while its sign-in is on, from the server's environment or
-Settings (`loadAvailableProviders`, read for each request). Until an account meets it, every app page sends them to the Security
-page (`getActor()` in `src/server/authz.ts`). When it stops meeting it (2FA turned off at the
+Settings (`loadAvailableProviders`, read for each request). Until an account meets it, every app
+page sends them to the Security page (`getActor()` in `src/server/authz.ts`), or, for a staff Admin
+whose guided setup isn't done yet, to its step for it, which shows the same cards
+(`/setup/security`, see [First run](companies-and-roles.md#first-run)). When it stops meeting it (2FA turned off at the
 provider, a password added), the requirement applies again, and while
 a provider account with 2FA is still connected they first confirm with it on the step-up page,
 so whoever set the password can't set up MFA instead. Everyone else gets a

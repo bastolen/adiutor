@@ -20,21 +20,25 @@ Until setup is done, `/setup` is open to anyone who can reach the site, and whoe
 
 <Steps>
 
-1. Open the address of your site. On a fresh install, it takes you to `/setup`, a page titled **Set up Adiutor**. (`/auth` leads there too.)
-2. Fill in **Name shown to users**: the name of your staff, such as "Adiutor". Users see it instead of "Adiutor" on every page and in emails, wherever they see who's helping them. You can change it later in Settings › **General**.
-3. Choose the **Default language**, for everyone who hasn't chosen one. You can change it later too.
-4. Enter **Your name**, **Email** and **Password**. The password field's hint shows the shortest length allowed.
-5. Press **Set up Adiutor**. You're signed in, and Adiutor first asks you to protect the account ([below](#protect-the-admin-account)).
+1. Open the address of your site. On a fresh install, it takes you to `/setup`, a page titled **Set up Adiutor**. (`/auth` leads there too.) The steps are listed beside it, or behind **Steps** on a phone.
+2. **Your account:** enter **Your name**, **Email** and **Password**. The password field's hint shows the shortest length allowed. Press **Create account**, and you're signed in as the staff Admin.
+3. **Two-step verification:** press **Add passkey** or **Use an authenticator app**, then **Continue**. Staff Admins can't go on without one ([below](#protect-the-admin-account)).
+4. **Basics:** fill in **Name shown to users**, the name of your staff, such as "Adiutor". Users see it instead of "Adiutor" on every page and in emails, and wherever they see who's helping them.
+5. Still in **Basics**, choose the **Languages people can choose**, the **Default language** for everyone who hasn't chosen one, the **Default time zone** (your browser's to begin with) and the **Default time format**. Press **Save and continue** to go to your dashboard.
 
 </Steps>
 
-Two things happen without a field. Your browser's time zone becomes Adiutor's default time zone and your own. And the address you entered counts as verified, since you run the installation.
+Two things happen without a field. Your browser's time zone becomes your own. And the address you entered counts as verified, since you run the installation.
 
-Setup works once. When it's done, or when any account exists, `/setup` shows the "not found" page, so nobody can use it to take over an installation.
+You can stop halfway. Sign in again, on any browser, and Adiutor takes you to the step you were at. Until these steps are done, only your account pages open besides them.
+
+The first step works once. As soon as any account exists, `/setup` shows the "not found" page to everyone but a staff Admin, so nobody can use it to take over an installation. If someone fills in the form at the same moment as you, only the first gets the account; the other reads "Someone else has just set this up."
+
+You can change all of the basics later in Settings › **General**, or open the steps again with **Setup guide** at the top of Settings.
 
 ## Set up from the command line
 
-For scripted installs, one command does the same. It takes the staff's name, the Admin's address and name, and optionally the default language and a time zone. Without them, the language is English (US) and the time zone UTC.
+For scripted installs, one command makes the account and sets the basics. It takes the staff's name, the Admin's address and name, and optionally the default language and a time zone. Without them, the language is English (US) and the time zone UTC.
 
 <Tabs>
 <TabItem label="Docker">
@@ -79,7 +83,7 @@ An account the command creates has no password. Sign in at `/auth` with an email
 
 ## Protect the Admin account
 
-Staff Admins need two-step verification. After signing in for the first time, the Admin lands on the Security page with a notice that they must add a passkey or set up an authenticator app before they can use anything else. Do this at once: the account can do everything. [Account security](/using/account-security/) explains the choices.
+Staff Admins need two-step verification. The setup asks for it right after the account is made. An Admin whose account the command line made lands on the Security page at their first sign-in instead, with a notice that they must add a passkey or set up an authenticator app before they can use anything else. Do this at once: the account can do everything. [Account security](/using/account-security/) explains the choices.
 
 ## If setup was lost
 
@@ -108,11 +112,11 @@ Go through this list on any server people will reach. Each item links to the pag
 
 ## Example
 
-Adiutor runs at `https://adiutor.dev`. Its operator starts it, opens the address and fills in the setup page: the name is "Adiutor", the language English (US), and the Admin Alex Admin with `admin@adiutor.dev`. Alex lands on the Security page and adds a passkey. They then go through the checklist: the mail server in Settings › **General**, a folder for files, the tick every 5 minutes. Only then do they invite Morgan Manager to the staff and add the first company, Adiutor Alpha.
+Adiutor runs at `https://adiutor.dev`. Its operator starts it, opens the address and makes the account of the Admin, Alex Admin with `admin@adiutor.dev`. Alex adds a passkey, and in the basics keeps the name "Adiutor" and English (US) as the default language. They then go through the checklist: the mail server in Settings › **General**, a folder for files, the tick every 5 minutes. Only then do they invite Morgan Manager to the staff and add the first company, Adiutor Alpha.
 
 ## Good to know
 
-- `/setup` needs no sign-in, so doing the setup comes before every other item on the checklist.
+- The first step of the setup needs no sign-in, so doing the setup comes before every other item on the checklist.
 - The setup command is safe to try again if it failed before it finished: it refuses only once Adiutor is set up.
 - Settings saved later never count as setting up. Only the setup does.
 

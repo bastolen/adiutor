@@ -242,6 +242,26 @@ A setting is a row that says what it is and what it's set to; its form opens in 
 - **Names:** each button is named for its row ("Edit Languages", `common.actions.editNamed`),
   starting with the text it shows.
 
+### Steps
+
+Something done in several pages, like the guided setup
+([decision 0097](decisions/0097-a-guided-setup-in-steps.md)), has its list of steps where the app has
+its menu, and one step per page beside it:
+
+- **The list** (`StepNav`) groups the steps under headings. A done step has a check, the step shown is
+  filled and marked `aria-current="step"`, and one that can't be opened yet is text instead of a link.
+  Each state is also in words, for screen readers and on hover. On a phone the list is a `Sheet` behind
+  a **Steps** button, which opens with focus on the step shown.
+- **The heading** (`StepHeader`) says where the step is ("Step 2 of 3 · Required"), names it and says
+  what it's for. On small screens a thin bar shows the same. The heading takes focus when the step is
+  shown, since the button that led there is gone, unless the address names a card.
+- **The buttons** (`StepActions`) are one row under the last card: **Back** at the left, the button that
+  goes on at the right, full width below each other on a phone. When the step can't be left yet, the
+  button stays focusable and the reason stands beside it.
+- **The frame** (`src/app/setup/`) has the theme and language button at the foot of the list
+  (`PreferencesMenu inline`), with **Sign out** once there's an account. The logo leads to the
+  dashboard only once the required steps are done, as it would only lead back before.
+
 ### The cards next to a request
 
 The cards beside a request's or a task's conversation are 20rem wide, too narrow for a `SettingRow`. Their rows
@@ -278,7 +298,7 @@ only once they have something (`CollapsibleSection`, decision 0088's task page):
   deactivating an account, get their own `Card` with `tone="danger"`.
 - **A card that holds several things,** each with a heading of its own, splits into
   parts: `CardSection`s in `CardSections`, inside a `flush` card. Each part has a heading a level
-  below the card's, names its group with it (so a screen reader says which part a button is in)
+  below the card's (`headingLevel="h2"` in a card without a title of its own), names its group with it (so a screen reader says which part a button is in)
   and keeps the card's 24px padding, like the closed days on Settings' SLAs tab. A part takes actions beside
   its heading, a footer and `flush` content as a card does, so a table can be one.
 - **Ids stay unique across pages kept alive:** components that make ids with `useId` (`Card`,
@@ -687,7 +707,7 @@ only once they have something (`CollapsibleSection`, decision 0088's task page):
   the page has toasts; what it copies stays on screen next to it, to select by hand. It's a
   secondary button by default, and small and quiet (`size="sm"`, `variant="ghost"`) in the caption
   row of a block of code, where it mustn't draw the eye from the code. The signed-out
-  pages (sign in, the code step, password reset, invitations, `/setup`) show their results inline
+  pages (sign in, the code step, password reset, invitations, the setup's first step) show their results inline
   only.
 - **Tap targets:** every control is at least 24×24px (WCAG 2.5.8) without leaning on the rule's
   spacing exception, so each is easy to tap on a phone. Text links on their own line reach 2px above
