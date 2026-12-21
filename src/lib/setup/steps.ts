@@ -1,12 +1,12 @@
 /**
  * @file The steps of the guided setup, in order, and the rules about them:
- * whether each is done, which one comes next and what's left. A new step is
- * an entry in {@link SETUP_STEPS}: the step list, "Step 1 of 3" and the
- * dashboard's notice follow it.
+ * whether each is done or skipped, which one comes next and what's left. A
+ * new step is an entry in {@link SETUP_STEPS}: the step list, "Step 1 of 8"
+ * and the dashboard's notice follow it.
  */
 
-/** The groups the step list shows the steps in. */
-export type SetupStepGroup = 'required';
+/** The groups the step list shows the steps in: those everyone does, and those that can be skipped. */
+export type SetupStepGroup = 'required' | 'optional';
 
 /** The setup's steps, in order, each with its group and its page. */
 export const SETUP_STEPS = [
@@ -16,25 +16,51 @@ export const SETUP_STEPS = [
   { key: 'security', group: 'required', path: '/setup/security' },
   /** The name users see, the languages, the time zone and the time format. */
   { key: 'basics', group: 'required', path: '/setup/basics' },
+  /** The mail server, incoming mail, and signing in with GitHub and Google. */
+  { key: 'email', group: 'optional', path: '/setup/email' },
+  /** The logo, the icon, the brand colours, and light and dark mode. */
+  { key: 'branding', group: 'optional', path: '/setup/branding' },
+  /** Request numbers, logged time, ratings, projects and attachments. */
+  { key: 'requests', group: 'optional', path: '/setup/requests' },
+  /** Request types, fields, tags, shared replies, SLAs and integrations. */
+  { key: 'extras', group: 'optional', path: '/setup/extras' },
+  /** The other staff, and the first company. */
+  { key: 'people', group: 'optional', path: '/setup/people' },
 ] as const satisfies readonly { key: string; group: SetupStepGroup; path: `/setup${string}` }[];
 
 /** A step's key, e.g. `basics`. */
 export type SetupStepKey = (typeof SETUP_STEPS)[number]['key'];
 
+/** The key of a step that can be skipped. */
+export type OptionalStepKey = Extract<(typeof SETUP_STEPS)[number], { group: 'optional' }>['key'];
+
+/** The steps that can be skipped, in order. */
+export const OPTIONAL_STEP_KEYS: readonly OptionalStepKey[] = SETUP_STEPS.flatMap((step) =>
+  step.group === 'optional' ? [step.key] : [],
+);
+
 /**
- * The steps whose being done is stored (the `setup.guide` setting). The other
- * two are read from the account: it exists, and it has the MFA its role
- * requires, so the list can't say something the MFA rules deny.
+ * Whether a value names a step that can be skipped.
+ *
+ * @param value - The value, e.g. a form's field.
+ * @returns Whether it does.
  */
-export const STORED_STEP_KEYS = ['basics'] as const satisfies readonly SetupStepKey[];
+export function isOptionalStep(value: string): value is OptionalStepKey {
+  return OPTIONAL_STEP_KEYS.some((key) => key === value);
+}
 
-/** The key of a step whose being done is stored. */
-export type StoredStepKey = (typeof STORED_STEP_KEYS)[number];
+/** How a step was left that can be skipped: with something in it set, or with nothing. */
+export type PassedStepState = 'done' | 'skipped';
 
-/** How far the guided setup is, as the `setup.guide` setting stores it. */
+/**
+ * How far the guided setup is, as the `setup.guide` setting stores it. Of the
+ * required steps only the basics are stored. The other two are read from the
+ * account: it exists, and it has the MFA its role requires, so the list can't
+ * say something the MFA rules deny.
+ */
 export interface SetupGuide {
-  /** The steps that are done, by key; a step that isn't there is left. */
-  steps: Partial<Record<StoredStepKey, 'done'>>;
+  /** How each stored step was left, by key; a step that isn't there is left to do. */
+  steps: { basics?: 'done' } & Partial<Record<OptionalStepKey, PassedStepState>>;
   /** When the setup was finished, for everyone, or `null` until then. */
   finishedAt: Date | null;
 }
@@ -53,8 +79,8 @@ export interface SetupProgress {
   guide: SetupGuide | null;
 }
 
-/** Whether a step is done. */
-export type SetupStepState = 'done' | 'left';
+/** Whether a step is done, was skipped, or is left to do. */
+export type SetupStepState = PassedStepState | 'left';
 
 /** A step as the step list shows it. */
 export interface SetupStep {
@@ -67,7 +93,7 @@ export interface SetupStep {
    * and a step after a required one that's left.
    */
   href: string | null;
-  /** Whether it's done. */
+  /** Whether it's done, skipped or left. */
   state: SetupStepState;
 }
 
@@ -93,28 +119,73 @@ export function isBasicsMissing(guide: SetupGuide | null): boolean {
 }
 
 /**
+ * How a step stands. Without a guided setup every stored step counts as done:
+ * the installation was set up in another way.
+ *
+ * @param key - The step.
+ * @param progress - How far the setup is, for the person looking.
+ * @returns Whether it's done, skipped or left.
+ */
+function stateOf(key: SetupStepKey, progress: SetupProgress): SetupStepState {
+  const { accountMade, secured, guide } = progress;
+  if (key === 'account') {
+    return accountMade ? 'done' : 'left';
+  }
+  if (key === 'security') {
+    return secured ? 'done' : 'left';
+  }
+  if (guide === null) {
+    return accountMade ? 'done' : 'left';
+  }
+  return guide.steps[key] ?? 'left';
+}
+
+/**
  * Every step with its state, in order, for the step list. A step can be
  * opened once the required steps before it are done, so the list never links
- * to a page that sends the visitor back.
+ * to a page that sends the visitor back; the steps that can be skipped open
+ * in any order.
  *
  * @param progress - How far the setup is, for the person looking.
  * @returns The steps.
  */
 export function setupSteps(progress: SetupProgress): SetupStep[] {
-  const done: Record<SetupStepKey, boolean> = {
-    account: progress.accountMade,
-    security: progress.secured,
-    basics: progress.accountMade && !isBasicsMissing(progress.guide),
-  };
   return SETUP_STEPS.map(({ key, group, path }, index) => {
-    const reachable = SETUP_STEPS.slice(0, index).every((step) => done[step.key]);
+    const reachable = SETUP_STEPS.slice(0, index).every(
+      (step) => step.group !== 'required' || stateOf(step.key, progress) === 'done',
+    );
     return {
       key,
       group,
       href: key !== 'account' && reachable ? path : null,
-      state: done[key] ? 'done' : 'left',
+      state: stateOf(key, progress),
     };
   });
+}
+
+/**
+ * Whether every required step is done, so the app is open and the setup can
+ * be left for later.
+ *
+ * @param steps - Every step ({@link setupSteps}).
+ * @returns Whether they are.
+ */
+export function areRequiredStepsDone(steps: readonly SetupStep[]): boolean {
+  return steps.every(({ group, state }) => group !== 'required' || state === 'done');
+}
+
+/**
+ * The page of the first step that's left to do.
+ *
+ * @param progress - How far the setup is, for the person looking.
+ * @returns The step's page, or `null` when none is left, or the setup was finished.
+ */
+export function leftSetupPath(progress: SetupProgress): string | null {
+  if (progress.guide?.finishedAt) {
+    return null;
+  }
+  const left = setupSteps(progress).find(({ state }) => state === 'left');
+  return left ? setupPath(left.key) : null;
 }
 
 /**
@@ -125,13 +196,36 @@ export function setupSteps(progress: SetupProgress): SetupStep[] {
  * @returns The step's page.
  */
 export function nextSetupPath(progress: SetupProgress): string {
-  const next = setupSteps(progress).find(({ state }) => state === 'left');
-  return setupPath(next?.key ?? 'basics');
+  return leftSetupPath(progress) ?? setupPath('basics');
+}
+
+/**
+ * The page of the step before a step, for the button that goes back.
+ *
+ * @param key - The step.
+ * @returns The step before's page, or `null` for the first one.
+ */
+export function setupPathBefore(key: SetupStepKey): string | null {
+  const index = SETUP_STEPS.findIndex((step) => step.key === key);
+  return SETUP_STEPS[index - 1]?.path ?? null;
+}
+
+/**
+ * The page of the step after a step, whether that's done or not: the button
+ * that goes on walks through them in order.
+ *
+ * @param key - The step.
+ * @returns The next step's page, or `null` after the last one.
+ */
+export function setupPathAfter(key: SetupStepKey): string | null {
+  const index = SETUP_STEPS.findIndex((step) => step.key === key);
+  return SETUP_STEPS[index + 1]?.path ?? null;
 }
 
 /**
  * The steps the dashboard's notice names: those left while a guided setup
- * was started and isn't finished. None on an installation without one.
+ * was started and isn't finished. A skipped step isn't one: someone decided
+ * about it. None on an installation without a guided setup.
  *
  * @param progress - How far the setup is, for the person looking.
  * @returns The keys of the steps left, in order.

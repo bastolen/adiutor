@@ -9,10 +9,14 @@
       "signOut": "Cerrar sesión",
       "done": "Listo",
       "locked": "Aún no disponible",
-      "required": "Obligatorio"
+      "required": "Obligatorio",
+      "skipped": "Omitido",
+      "optional": "Opcional",
+      "finishLater": "Terminar más tarde"
     },
     "position": {
-      "required": "Paso {step, number} de {total, number} · Obligatorio"
+      "required": "Paso {step, number} de {total, number} · Obligatorio",
+      "optional": "Paso {step, number} de {total, number} · Opcional"
     },
     "steps": {
       "account": {
@@ -28,7 +32,37 @@
         "name": "Datos básicos",
         "pageTitle": "Datos básicos · Configuración inicial",
         "intro": "El nombre que ven los usuarios, y los idiomas y las horas con los que empieza todo el mundo. Puedes cambiarlo todo más tarde en Ajustes."
+      },
+      "email": {
+        "name": "Correo e inicio de sesión",
+        "pageTitle": "Correo e inicio de sesión · Configuración inicial",
+        "intro": "Sin un servidor de correo nadie recibe una invitación ni un enlace para iniciar sesión. Iniciar sesión con GitHub o Google es un extra."
+      },
+      "branding": {
+        "name": "Marca",
+        "pageTitle": "Marca · Configuración inicial",
+        "intro": "Tu logotipo y tus colores en cada página y correo. Hasta que los cambies, la gente ve los de Adiutor."
+      },
+      "requests": {
+        "name": "Solicitudes y funciones",
+        "pageTitle": "Solicitudes y funciones · Configuración inicial",
+        "intro": "Cómo se numeran las solicitudes y qué está activado. Todo funciona tal como está."
+      },
+      "extras": {
+        "name": "Extras",
+        "pageTitle": "Extras · Configuración inicial",
+        "intro": "Listas y conexiones que casi todos añaden más tarde. Añade una ahora o déjalas: cada una está en Ajustes, en la pestaña que da nombre a su tarjeta."
+      },
+      "people": {
+        "name": "Personas",
+        "pageTitle": "Personas · Configuración inicial",
+        "intro": "Invita al personal con el que trabajas y añade tu primera empresa. Ambos reciben una invitación por correo."
       }
+    },
+    "actions": {
+      "back": "Atrás",
+      "skip": "Omitir por ahora",
+      "continue": "Continuar"
     },
     "account": {
       "submit": "Crear cuenta",
@@ -37,11 +71,9 @@
     },
     "security": {
       "authenticator": "Después de tu contraseña, introduce un código de una app de autenticación.",
-      "continue": "Continuar",
       "blocked": "Añade una llave de acceso o una app de autenticación para continuar."
     },
     "basics": {
-      "back": "Atrás",
       "nameSection": "Nombre",
       "name": "Nombre que ven los usuarios",
       "nameHint": "Aparece en lugar de Adiutor en cada página y en los correos, y allí donde los usuarios ven quién les ayuda.",
@@ -56,6 +88,32 @@
       "timeFormatHint": "Para quien no haya elegido un formato de hora en su cuenta.",
       "submit": "Guardar y continuar",
       "saved": "Datos básicos guardados."
+    },
+    "extras": {
+      "requests": "Lo que la gente elige y con lo que el personal ordena las solicitudes.",
+      "slas": "Los tiempos de respuesta y de resolución que prometes a las empresas, y las horas en las que cuentan.",
+      "integrations": "Los otros sistemas que conectas.",
+      "none": "Nada todavía",
+      "more": "{first}, {second}, {third} y {count, number} más"
+    },
+    "people": {
+      "waiting": "{count, plural, one {# invitación aún no se ha aceptado.} other {# invitaciones aún no se han aceptado.}}",
+      "all": "Ver a todos en Ajustes",
+      "noMailServer": {
+        "title": "Aún no hay servidor de correo",
+        "description": "El personal y las empresas se unen con una invitación por correo, así que no puedes invitar a nadie hasta que salgan los correos. Configura primero el servidor de correo o vuelve a este paso más tarde.",
+        "action": "Ir a Correo e inicio de sesión",
+        "company": "Podrás añadir una empresa cuando el servidor de correo esté configurado."
+      },
+      "firstCompany": {
+        "title": "Primera empresa",
+        "description": "Las empresas te envían solicitudes. Añade la primera: su administrador recibe una invitación e invita a sus compañeros."
+      },
+      "companies": {
+        "title": "Empresas",
+        "description": "Las empresas te envían solicitudes. Cada una empieza con su administrador, que recibe una invitación e invita a sus compañeros.",
+        "added": "Añadidas: {names}"
+      }
     }
   }
 }

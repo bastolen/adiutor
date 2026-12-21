@@ -69,6 +69,7 @@ export default function SetupBasicsPage() {
       <ClientMessages
         namespaces={[
           'setup.basics',
+          'setup.actions',
           'admin.settings.general.languages',
           'admin.settings.general.timeFormat',
         ]}

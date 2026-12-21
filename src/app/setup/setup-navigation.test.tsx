@@ -34,11 +34,11 @@ const AT_BASICS: SetupProgress = {
   guide: { steps: {}, finishedAt: null },
 };
 
-/** Every step done. */
-const ALL_DONE: SetupProgress = {
+/** Every required step done, one that can be skipped done and one skipped. */
+const REQUIRED_DONE: SetupProgress = {
   accountMade: true,
   secured: true,
-  guide: { steps: { basics: 'done' }, finishedAt: null },
+  guide: { steps: { basics: 'done', email: 'done', branding: 'skipped' }, finishedAt: null },
 };
 
 /**
@@ -90,10 +90,40 @@ describe('SetupNavigation', () => {
   });
 
   it('links the logo to the dashboard once every required step is done', () => {
-    renderAt(ALL_DONE, '/setup/basics');
+    renderAt(REQUIRED_DONE, '/setup/requests');
 
     const [logo] = screen.getAllByRole('link', { name: 'Go to your dashboard' });
     expect(logo).toHaveAttribute('href', '/dashboard');
+  });
+
+  it('says which optional steps are done or skipped, and links to every one', () => {
+    const nav = renderAt(REQUIRED_DONE, '/setup/requests');
+
+    expect(nav.getByText('Optional')).toBeInTheDocument();
+    expect(nav.getByRole('link', { name: 'Email and sign-in Done' })).toHaveAttribute(
+      'href',
+      '/setup/email',
+    );
+    expect(nav.getByRole('link', { name: 'Branding Skipped' })).toBeInTheDocument();
+    expect(nav.getByRole('link', { name: 'Requests and features' })).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
+    expect(nav.getByRole('link', { name: 'People' })).toBeInTheDocument();
+  });
+
+  it('has a way to finish later in the sheet, once the required steps are done', async () => {
+    const user = userEvent.setup();
+    renderAt(REQUIRED_DONE, '/setup/requests');
+    // Beside the step's heading on large screens, so not in the sidebar.
+    expect(screen.queryByRole('link', { name: 'Finish later' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Steps' }));
+    const later = within(screen.getByRole('dialog')).getByRole('link', { name: 'Finish later' });
+    expect(later).toHaveAttribute('href', '/dashboard');
+
+    await user.click(later);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('signs out, and says so when that failed', async () => {
@@ -115,6 +145,8 @@ describe('SetupNavigation', () => {
     await user.click(screen.getByRole('button', { name: 'Steps' }));
     const sheet = within(screen.getByRole('dialog', { name: 'Setup steps' }));
     expect(sheet.getByRole('link', { name: 'Basics' })).toHaveFocus();
+    // The dashboard would only send them back here.
+    expect(sheet.queryByRole('link', { name: 'Finish later' })).not.toBeInTheDocument();
 
     await user.click(sheet.getByRole('link', { name: 'Two-step verification Done' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

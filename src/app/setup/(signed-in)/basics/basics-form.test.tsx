@@ -67,8 +67,8 @@ describe('BasicsForm', () => {
     loadFresh.mockReset();
   });
 
-  it('sends every field, then loads the dashboard afresh and stays busy', async () => {
-    saveBasicsAction.mockResolvedValue({ ok: true });
+  it('sends every field, then loads the page it’s given afresh and stays busy', async () => {
+    saveBasicsAction.mockResolvedValue({ ok: true, data: '/setup/email' });
     const user = userEvent.setup();
     renderForm();
 
@@ -79,7 +79,7 @@ describe('BasicsForm', () => {
     await user.click(screen.getByRole('radio', { name: /12-hour/ }));
     await user.click(screen.getByRole('button', { name: 'Save and continue' }));
 
-    await waitFor(() => expect(loadFresh).toHaveBeenCalledExactlyOnceWith('/dashboard'));
+    await waitFor(() => expect(loadFresh).toHaveBeenCalledExactlyOnceWith('/setup/email'));
     expect(sent().get('name')).toBe('Adiutor Tests');
     expect(sent().get('defaultLocale')).toBe('en-US');
     expect(sent().getAll('offered')).toEqual(['nl-NL']);

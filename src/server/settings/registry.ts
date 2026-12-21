@@ -12,7 +12,7 @@ import { FIRST_DEFAULT_TIME_FORMAT } from '@/lib/i18n/time-formats';
 import { DEFAULT_TIME_ZONE } from '@/lib/i18n/time-zones';
 import type { ImapConfig } from '@/lib/incoming-mail';
 import { DEFAULT_REQUEST_PREFIX } from '@/lib/requests';
-import { type SetupGuide, STORED_STEP_KEYS } from '@/lib/setup';
+import type { SetupGuide } from '@/lib/setup';
 import type { ProviderCredentials } from '@/lib/sign-in/providers';
 import { DEFAULT_BUSINESS_HOURS } from '@/lib/slas';
 import type { SmtpConfig } from '@/lib/smtp';
@@ -42,9 +42,22 @@ import {
  */
 const momentSchema = z.union([z.date(), z.iso.datetime().transform((text) => new Date(text))]);
 
+/** How a step of the guided setup that can be skipped was left. */
+const passedStepSchema = z.enum(['done', 'skipped']).optional();
+
+/** The guided setup's stored steps: of the required ones only the basics, which can't be skipped. */
+const setupStepsSchema = z.strictObject({
+  basics: z.literal('done').optional(),
+  email: passedStepSchema,
+  branding: passedStepSchema,
+  requests: passedStepSchema,
+  extras: passedStepSchema,
+  people: passedStepSchema,
+} satisfies Record<keyof SetupGuide['steps'], z.ZodType>);
+
 /** How far the guided setup is (`SetupGuide` in `src/lib/setup`). */
 const setupGuideSchema = z.object({
-  steps: z.partialRecord(z.enum(STORED_STEP_KEYS), z.literal('done')),
+  steps: setupStepsSchema,
   finishedAt: momentSchema.nullable(),
 });
 
@@ -208,9 +221,9 @@ export const SETTINGS = {
   'setup.completed_at': defineSetting(momentSchema, null),
   /**
    * How far the guided setup is (decision 0097): which stored steps are
-   * done, and when it was finished. Started by setup when it makes the first
-   * Admin's account; `null` on an installation set up before there was a
-   * guide, which is never sent to it.
+   * done or skipped, and when it was finished. Started by setup when it
+   * makes the first Admin's account; `null` on an installation set up before
+   * there was a guide, which is never sent to it.
    */
   'setup.guide': defineSetting(setupGuideSchema, null as SetupGuide | null),
   /**

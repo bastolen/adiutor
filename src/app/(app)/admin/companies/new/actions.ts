@@ -3,6 +3,7 @@
  */
 'use server';
 
+import { refresh } from 'next/cache';
 import { getLocale } from 'next-intl/server';
 
 import type { ActionResult } from '@/lib/action-result';
@@ -17,7 +18,8 @@ import { registerCompany } from '@/server/people/companies';
 import confirmFirstIfNeeded from '../../../_people/confirm-grant';
 
 /**
- * Adds a company and invites its first admin.
+ * Adds a company and invites its first admin, and refreshes, so the pages
+ * that list companies show it.
  *
  * @param _previous - The previous result (unused).
  * @param formData - Fields `name`, `slug`, `adminEmail` and `locale` (the invitation's language).
@@ -42,6 +44,7 @@ export default async function registerCompanyAction(
           locale: localeField(formData),
         }),
     );
+    refresh();
     return {
       ok: true,
       message: inviteStatusMessage(adminEmail, inviteStatus, await getLocale(), 'companyAdded'),

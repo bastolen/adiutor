@@ -43,6 +43,7 @@ const KEEPS_ADIUTOR: Readonly<Record<string, string>> = {
   'emails.layout.poweredBy': 'the credit to the software, once the staff have a name of their own',
   'setup.title': 'setting up the software, before the staff have a name',
   'setup.steps.account.intro': 'setting up the software, before the staff have a name',
+  'setup.steps.branding.intro': 'the software’s own logo and colours, until others are chosen',
   'setup.basics.nameHint': 'what the name replaces, Adiutor',
 };
 

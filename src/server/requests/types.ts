@@ -4,7 +4,7 @@
  * (decision 0027). Requests hold a type's key; the request services look a
  * type up here when it's picked.
  */
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, notInArray, or, sql } from 'drizzle-orm';
 
 import type { DatabaseOrTransaction, DatabaseTransaction } from '@/db';
 import { requestType } from '@/db/schema';
@@ -463,6 +463,25 @@ export async function restoreRequestType(
     );
     return { changed: true, name: found.name };
   });
+}
+
+/**
+ * Whether the types are the built-in ones and nobody changed them, so the
+ * guided setup can tell that nobody looked at them yet.
+ *
+ * @param db - The database.
+ * @returns Whether they are.
+ */
+export async function areRequestTypesAsBuiltIn(db: DatabaseOrTransaction): Promise<boolean> {
+  const changed = await db.$count(
+    requestType,
+    or(
+      notInArray(requestType.key, [...BUILT_IN_KEYS]),
+      isNotNull(requestType.updatedAt),
+      isNotNull(requestType.archivedAt),
+    ),
+  );
+  return changed === 0;
 }
 
 /**

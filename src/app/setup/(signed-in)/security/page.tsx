@@ -87,7 +87,7 @@ async function SecurityStep() {
         />
       </RecentConfirmationProvider>
       <StepActions
-        forwardLabel={t('security.continue')}
+        forwardLabel={t('actions.continue')}
         forwardHref={setupPath('basics')}
         blockedReason={mustSetUpMfa(actor) ? t('security.blocked') : ''}
       />

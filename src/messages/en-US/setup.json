@@ -9,10 +9,14 @@
       "signOut": "Sign out",
       "done": "Done",
       "locked": "Not available yet",
-      "required": "Required"
+      "required": "Required",
+      "skipped": "Skipped",
+      "optional": "Optional",
+      "finishLater": "Finish later"
     },
     "position": {
-      "required": "Step {step, number} of {total, number} · Required"
+      "required": "Step {step, number} of {total, number} · Required",
+      "optional": "Step {step, number} of {total, number} · Optional"
     },
     "steps": {
       "account": {
@@ -28,7 +32,37 @@
         "name": "Basics",
         "pageTitle": "Basics · Setup",
         "intro": "The name users see, and the languages and times everyone starts with. You can change all of it later in Settings."
+      },
+      "email": {
+        "name": "Email and sign-in",
+        "pageTitle": "Email and sign-in · Setup",
+        "intro": "Without a mail server nobody gets an invitation or a sign-in link. Signing in with GitHub or Google is extra."
+      },
+      "branding": {
+        "name": "Branding",
+        "pageTitle": "Branding · Setup",
+        "intro": "Your logo and colours on every page and email. Until you change them, people see Adiutor's."
+      },
+      "requests": {
+        "name": "Requests and features",
+        "pageTitle": "Requests and features · Setup",
+        "intro": "How requests are numbered, and what's switched on. Everything here works as it is."
+      },
+      "extras": {
+        "name": "Extras",
+        "pageTitle": "Extras · Setup",
+        "intro": "Lists and connections most staff add later. Add one now or leave them: each is in Settings, on the tab its card is named after."
+      },
+      "people": {
+        "name": "People",
+        "pageTitle": "People · Setup",
+        "intro": "Invite the staff you work with and add your first company. Both get an invitation by email."
       }
+    },
+    "actions": {
+      "back": "Back",
+      "skip": "Skip for now",
+      "continue": "Continue"
     },
     "account": {
       "submit": "Create account",
@@ -37,11 +71,9 @@
     },
     "security": {
       "authenticator": "After your password, enter a code from an authenticator app.",
-      "continue": "Continue",
       "blocked": "Add a passkey or an authenticator app to continue."
     },
     "basics": {
-      "back": "Back",
       "nameSection": "Name",
       "name": "Name shown to users",
       "nameHint": "Shown instead of Adiutor on every page and in emails, and wherever users see who's helping them.",
@@ -56,6 +88,32 @@
       "timeFormatHint": "For everyone who hasn't chosen a time format on their account.",
       "submit": "Save and continue",
       "saved": "Basics saved."
+    },
+    "extras": {
+      "requests": "What people choose and the staff sort requests with.",
+      "slas": "The response and resolution times you promise companies, and the hours they're counted in.",
+      "integrations": "The other systems you connect.",
+      "none": "None yet",
+      "more": "{first}, {second}, {third} and {count, number} more"
+    },
+    "people": {
+      "waiting": "{count, plural, one {# invitation hasn't been accepted yet.} other {# invitations haven't been accepted yet.}}",
+      "all": "See everyone in Settings",
+      "noMailServer": {
+        "title": "No mail server yet",
+        "description": "Staff and companies join through an emailed invitation, so nobody can be invited until emails go out. Set up the mail server first, or come back to this step later.",
+        "action": "Go to Email and sign-in",
+        "company": "You can add a company once the mail server is set up."
+      },
+      "firstCompany": {
+        "title": "First company",
+        "description": "Companies raise requests with you. Add the first one: its Admin gets an invitation, and brings in their colleagues."
+      },
+      "companies": {
+        "title": "Companies",
+        "description": "Companies raise requests with you. Each one starts with its Admin, who gets an invitation and brings in their colleagues.",
+        "added": "Added: {names}"
+      }
     }
   }
 }
