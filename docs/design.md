@@ -259,10 +259,10 @@ its menu, and one step per page beside it:
   shown, since the button that led there is gone, unless the address names a card. The page after
   the last step has a check and "Setup finished" in the position's place, without a bar.
 - **The buttons** (`StepActions`) are one row under the last card: **Back** at the left, the button
-  that goes on at the right, full width below each other on a phone. An optional step's says **Skip
-  for now**, as a secondary button, while nothing in the step is set, and **Continue** once
-  something is; on a phone **Finish later** is at the foot of the Steps sheet. When the step can't
-  be left yet, the button stays focusable and the reason stands beside it.
+  that goes on at the right, full width below each other on a phone. An optional step has **Skip for
+  now** beside **Continue**, as a secondary button, while nothing in the step is set; on a phone
+  **Finish later** is at the foot of the Steps sheet. When the step can't be left yet, the button
+  stays focusable and the reason stands beside it.
 - **A check** (`CheckRow`) is a `SettingRow` that says how one part is: its value is a badge
   (**Fine**, **Needs attention** or **Not set up**), its note says what that means with a link to
   the guide, and it has at most one button. A `Banner` above the card counts what needs attention;

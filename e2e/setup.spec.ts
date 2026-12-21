@@ -324,6 +324,7 @@ test.describe('first run', () => {
 
     await test.step('a mail server is set up, confirming with the second step first', async () => {
       await expect(page.getByRole('button', { name: 'Skip for now' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible();
       await expectStepAccessible(page);
 
       await backdateMfaConfirmation(ADMIN.email, 20);
@@ -345,7 +346,7 @@ test.describe('first run', () => {
       await expect(toasts(page)).toContainText('Mail server saved.');
       await expect(settingRow(page, 'Mail server')).toContainText('smtp.adiutor.test');
 
-      // Something is set now, so going on is no longer skipping.
+      // Something is set now, so there's nothing left to skip.
       await expect(page.getByRole('button', { name: 'Skip for now' })).toHaveCount(0);
       await page.getByRole('button', { name: 'Continue' }).click();
       await expectStep(page, '/setup/branding', 'Branding');
@@ -372,8 +373,15 @@ test.describe('first run', () => {
       await expectStep(page, '/setup/branding', 'Branding');
       await stepList(page).getByRole('link', { name: 'Requests and features' }).click();
       await expectStep(page, '/setup/requests', 'Requests and features');
-      await page.getByRole('button', { name: 'Skip for now' }).click();
+    });
+
+    await test.step('a step is done with its defaults too', async () => {
+      await expect(page.getByRole('button', { name: 'Skip for now' })).toBeVisible();
+      await page.getByRole('button', { name: 'Continue' }).click();
       await expectStep(page, '/setup/extras', 'Extras');
+      await expect(
+        stepList(page).getByRole('link', { name: 'Requests and features Done' }),
+      ).toBeVisible();
     });
 
     await test.step('the extras add with the dialogs of Settings', async () => {
@@ -456,7 +464,7 @@ test.describe('first run', () => {
         page.getByRole('heading', { level: 1, name: 'Adiutor Tests is ready' }),
       ).toBeFocused();
       await expect(stepList(page).getByRole('link', { name: 'Server check Done' })).toBeVisible();
-      await expect(page.getByRole('link', { name: /^Open step: / })).toHaveCount(2);
+      await expect(page.getByRole('link', { name: /^Open step: / })).toHaveCount(1);
       await expectStepAccessible(page);
 
       await settingRow(page, 'Branding').getByRole('link', { name: 'Open step: Branding' }).click();

@@ -1,8 +1,8 @@
 /**
  * @file Tests for the buttons under a setup step that can be skipped: what
- * the one that goes on says, which step it sends, and a refusal.
+ * which are there, what each sends, which one is busy, and a refusal.
  */
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -20,20 +20,41 @@ beforeEach(() => {
 });
 
 describe('PassStepForm', () => {
-  it('skips a step with nothing in it, and sends which step it is', async () => {
+  it.each([
+    ['Continue', 'done'],
+    ['Skip for now', 'skipped'],
+  ])('offers %s with nothing set, and sends the step as %s', async (name, choice) => {
     const user = userEvent.setup();
     passStepAction.mockResolvedValue({ ok: true });
     render(<PassStepForm step="branding" isSet={false} />);
 
-    expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/setup/email');
 
-    await user.click(screen.getByRole('button', { name: 'Skip for now' }));
+    await user.click(screen.getByRole('button', { name }));
     const [, formData] = defined(passStepAction.mock.calls[0], 'the call') as [unknown, FormData];
     expect(formData.get('step')).toBe('branding');
+    expect(formData.getAll('choice')).toEqual([choice]);
   });
 
-  it('continues once something is set', () => {
+  it('makes only the pressed button busy, which keeps the focus', async () => {
+    const user = userEvent.setup();
+    const answer = Promise.withResolvers<{ ok: true }>();
+    passStepAction.mockReturnValue(answer.promise);
+    render(<PassStepForm step="branding" isSet={false} />);
+
+    const skip = screen.getByRole('button', { name: 'Skip for now' });
+    await user.click(skip);
+
+    expect(skip).toHaveAttribute('aria-busy', 'true');
+    expect(skip).toHaveFocus();
+    const go = screen.getByRole('button', { name: 'Continue' });
+    expect(go).toBeDisabled();
+    expect(go).not.toHaveAttribute('aria-busy');
+
+    await act(async () => answer.resolve({ ok: true }));
+  });
+
+  it('only continues once something is set', () => {
     render(<PassStepForm step="email" isSet />);
 
     expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument();

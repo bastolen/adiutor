@@ -35,11 +35,13 @@ const admin = { id: 'admin-1' } as Awaited<ReturnType<typeof getActor>>;
  * The form as a step's page sends it.
  *
  * @param step - The step it names.
+ * @param choice - What the pressed button says.
  * @returns The form data.
  */
-function stepForm(step: string): FormData {
+function stepForm(step: string, choice = 'skipped'): FormData {
   const data = new FormData();
   data.set('step', step);
+  data.set('choice', choice);
   return data;
 }
 
@@ -50,18 +52,22 @@ beforeEach(() => {
 });
 
 describe('passStepAction', () => {
-  it('stores how the step was left, refreshes, and goes to the next one', async () => {
-    await expect(passStepAction(null, stepForm('branding'))).rejects.toThrow(
-      'redirected to /setup/requests',
-    );
+  it.each(['done', 'skipped'])(
+    'stores the step as %s, refreshes, and goes to the next one',
+    async (choice) => {
+      await expect(passStepAction(null, stepForm('branding', choice))).rejects.toThrow(
+        'redirected to /setup/requests',
+      );
 
-    expect(passSetupStep).toHaveBeenCalledExactlyOnceWith(
-      { name: 'app context' },
-      admin,
-      'branding',
-    );
-    expect(refresh).toHaveBeenCalledOnce();
-  });
+      expect(passSetupStep).toHaveBeenCalledExactlyOnceWith(
+        { name: 'app context' },
+        admin,
+        'branding',
+        choice,
+      );
+      expect(refresh).toHaveBeenCalledOnce();
+    },
+  );
 
   it('goes to the server check after the last step that can be skipped', async () => {
     await expect(passStepAction(null, stepForm('people'))).rejects.toThrow(
@@ -71,6 +77,11 @@ describe('passStepAction', () => {
 
   it.each(['basics', 'security', 'constructor', ''])('refuses %j', async (step) => {
     expect(await passStepAction(null, stepForm(step))).toMatchObject({ ok: false });
+    expect(passSetupStep).not.toHaveBeenCalled();
+  });
+
+  it.each(['left', ''])('refuses to leave a step as %j', async (choice) => {
+    expect(await passStepAction(null, stepForm('email', choice))).toMatchObject({ ok: false });
     expect(passSetupStep).not.toHaveBeenCalled();
   });
 

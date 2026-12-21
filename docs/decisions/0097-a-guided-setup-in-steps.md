@@ -16,7 +16,8 @@ was still to do.
   `src/lib/setup/`) that the step list, "Step 1 of 3" and the dashboard's notice follow. The first
   three are required: the account (`/setup`), two-step verification (`/setup/security`) and the
   basics (`/setup/basics`: the name, languages, time zone and time format). Later steps can be
-  skipped.
+  skipped, or continued with their defaults, which makes them done; once something in one is set,
+  there's nothing left to skip.
 - **Only the first step is public,** and only on a fresh install, as before. There's no setup code:
   whoever reaches a new installation first can claim it. The other steps need the Admin's session, so
   they are protected by the proxy like any page, and an Admin who signs in on another browser goes on

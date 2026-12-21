@@ -17,12 +17,8 @@ import type { Actor } from '../actor';
 import { updateSetting } from '../settings';
 import finishSetup from './finish';
 import { readSetupGuide } from './guide';
-import type { SetupEnvironment } from './step-contents';
 
 const { ctx, db } = setupTestContext();
-
-/** A server whose environment sets nothing, whatever the machine running the tests has. */
-const NOTHING: SetupEnvironment = {};
 
 /** A guided setup whose Admin only did what's required. */
 const BASICS_DONE: SetupGuide = { steps: { basics: 'done' }, finishedAt: null };
@@ -37,10 +33,10 @@ beforeEach(async () => {
 });
 
 describe('finishSetup', () => {
-  it('stores when, and each step nobody left as its own button would', async () => {
+  it('stores when, and each step nobody left as skipping it would', async () => {
     await saveSettings(db, { 'setup.guide': BASICS_DONE, 'brand.accent': '#c2185b' });
 
-    await finishSetup(ctx, admin, NOTHING);
+    await finishSetup(ctx, admin);
 
     expect(await readSetupGuide(db)).toEqual({
       steps: {
@@ -64,7 +60,7 @@ describe('finishSetup', () => {
       'brand.accent': '#c2185b',
     });
 
-    await finishSetup(ctx, admin, NOTHING);
+    await finishSetup(ctx, admin);
 
     expect((await readSetupGuide(db))?.steps).toMatchObject({
       branding: 'done',
@@ -77,7 +73,7 @@ describe('finishSetup', () => {
     const finishedAt = new Date('2026-12-01T10:00:00Z');
     await saveSettings(db, { 'setup.guide': { ...BASICS_DONE, finishedAt } });
 
-    await finishSetup(ctx, admin, NOTHING);
+    await finishSetup(ctx, admin);
 
     expect((await readSetupGuide(db))?.finishedAt).toEqual(finishedAt);
   });
@@ -93,7 +89,7 @@ describe('finishSetup', () => {
           steps: { basics: 'done', branding: 'done' },
           finishedAt,
         })),
-      () => finishSetup(ctx, admin, NOTHING),
+      () => finishSetup(ctx, admin),
     );
 
     expect(second.status).toBe('fulfilled');
@@ -103,7 +99,7 @@ describe('finishSetup', () => {
   });
 
   it('stores nothing on an installation without a guided setup', async () => {
-    await finishSetup(ctx, admin, NOTHING);
+    await finishSetup(ctx, admin);
     expect(await readSetupGuide(db)).toBeNull();
   });
 });

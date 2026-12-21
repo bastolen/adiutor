@@ -9,16 +9,19 @@ import { env } from '@/lib/env';
 import isLocalHostname, { isSecureOrLocalUrl } from '@/lib/local-host';
 import { describeIpAddress } from '@/lib/request/ip-address';
 import type { AddressState, ServerChecks } from '@/lib/setup';
+import type { StorageEnvironment } from '@/lib/storage';
 
 import { assertPermission, getGlobalPermissions } from '../access';
 import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 import { isPrivateAddress } from '../private-networks';
 import { readSettings } from '../settings';
-import { getSmtpSettings } from '../smtp';
+import { getSmtpSettings, type SmtpEnvironment } from '../smtp';
 import { type AttachmentSettings, getAttachmentSettings } from '../storage';
 import { isTickLate, readLastTick } from '../tick-record';
-import type { SetupEnvironment } from './step-contents';
+
+/** What of the server's environment the check reads. */
+export type SetupEnvironment = SmtpEnvironment & StorageEnvironment;
 
 /**
  * How long a new installation waits for its first tick before that needs
