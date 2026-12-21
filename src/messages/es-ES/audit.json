@@ -25,6 +25,8 @@
       "impersonation_started": "Inició sesión como un usuario",
       "impersonation_ended": "Volvió tras iniciar sesión como un usuario",
       "request_subscribers_changed": "Cambió los suscriptores de una solicitud con la sesión iniciada como un usuario",
+      "request_deleted": "Eliminó una solicitud definitivamente",
+      "text_version_deleted": "Eliminó una versión anterior de un texto definitivamente",
       "account_deactivated": "Cuenta desactivada",
       "account_reactivated": "Cuenta reactivada",
       "account_deleted": "Cuenta eliminada",

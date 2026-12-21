@@ -6,10 +6,13 @@
  * same detail meanwhile, so the dialog starts from the request as it is when
  * it's opened again. The assignees, tags and subscribers actions add and
  * remove only what their dialog changed. The activity view's action
- * passes the menus' choice on and refreshes the page. The services' own
+ * passes the menus' choice on and refreshes the page. Deleting a request or a
+ * version sends a staff Admin without a recent confirmation to confirm first.
+ * The services' own
  * rules are in `src/server/requests`.
  */
 import { refresh } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { defined } from '@/lib/defined';
@@ -23,6 +26,8 @@ import {
   changeRequestTags,
   changeSubscribers,
   changeTime,
+  deleteRequest,
+  deleteRequestTextVersion,
   editReply,
   editRequestDescription,
   linkRequests,
@@ -45,6 +50,8 @@ import {
   changeTimeAction,
   changeSubscriptionAction,
   changeTagsAction,
+  deleteRequestAction,
+  deleteVersionAction,
   editTextAction,
   mergeRequestAction,
   noteAction,
@@ -54,6 +61,11 @@ import {
 } from './actions';
 
 vi.mock('next/cache', () => ({ refresh: vi.fn() }));
+vi.mock('next/navigation', () => ({
+  redirect: vi.fn((url: string) => {
+    throw new Error(`redirect to ${url}`);
+  }),
+}));
 vi.mock('@/server/app-context', () => ({ default: { name: 'app context' } }));
 vi.mock('@/server/authz', () => ({ getActor: vi.fn() }));
 vi.mock('@/server/requests', () => ({
@@ -64,6 +76,8 @@ vi.mock('@/server/requests', () => ({
   changeRequestTags: vi.fn(),
   changeSubscribers: vi.fn(),
   changeTime: vi.fn(),
+  deleteRequest: vi.fn(),
+  deleteRequestTextVersion: vi.fn(),
   editReply: vi.fn(),
   editRequestDescription: vi.fn(),
   linkRequests: vi.fn(),
@@ -645,5 +659,71 @@ describe('changeTimeAction', () => {
         'Someone changed or removed this time in the meantime. Close this dialog to see it, then try again.',
     });
     expect(refresh).toHaveBeenCalledOnce();
+  });
+});
+
+describe('deleteRequestAction', () => {
+  it('deletes the request and says so', async () => {
+    vi.mocked(deleteRequest).mockResolvedValue({ number: 142 });
+
+    await expect(
+      deleteRequestAction(null, form({ request: '142', confirmNumber: 'AD-142' })),
+    ).resolves.toEqual({ ok: true, message: 'Request deleted.' });
+
+    expect(deleteRequest).toHaveBeenCalledWith(expect.anything(), support, {
+      request: '142',
+      confirmNumber: 'AD-142',
+    });
+  });
+
+  it('says why it was refused, and stays', async () => {
+    vi.mocked(deleteRequest).mockRejectedValue(
+      new ServiceError('invalid', 'errors.deletion.wrongNumber'),
+    );
+
+    await expect(
+      deleteRequestAction(null, form({ request: '142', confirmNumber: '1' })),
+    ).resolves.toEqual({
+      ok: false,
+      message: "That isn't this request's number. Check it and try again.",
+    });
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it('sends whoever must confirm it’s them to do that first, and back', async () => {
+    vi.mocked(deleteRequest).mockRejectedValue(
+      new ServiceError('confirmation_required', 'errors.deletion.confirmationRequired'),
+    );
+
+    await expect(
+      deleteRequestAction(null, form({ request: '142', confirmNumber: '142' })),
+    ).rejects.toThrow(/redirect to .*%2Frequests%2F142/);
+  });
+});
+
+describe('deleteVersionAction', () => {
+  it('deletes the version and refreshes the page', async () => {
+    vi.mocked(deleteRequestTextVersion).mockResolvedValue();
+
+    await expect(
+      deleteVersionAction(null, form({ request: '142', version: 'version-1' })),
+    ).resolves.toEqual({ ok: true, message: 'Earlier version deleted.' });
+
+    expect(deleteRequestTextVersion).toHaveBeenCalledWith(expect.anything(), support, {
+      request: '142',
+      version: 'version-1',
+    });
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it('refreshes the page also when a colleague deleted it meanwhile', async () => {
+    vi.mocked(deleteRequestTextVersion).mockRejectedValue(
+      new ServiceError('conflict', 'errors.deletion.versionGone'),
+    );
+
+    await expect(
+      deleteVersionAction(null, form({ request: '142', version: 'version-1' })),
+    ).resolves.toEqual({ ok: false, message: 'This version was already deleted.' });
+    expect(refresh).toHaveBeenCalled();
   });
 });

@@ -127,8 +127,8 @@ export const webhookDelivery = pgTable(
     webhookId: uuid('webhook_id')
       .notNull()
       .references(() => webhook.id, { onDelete: 'cascade' }),
-    /** The request it tells of; `null` for a test. */
-    requestId: uuid('request_id').references(() => request.id, { onDelete: 'cascade' }),
+    /** The request it tells of; `null` for a test, and once the request was deleted for good. */
+    requestId: uuid('request_id').references(() => request.id, { onDelete: 'set null' }),
     /** Whether it's a test a staff Admin sent, which tells of no request. */
     test: boolean('test').default(false).notNull(),
     /**
@@ -168,10 +168,10 @@ export const webhookDelivery = pgTable(
     index('webhook_delivery_created_at_idx').on(table.createdAt),
     oneOf('webhook_delivery_status_valid', table.status, WEBHOOK_DELIVERY_STATUSES),
     oneOf('webhook_delivery_last_error_valid', table.lastError, WEBHOOK_ERROR_KINDS),
-    /** A test tells of no request; every other delivery tells of one. */
+    /** A test tells of no request; every other delivery did, until its request was deleted. */
     check(
       'webhook_delivery_test_has_no_request',
-      sql`${table.test} = (${table.requestId} is null)`,
+      sql`not ${table.test} or ${table.requestId} is null`,
     ),
   ],
 );

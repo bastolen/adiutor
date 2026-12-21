@@ -102,6 +102,8 @@ const JOB_SUMMARY_KEYS = [
   'unsentFiles',
   /** Removed attachments whose files were deleted, because that failed when they were removed. */
   'removedFiles',
+  /** Files of requests and tasks that were deleted for good. */
+  'deletedFiles',
   /** Attached files whose previews were drawn, and ones that can't have a preview. */
   'previews',
   'withoutPreview',

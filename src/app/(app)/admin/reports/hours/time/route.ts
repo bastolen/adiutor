@@ -74,8 +74,9 @@ export async function GET(request: NextRequest): Promise<Response> {
           row.day,
           row.company?.name ?? null,
           row.company?.slug ?? null,
-          formatRequestNumber(prefix, row.requestNumber),
-          row.requestTitle,
+          // A request that was deleted for good left its time, without its number or title.
+          row.requestNumber === null ? null : formatRequestNumber(prefix, row.requestNumber),
+          row.requestTitle ?? t('deletedRequest'),
           row.type,
           row.worker,
           row.typedMinutes,

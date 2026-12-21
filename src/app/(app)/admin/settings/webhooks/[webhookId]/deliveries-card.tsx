@@ -136,7 +136,8 @@ export default function DeliveriesCard({ webhookId, on, deliveries, table }: Del
                   )}
                 </span>
               );
-              const canResend = on && !delivery.test && delivery.status !== 'pending';
+              // Nothing is left to tell of a request that was deleted for good (decision 0099).
+              const canResend = on && delivery.request !== null && delivery.status !== 'pending';
               return (
                 <Tr key={delivery.id}>
                   <Td>
@@ -153,6 +154,11 @@ export default function DeliveriesCard({ webhookId, on, deliveries, table }: Del
                         >
                           {delivery.request.reference}
                         </TextLink>
+                      )}
+                      {!delivery.test && !delivery.request && (
+                        <span className="text-sm text-muted-foreground">
+                          {t('deliveries.deletedRequest')}
+                        </span>
                       )}
                       {/* Below the wider widths, when and how it went go here. */}
                       <span className="text-xs text-muted-foreground sm:hidden">

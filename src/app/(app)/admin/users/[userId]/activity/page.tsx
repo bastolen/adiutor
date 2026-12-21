@@ -21,6 +21,7 @@ import appContext from '@/server/app-context';
 import { listAuditEvents } from '@/server/audit';
 import { requireGlobalPermission } from '@/server/authz';
 import { globalPermissionMetadata } from '@/server/page-metadata';
+import getRequestPrefix from '@/server/people/request-prefix';
 import { listUserDevices } from '@/server/people/user-admin';
 
 import loadUser, { offersUserTab } from '../load-user';
@@ -62,9 +63,10 @@ async function UserActivity({
   const [{ userId }, query] = await Promise.all([params, searchParams]);
   const { detail, access } = await loadUser(actor, userId, 'activity');
   const requested = parseTableState(USER_DEVICES_TABLE, query);
-  const [devices, activity] = await Promise.all([
+  const [devices, activity, requestPrefix] = await Promise.all([
     access.seesDevices ? listUserDevices(appContext, actor, detail.id, requested) : null,
     access.seesActivity ? listAuditEvents(appContext, actor, detail.id, RECENT_EVENTS) : null,
+    getRequestPrefix(appContext.db),
   ]);
   const url = createPageUrl(
     `/admin/users/${detail.id}/activity`,
@@ -90,7 +92,14 @@ async function UserActivity({
         />
       )}
 
-      {activity && <ActivityCard userId={detail.id} userName={userName} activity={activity} />}
+      {activity && (
+        <ActivityCard
+          userId={detail.id}
+          userName={userName}
+          activity={activity}
+          requestPrefix={requestPrefix}
+        />
+      )}
     </RecentConfirmationProvider>
   );
 }

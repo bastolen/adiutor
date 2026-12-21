@@ -72,6 +72,7 @@
       "timeCaption": "Time logged on {company}'s requests",
       "date": "Date",
       "request": "Request",
+      "deletedRequest": "A deleted request",
       "workedBy": "Worked by",
       "time": "Time",
       "notCounted": "Not counted",

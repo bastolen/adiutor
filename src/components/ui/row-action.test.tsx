@@ -16,6 +16,7 @@ import ConfirmationWindow from '../../../tests/ui/confirmation-window';
 import nextFrames from '../../../tests/ui/next-frames';
 import toastRegion from '../../../tests/ui/toast-region';
 import Card from './card';
+import { InsideDialog } from './inside-dialog';
 import RowAction from './row-action';
 import { SignedInAsMarker } from './signed-in-as';
 import { Toaster } from './toast';
@@ -389,6 +390,24 @@ describe('RowAction', () => {
 
       expect(await screen.findByRole('alert')).toHaveTextContent('Only Admins can do that.');
       expect(toastRegion()).toHaveTextContent('Only Admins can do that.');
+    });
+
+    it('shows an error only next to the button inside a dialog, so Escape closes the dialog', async () => {
+      const user = userEvent.setup();
+      const action = vi.fn().mockResolvedValue({ ok: false, message: 'It was already deleted.' });
+      render(
+        <>
+          <Toaster />
+          <InsideDialog>
+            <RowAction action={action} label="Delete" />
+          </InsideDialog>
+        </>,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Delete' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('It was already deleted.');
+      expect(toastRegion()).not.toHaveTextContent('It was already deleted.');
     });
 
     it('moves focus to the card’s heading when the action removes its row', async () => {

@@ -72,6 +72,7 @@
       "timeCaption": "Tiempo registrado en las solicitudes de {company}",
       "date": "Fecha",
       "request": "Solicitud",
+      "deletedRequest": "Una solicitud eliminada",
       "workedBy": "Trabajado por",
       "time": "Tiempo",
       "notCounted": "No cuenta",

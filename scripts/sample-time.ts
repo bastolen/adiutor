@@ -5,7 +5,9 @@
  * quarter of an hour, entries that don't count (one of them shown to the
  * company, decision 0069) and one on an internal request, which never
  * counts, and one that was corrected after it was logged. Used by `scripts/seed-dev.ts`, after the sample requests
- * (`scripts/sample-requests.ts`) are stored. Each entry is stored as
+ * (`scripts/sample-requests.ts`) are stored. It also keeps two entries at Alpha
+ * whose request was deleted for good (decision 0099), see
+ * {@link storeDeletedRequestTime}. Each entry is stored as
  * `logTime` (`src/server/requests/time.ts`) would have: the time, a `time`
  * entry in the request's history and its first version; the corrected one
  * also as `changeTime` would have, with a second entry and version. Each was
@@ -127,6 +129,20 @@ const SAMPLE_TIME: readonly SampleTime[] = [
     description: 'Ordered the new certificate.',
     counts: false,
   },
+];
+
+/** One entry of time that stays from a request deleted for good. */
+interface DeletedRequestTime {
+  /** How many days ago the work was done, which decides its day: within Alpha's current bundle. */
+  workedDaysAgo: number;
+  /** The time as typed, in minutes. */
+  minutes: number;
+}
+
+/** The time that stays at Alpha from a deleted request, which counts against its current bundle. */
+const DELETED_REQUEST_TIME: readonly DeletedRequestTime[] = [
+  { workedDaysAgo: 6.8, minutes: 30 },
+  { workedDaysAgo: 5.8, minutes: 45 },
 ];
 
 /** The values of logged time as one version of it holds them. */
@@ -271,4 +287,42 @@ export default async function storeSampleTime(
     // eslint-disable-next-line no-await-in-loop -- One transaction: each entry after the other.
     await storeLoggedTime(tx, { requestId: request.id, userId, versions });
   }
+}
+
+/**
+ * Stores the time that stays of a request a staff Admin deleted for good
+ * (decision 0099), as `deleteRequest` leaves it: entries that count, without
+ * a request (`request_id` empty) or a description, that say what the request
+ * was (`deleted_from` is `company`) and whose company it was. They count
+ * against Alpha's current bundle and show on its Hours tab and in the hours
+ * report as "A deleted request". Nothing else is left of the request, its
+ * history and versions included, so they have no version of their own.
+ *
+ * @param tx - The seed's transaction.
+ * @param alphaId - Alpha, a company with a current bundle.
+ * @param workerId - The staff member who logged the time before the request was deleted.
+ * @param timeZone - Adiutor's default time zone, which decides each entry's day.
+ */
+export async function storeDeletedRequestTime(
+  tx: DatabaseTransaction,
+  alphaId: string,
+  workerId: string,
+  timeZone: string,
+): Promise<void> {
+  await tx.insert(schema.requestTime).values(
+    DELETED_REQUEST_TIME.map((sample) => ({
+      requestId: null,
+      deletedFrom: 'company' as const,
+      companyId: alphaId,
+      userId: workerId,
+      workedOn: todayIn(timeZone, new Date(Date.now() - sample.workedDaysAgo * DAY)),
+      minutes: sample.minutes,
+      rounding: SAMPLE_TIME_ROUNDING,
+      roundedMinutes: roundUpMinutes(sample.minutes, SAMPLE_TIME_ROUNDING),
+      counts: true,
+      shown: false,
+      description: '',
+      createdAt: new Date(Date.now() - (sample.workedDaysAgo - 0.1) * DAY),
+    })),
+  );
 }

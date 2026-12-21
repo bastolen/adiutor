@@ -139,7 +139,8 @@ entry it writes, so its history shows "via the API" and webhooks get `"via": "ap
   (`idempotency_key_reused`); two at once meet at the unique index and the second's change is
   rolled back with a 409. A key claimed without an answer is a 409 too: "still being made" for a
   minute (`ANSWER_GRACE_SECONDS`), then "its answer wasn't kept" (the change failed after it was
-  made, e.g. reading it back). Keys belong to a token and count for 24 hours
+  made, e.g. reading it back, or what it quotes was deleted for good since,
+  [decision 0099](decisions/0099-permanent-deletion.md)). Keys belong to a token and count for 24 hours
   (`IDEMPOTENCY_RETENTION_HOURS`): `keyState` treats an older row as gone (and deletes it), and the
   `retention` job deletes the rest. A status change, an answer, a correction or a removal takes no
   key: sent again, it changes nothing or gets a 409.

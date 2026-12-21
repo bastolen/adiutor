@@ -9,6 +9,11 @@
     "companyDeactivated": "Esta empresa está desactivada. Reactívala primero.",
     "tooManyAttempts": "{minutes, plural, one {Demasiados intentos. Vuelve a intentarlo dentro de # minuto.} other {Demasiados intentos. Vuelve a intentarlo dentro de # minutos.}}",
     "grantConfirmationRequired": "Confirma que eres tú con tu segundo paso antes de dar este rol a alguien.",
+    "deletion": {
+      "confirmationRequired": "Confirma que eres tú con tu segundo paso antes de eliminar algo definitivamente.",
+      "wrongNumber": "Ese no es el número de esta solicitud. Compruébalo y vuelve a intentarlo.",
+      "versionGone": "Esta versión ya se había eliminado."
+    },
     "impersonation": {
       "self": "No puedes iniciar sesión como tú mismo.",
       "staffAdmin": "Nadie puede iniciar sesión como un administrador del personal.",

@@ -559,7 +559,7 @@ describe('getRequest: edited texts', () => {
           entriesRead();
         }
       }
-      if (!edited && /^select "request_text_version"\."entry_id"/.test(text)) {
+      if (!edited && /^select "request_text_version"\."/.test(text)) {
         edited = true;
         await entries;
         await editRequestDescription(ctx, client, {

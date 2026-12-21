@@ -101,6 +101,19 @@ describe('GET /admin/reports/hours/time', () => {
           seen: false,
           description: 'Renewed it.',
         },
+        {
+          day: '2026-11-13',
+          company: { name: 'Adiutor Tests', slug: 'adiutor-tests' },
+          requestNumber: null,
+          requestTitle: null,
+          type: null,
+          worker: 'Sam Support',
+          typedMinutes: 30,
+          minutes: 30,
+          counts: true,
+          seen: true,
+          description: '',
+        },
       ],
     });
 
@@ -115,6 +128,8 @@ describe('GET /admin/reports/hours/time', () => {
       '﻿"Day","Company","Company URL name","Request","Title","Type","Worked by","Minutes typed","Minutes","Counts","Seen by the company","What was done"',
       '"2026-11-10","Adiutor Tests","adiutor-tests","AD-3","The printer is broken","Bug","Sam Support",20,30,"Yes","Yes","\'=HYPERLINK(""adiutor.test"")"',
       '"2026-11-12",,,"AD-4","Renew the certificate",,,45,45,"No","No","Renewed it."',
+      // Time on a request deleted for good (decision 0099).
+      '"2026-11-13","Adiutor Tests","adiutor-tests",,"A deleted request",,"Sam Support",30,30,"Yes","Yes",""',
       '',
     ]);
   });

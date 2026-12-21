@@ -278,7 +278,14 @@
         "versionsTitle": "Versiones anteriores",
         "versionsDescription": "Lo que decía este texto antes de editarlo, la más reciente primero. Solo el personal las ve.",
         "versionLine": "{name} lo cambió el {time}.",
-        "olderVersions": "{count, plural, one {No se muestra # versión más antigua.} other {No se muestran # versiones más antiguas.}}"
+        "olderVersions": "{count, plural, one {No se muestra # versión más antigua.} other {No se muestran # versiones más antiguas.}}",
+        "deleteVersion": "Eliminar",
+        "deleteVersionLabel": "Eliminar la versión del {time}",
+        "deleteVersionTitle": "¿Eliminar esta versión anterior definitivamente?",
+        "deleteVersionDescription": "Lo que decía el texto entonces se elimina, y no se puede deshacer. El texto tal como está ahora se queda, y también quién lo cambió y cuándo.",
+        "deleteVersionConfirm": "Eliminar definitivamente",
+        "versionDeleted": "Esta versión se eliminó.",
+        "versionDeletedNow": "Versión anterior eliminada."
       },
       "comment": {
         "label": "Tu comentario",

@@ -5,8 +5,9 @@
  * link between two requests and duplicates merged and still to merge
  * (decision 0077), ratings of done requests (decision 0079, with the setting
  * turned on), what came by email (decision 0072: a request raised, and a
- * reply sent, by email) and an internal note, which the staff's search finds
- * (decision 0080). Each row is stored as its service would have stored
+ * reply sent, by email), an internal note, which the staff's search finds
+ * (decision 0080), and a request whose description was edited twice, the
+ * oldest earlier version deleted for good (decision 0099). Each row is stored as its service would have stored
  * it, with the history entries it leaves; the dates are relative to now, and
  * the names are those of the seed's own people. The requests it adds are
  * numbered after the others.
@@ -16,7 +17,7 @@ import { and, eq, gte, inArray, isNull, like, max, sql } from 'drizzle-orm';
 import type { DatabaseTransaction } from '../src/db';
 import * as schema from '../src/db/schema';
 import { defined, firstRow } from '../src/lib/defined';
-import { linkPair } from '../src/lib/requests';
+import { linkPair, WRITTEN_TEXT_FORMAT } from '../src/lib/requests';
 import { syncDeadlines } from '../src/server/requests';
 import { writeSettings } from '../src/server/settings';
 import storeRequests, { type SamplePerson } from '../tests/database/store-requests';
@@ -201,6 +202,60 @@ async function seedNote(tx: DatabaseTransaction, staffId: string): Promise<void>
     body: NOTE.text,
     createdAt: at,
   });
+}
+
+/**
+ * The request whose description was edited twice, so it has two earlier versions: the older one
+ * held a password, which a staff Admin deleted for good (decision 0099), the newer one is kept.
+ */
+const EDITED: {
+  request: string;
+  /** What the description said before each edit, oldest first; no text for a deleted version. */
+  versions: readonly { daysAgo: number; text: string | null }[];
+} = {
+  request: 'The newsletter sign-up form is broken',
+  versions: [
+    { daysAgo: 2.6, text: null },
+    { daysAgo: 2.2, text: 'The form says "Something went wrong" when I press Sign up.' },
+  ],
+};
+
+/**
+ * Stores two earlier versions of a sample request's description, as
+ * `editRequestDescription` keeps them (`request_text_version`, one row per
+ * edit, by a staff member), and marks the description edited. The older
+ * version was deleted afterwards as `deleteRequestTextVersion` does: its
+ * text is empty and `deleted_at` is set, and the row stays, since the number
+ * of versions is what an edit is checked against. The edits and the
+ * deletion leave nothing in the request's history, and the deletion's audit
+ * event isn't seeded.
+ *
+ * @param tx - The seed's transaction.
+ * @param staffId - Who edited the description, and then deleted the old version.
+ */
+async function seedDeletedVersion(tx: DatabaseTransaction, staffId: string): Promise<void> {
+  const requestId = (await requestsByTitle(tx, [EDITED.request])).get(EDITED.request);
+  if (requestId === undefined) {
+    return;
+  }
+  const edited = new Date(Date.now() - 2.2 * DAY);
+  await tx
+    .update(schema.request)
+    .set({ descriptionEditedAt: edited })
+    .where(eq(schema.request.id, requestId));
+  for (const version of EDITED.versions) {
+    const at = new Date(Date.now() - version.daysAgo * DAY);
+    // eslint-disable-next-line no-await-in-loop -- One transaction: each version after the other.
+    await tx.insert(schema.requestTextVersion).values({
+      requestId,
+      body: version.text ?? '',
+      deletedAt: version.text === null ? new Date(at.getTime() + HOUR) : null,
+      bodyFormat: WRITTEN_TEXT_FORMAT,
+      editedBy: staffId,
+      editedBySide: 'staff',
+      createdAt: at,
+    });
+  }
 }
 
 /**
@@ -524,6 +579,7 @@ export default async function seedRequestExtras(
   await seedMail(tx, people, companies, firstNumber + added);
   await seedRatings(tx, people, companies);
   await seedNote(tx, people.manager);
+  await seedDeletedVersion(tx, people.support);
   // The deadlines of the requests added here, as the app works them out when a request is raised
   // or its status changes (the merged duplicate's end with it): the SLAs are seeded by now.
   const newRequests = await tx

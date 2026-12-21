@@ -50,6 +50,8 @@ describe('staff permissions outside any company', () => {
         'hours:view',
         'jobs:manage',
         'jobs:view',
+        // Deleting for good is for staff Admins alone (decision 0099).
+        'projects:delete',
         'projects:manage',
         'reports:view',
         'staff:manage',
@@ -104,6 +106,8 @@ describe('staff in companies they are not members of', () => {
         'members:view',
         // Their request work, with logging time for a colleague (decision 0066).
         'requests:contribute',
+        // Deleting one for good is for staff Admins alone (decision 0099).
+        'requests:delete',
         'requests:manage',
         'requests:manage-time',
         'requests:view',
@@ -268,6 +272,7 @@ describe('getInternalRequestPermissions', () => {
       'platform_admin',
       [
         'requests:contribute',
+        'requests:delete',
         'requests:manage',
         'requests:manage-time',
         'requests:view',

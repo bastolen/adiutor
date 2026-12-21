@@ -368,7 +368,14 @@
       "versionLine": "{name} heeft dit gewijzigd op {time}.",
       "olderVersions": "{count, plural, one {# oudere versie wordt niet getoond.} other {# oudere versies worden niet getoond.}}",
       "editNote": "Notitie bewerken",
-      "noteLabel": "Notitie"
+      "noteLabel": "Notitie",
+      "deleteVersion": "Verwijderen",
+      "deleteVersionLabel": "Verwijderen: de versie van {time}",
+      "deleteVersionTitle": "Deze eerdere versie definitief verwijderen?",
+      "deleteVersionDescription": "Wat de tekst toen zei, wordt verwijderd, en dit kan niet ongedaan worden gemaakt. De tekst zoals die nu is, blijft, en ook wie hem heeft gewijzigd en wanneer.",
+      "deleteVersionConfirm": "Definitief verwijderen",
+      "versionDeleted": "Deze versie is verwijderd.",
+      "versionDeletedNow": "Eerdere versie verwijderd."
     },
     "internal": {
       "label": "Intern"
@@ -569,6 +576,17 @@
       "by": "{place, select, note {In een interne notitie van {name}} other {In een reactie van {name}}}: <excerpt></excerpt>",
       "own": "{place, select, note {In je interne notitie} other {In je reactie}}: <excerpt></excerpt>",
       "unnamed": "{place, select, note {In een interne notitie} other {In een reactie}}: <excerpt></excerpt>"
+    },
+    "deletion": {
+      "open": "Verzoek verwijderen…",
+      "title": "{reference} definitief verwijderen?",
+      "description": "Het verzoek verdwijnt met alles wat erbij hoort: de reacties, interne notities, bestanden en geschiedenis. Dit kan niet ongedaan worden gemaakt. Niemand krijgt bericht, en e-mails die al zijn verstuurd blijven waar ze zijn.",
+      "timeStays": "De tijd die erop is geregistreerd, blijft in het urenrapport en in elk saldo waarin die meetelt, zonder te zeggen waarvoor die was.",
+      "tasksStay": "Een taak die ervan is gemaakt, houdt de titel en omschrijving die hij kreeg. Pas die aan op de taak zelf.",
+      "confirm": "Definitief verwijderen",
+      "numberLabel": "Nummer van dit verzoek",
+      "numberHint": "Typ {reference} om te bevestigen.",
+      "done": "Verzoek verwijderd."
     }
   }
 }

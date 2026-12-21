@@ -24,6 +24,7 @@ import SortMenu from '@/components/ui/sort-menu';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import TextLink from '@/components/ui/text-link';
 import { AUDIT_GROUP_KEYS, describeAuditEvent, isAuditGroup } from '@/lib/audit-actions';
+import auditReference from '@/lib/audit-reference';
 import { parseDayRange } from '@/lib/day-range';
 import displayName from '@/lib/display-name';
 import { describeIpAddress } from '@/lib/request/ip-address';
@@ -36,6 +37,7 @@ import appContext from '@/server/app-context';
 import { type AuditEntry, listAuditLog } from '@/server/audit';
 import { requireGlobalPermission } from '@/server/authz';
 import { globalPermissionMetadata } from '@/server/page-metadata';
+import getRequestPrefix from '@/server/people/request-prefix';
 
 import { userLink } from '../../_people/rich-tags';
 
@@ -58,8 +60,9 @@ function jobName(chunks: ReactNode) {
 }
 
 /**
- * Who acted, whom it was about, which company and which background job, as
- * a line under an event's description. Its text comes from `admin.logs`.
+ * Who acted, whom it was about, which company, which request or task (by its
+ * number, without a link: it may be deleted) and which background job, as a
+ * line under an event's description. Its text comes from `admin.logs`.
  *
  * The line is a row of details, not a sentence, so its links must be 24px
  * tall to tap (WCAG 2.5.8). Each link is a flex item: "by …" and "about …"
@@ -71,9 +74,10 @@ function jobName(chunks: ReactNode) {
  *
  * @param props - Component props.
  * @param props.event - The event.
+ * @param props.requestPrefix - The prefix request numbers are shown with.
  * @returns The line, or nothing when the event involves no one.
  */
-function Involved({ event }: { event: AuditEntry }) {
+function Involved({ event, requestPrefix }: { event: AuditEntry; requestPrefix: string }) {
   const t = useTranslations('admin.logs');
   const { actor, target, company } = event;
   const parts = [];
@@ -105,6 +109,10 @@ function Involved({ event }: { event: AuditEntry }) {
     );
   } else if (event.details.staff === true) {
     parts.push(<span key="staff">{t('staff')}</span>);
+  }
+  const reference = auditReference(event.details, requestPrefix);
+  if (reference !== null) {
+    parts.push(<span key="reference">{reference}</span>);
   }
   // A background job a staff Admin acted on, with how many of its queued jobs when there were several.
   const { job, count } = event.details;
@@ -201,6 +209,8 @@ async function AuditLog({ searchParams }: { searchParams: Promise<SearchParams> 
     end: dates.range.end,
     ...requested,
   });
+
+  const requestPrefix = await getRequestPrefix(appContext.db);
 
   // The page's own parameters, in the order they appear in links.
   const pageParams = { group, q: search, from, to };
@@ -318,7 +328,7 @@ async function AuditLog({ searchParams }: { searchParams: Promise<SearchParams> 
                       <span className="font-medium text-foreground">
                         {tAudit(describeAuditEvent(event.action, event.details))}
                       </span>
-                      <Involved event={event} />
+                      <Involved event={event} requestPrefix={requestPrefix} />
                       <Reason event={event} />
                       {/* Below the wider widths, when and where it came from go here. */}
                       <span className="text-xs text-muted-foreground sm:hidden">

@@ -102,6 +102,12 @@ export const RATE_LIMITS = {
   requestRepliesPerUser: { limit: 200, windowSeconds: 60 * 60 },
   /** Changes one user makes to requests: their status, and their title, type and priority. */
   requestChangesPerUser: { limit: 300, windowSeconds: 60 * 60 },
+  /**
+   * What one staff Admin deletes for good (decision 0099): requests and earlier versions of texts,
+   * together. Enough to clear up by hand, few enough that a session someone took over can't empty
+   * the desk before it's noticed.
+   */
+  deletionsPerUser: { limit: 60, windowSeconds: 60 * 60 },
   /** Tasks one user creates in projects (decision 0088), as many as the requests they may raise. */
   tasksPerUser: { limit: 60, windowSeconds: 60 * 60 },
   /** Comments one user writes on tasks. */

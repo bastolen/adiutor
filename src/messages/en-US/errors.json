@@ -9,6 +9,11 @@
     "companyDeactivated": "This company is deactivated. Reactivate it first.",
     "tooManyAttempts": "{minutes, plural, one {Too many attempts. Try again in # minute.} other {Too many attempts. Try again in # minutes.}}",
     "grantConfirmationRequired": "Confirm it’s you with your second step before giving someone this role.",
+    "deletion": {
+      "confirmationRequired": "Confirm it’s you with your second step before deleting something for good.",
+      "wrongNumber": "That isn't this request's number. Check it and try again.",
+      "versionGone": "This version was already deleted."
+    },
     "impersonation": {
       "self": "You can't sign in as yourself.",
       "staffAdmin": "Nobody can sign in as a staff Admin.",

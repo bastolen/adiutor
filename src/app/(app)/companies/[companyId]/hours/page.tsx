@@ -430,18 +430,25 @@ async function CompanyHours({
                   </Td>
                   <Td className="wrap-anywhere">
                     <span className="flex flex-col gap-0.5">
-                      <span>
-                        <TextLink
-                          href={requestPath(formatRequestNumber(prefix, row.requestNumber))}
-                          standalone
-                        >
-                          <span className="font-mono">
-                            {formatRequestNumber(prefix, row.requestNumber)}
+                      {row.requestNumber === null ? (
+                        // Deleted for good since: its time still counts, without what it was for.
+                        <span className="text-muted-foreground">{t('deletedRequest')}</span>
+                      ) : (
+                        <>
+                          <span>
+                            <TextLink
+                              href={requestPath(formatRequestNumber(prefix, row.requestNumber))}
+                              standalone
+                            >
+                              <span className="font-mono">
+                                {formatRequestNumber(prefix, row.requestNumber)}
+                              </span>
+                            </TextLink>{' '}
+                            {row.requestTitle}
                           </span>
-                        </TextLink>{' '}
-                        {row.requestTitle}
-                      </span>
-                      <span className="text-xs text-muted-foreground">{row.description}</span>
+                          <span className="text-xs text-muted-foreground">{row.description}</span>
+                        </>
+                      )}
                     </span>
                   </Td>
                   <Td className="wrap-anywhere">{row.worker || t('someone')}</Td>

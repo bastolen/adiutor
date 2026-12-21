@@ -253,7 +253,7 @@ describe('resendDelivery', () => {
     expect(waiting).toEqual([]);
   });
 
-  it('refuses a webhook that’s off, a delivery still under way, a test or another webhook’s', async () => {
+  it('refuses a webhook that’s off, a delivery still under way, a test, a deleted request’s or another webhook’s', async () => {
     const webhookId = await storeWebhook(db, { url: receiver.url });
     const off = await storeWebhook(db, { off: { at: new Date(), reason: 'failing' } });
 
@@ -272,6 +272,12 @@ describe('resendDelivery', () => {
       .returning({ id: webhookDelivery.id });
     await expect(
       resendDelivery(ctx, admin, { webhook: webhookId, delivery: test?.id ?? '' }),
+    ).rejects.toMatchObject({ code: 'not_found' });
+    await expect(
+      resendDelivery(ctx, admin, {
+        webhook: webhookId,
+        delivery: await storeDelivery(webhookId, { requestId: null }),
+      }),
     ).rejects.toMatchObject({ code: 'not_found' });
     await expect(
       resendDelivery(ctx, admin, { webhook: webhookId, delivery: await storeDelivery(off) }),

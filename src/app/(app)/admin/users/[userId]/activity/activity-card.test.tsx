@@ -39,7 +39,7 @@ function event(overrides: Partial<AuditEntry>): AuditEntry {
 
 describe('ActivityCard', () => {
   it('says when nothing is recorded, without a list', () => {
-    render(<ActivityCard userId={ADA.id} userName={ADA.name} activity={[]} />);
+    render(<ActivityCard userId={ADA.id} userName={ADA.name} activity={[]} requestPrefix="AD" />);
 
     expect(screen.getByText('Nothing recorded yet.')).toBeInTheDocument();
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
@@ -59,16 +59,19 @@ describe('ActivityCard', () => {
             company: { id: 'company-1', name: 'Adiutor Tests' },
           }),
           event({ id: 'staff', action: 'role_changed', actor: SAM, details: { staff: true } }),
+          event({ id: 'deletion', action: 'request_deleted', details: { request: 142 } }),
         ]}
+        requestPrefix="AD"
       />,
     );
 
-    const [own, membership, staff] = within(
+    const [own, membership, staff, deletion] = within(
       screen.getByRole('list', { name: 'Recent activity of Ada Tester' }),
     ).getAllByRole('listitem');
     expect(own).toHaveTextContent('Changed the password');
     expect(own).not.toHaveTextContent(' by ');
     expect(membership).toHaveTextContent('Changed a role by Sam Admin · Adiutor Tests');
     expect(staff).toHaveTextContent('Changed a role by Sam Admin · Staff');
+    expect(deletion).toHaveTextContent('Deleted a request for good · AD-142');
   });
 });

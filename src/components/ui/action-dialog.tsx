@@ -6,7 +6,8 @@
  * An action after which every page must start over (starting a sign-in as a
  * user) loads a page afresh instead, and the browser's other tabs load
  * theirs (`loadOnSuccess`); one that only changes how pages read for this
- * person (their language) loads this tab alone (`loadEveryTab={false}`).
+ * person (their language), or whose page is gone with what it deleted, loads
+ * this tab alone (`loadEveryTab={false}`).
  * Hidden fields that must keep the value the dialog opened with (a version)
  * are `keptFields`.
  */

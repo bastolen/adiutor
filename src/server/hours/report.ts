@@ -48,6 +48,7 @@ import type { ServiceContext } from '../context';
 import { notFoundError } from '../errors';
 import { slicePage, textOrder } from '../pagination';
 import { readSettings } from '../settings';
+import { companyOfTime } from './company-time';
 import { type HoursSettings, readHoursSettings } from './settings';
 
 /** The hours of one row of the report, in minutes. */
@@ -276,7 +277,7 @@ export async function getHoursReport(
   const whole = reportPeriod(today);
   const period = reportPeriod(today, options.month);
   const ofCompaniesWithBundles = inArray(
-    request.companyId,
+    companyOfTime,
     ctx.db
       .selectDistinct({ id: hoursBundle.companyId })
       .from(hoursBundle)
@@ -285,7 +286,7 @@ export async function getHoursReport(
   const [time, reserved, bundles, usage] = await Promise.all([
     ctx.db
       .select({
-        companyId: request.companyId,
+        companyId: companyOfTime,
         month: sql<string>`to_char(${requestTime.workedOn}, 'YYYY-MM')`,
         logged: sql<number>`sum(${requestTime.roundedMinutes})::int`.mapWith(Number),
         counted:
@@ -294,7 +295,7 @@ export async function getHoursReport(
           ),
       })
       .from(requestTime)
-      .innerJoin(request, eq(request.id, requestTime.requestId))
+      .leftJoin(request, eq(request.id, requestTime.requestId))
       .where(
         and(
           isNull(requestTime.removedAt),
@@ -330,16 +331,16 @@ export async function getHoursReport(
       .where(isNull(hoursBundle.removedAt)),
     ctx.db
       .select({
-        companyId: request.companyId,
+        companyId: companyOfTime,
         day: requestTime.workedOn,
         minutes: sql<number>`sum(${requestTime.roundedMinutes})::int`.mapWith(Number),
       })
       .from(requestTime)
-      .innerJoin(request, eq(request.id, requestTime.requestId))
+      .leftJoin(request, eq(request.id, requestTime.requestId))
       .where(
         and(eq(requestTime.counts, true), isNull(requestTime.removedAt), ofCompaniesWithBundles),
       )
-      .groupBy(request.companyId, requestTime.workedOn)
+      .groupBy(companyOfTime, requestTime.workedOn)
       .orderBy(asc(requestTime.workedOn)),
   ]);
 

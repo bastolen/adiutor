@@ -83,7 +83,7 @@ for when it's turned on again.
 
 ## Who may do what
 
-Six permissions in a project (`PROJECT_PERMISSIONS` in `src/lib/authz/projects.ts`), worked out by
+Seven permissions in a project (`PROJECT_PERMISSIONS` in `src/lib/authz/projects.ts`), worked out by
 `getProjectPermissions` from the reader and the project:
 
 | Permission          | What it allows                                                                  | Who has it                                                                                              |
@@ -94,6 +94,7 @@ Six permissions in a project (`PROJECT_PERMISSIONS` in `src/lib/authz/projects.t
 | `project:work`      | Work on its tasks: create them, assign them, be assigned and change them        | Its staff members who are Admins, Managers or Support; Admins and Clients at a company with Work access |
 | `project:edit`      | Edit what the project holds: its description, milestones and labels             | Staff Admins and Managers; its lead, while they work on it                                              |
 | `project:manage`    | Manage the project: its name, its lead, who's in it, archiving and restoring it | Staff Admins and Managers (`projects:manage`)                                                           |
+| `project:delete`    | Delete what the project holds for good: an earlier version of a task's text     | Staff Admins (`projects:delete`), also once the project is archived                                     |
 
 - **Staff Admins and Managers** have the one global permission, `projects:manage`
   (`src/lib/authz/permissions.ts`): they create projects, see and manage every one without being in
@@ -116,8 +117,11 @@ Six permissions in a project (`PROJECT_PERMISSIONS` in `src/lib/authz/projects.t
   work on the project, and nothing else: the name, the lead and who's in it are for the staff who
   manage projects. Leading a project changes nothing about its tasks: the lead isn't subscribed to
   them or put first anywhere.
-- **An archived project** is only read: `project:view` and `project:manage` are all that's left, so
-  the staff who manage projects can restore it. Who's in it doesn't change either (its staff
+- **Staff Admins** also have `projects:delete`, so `project:delete` in every project (see
+  [Deleting an earlier version](#editing-texts)).
+- **An archived project** is only read: `project:view`, `project:manage` and `project:delete` are
+  all that's left, so the staff who manage projects can restore it, and staff Admins can still
+  delete what it holds. Who's in it doesn't change either (its staff
   members, its companies, its lead), on purpose: people and companies that are deactivated lose
   their access anyway. A change that's possible once it's restored is refused with
   `errors.projects.archived`.
@@ -289,6 +293,17 @@ reaches a request list, a report, logged time, a webhook or the API.
   edits their comment again and again can't make the page read or render all of it.
 - The editor sends how many times the text had been edited when they started, so an edit that
   crossed another is refused (`errors.tasks.textChanged`) rather than overwriting it.
+- **Deleting an earlier version** ([decision 0099](decisions/0099-permanent-deletion.md)): staff
+  Admins (`project:delete`) see **Delete** beside each version, for one that held something that
+  shouldn't be kept, such as a password. Its text is emptied and `deleted_at` is set, and the
+  dialog says "This version was deleted."; the row stays, with who changed the text and when, since
+  how many versions a text has is what the check above counts. It works at any status and in an
+  archived project, never while signed in as someone, with the second step from the last 15
+  minutes and at most 60 deletions an hour per person. It doesn't touch the text as it is now, and
+  an older version than the 20 shown can't be deleted from the page. It's `deleteTaskTextVersion`
+  in `src/server/tasks/delete-version.ts`, task work through `changeTask` like every task change,
+  with an audit event (`text_version_deleted`, in the Companies and staff group, with the task's
+  reference only). Tasks themselves can't be deleted.
 
 ### Files on a task
 
@@ -884,7 +899,9 @@ its description changed, without the text), `project_milestone_closed` and
 `project_milestone_reopened`, and for its labels `project_label_added`, `project_label_changed`
 (its name and tone from and to), `project_label_archived` and `project_label_restored`, each with
 the project's key and the milestone's ID or the label's key. Turning projects on or off is
-`projects_settings_changed`.
+`projects_settings_changed`. Deleting an earlier version of a task's text is
+`text_version_deleted`, with the task's reference, in the Companies and staff group, where the
+requests' deletions are too.
 
 ## Pages
 

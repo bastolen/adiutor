@@ -68,10 +68,20 @@ export const PERMISSIONS = [
    */
   'requests:manage-time',
   /**
+   * Delete a company's request for good, and an earlier version of one of its texts (decision
+   * 0099): staff Admins only, in an internal request too.
+   */
+  'requests:delete',
+  /**
    * See every project, create projects and decide who's in them: their staff members, the
    * companies given access and their lead (decision 0088).
    */
   'projects:manage',
+  /**
+   * Delete what projects hold for good (decision 0099): staff Admins only, in every project
+   * (`project:delete`).
+   */
+  'projects:delete',
 ] as const;
 
 /** One permission. */
@@ -114,6 +124,7 @@ const STAFF_GLOBAL: Record<PlatformRole, Permission[]> = {
     'hours:view',
     'hours:manage',
     'projects:manage',
+    'projects:delete',
   ],
   manager: [
     'company:create',
@@ -153,6 +164,7 @@ const STAFF_IN_COMPANY: Record<PlatformRole, Permission[]> = {
     'members:manage',
     ...STAFF_REQUEST_WORK,
     'requests:manage-time',
+    'requests:delete',
     'hours:view',
     'hours:manage',
   ],

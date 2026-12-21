@@ -42,6 +42,11 @@ export const PROJECT_PERMISSIONS = [
   'project:edit',
   /** Manage the project itself: its name, its lead, who's in it, archiving it. */
   'project:manage',
+  /**
+   * Delete what the project holds for good, such as an earlier version of a task's text (decision
+   * 0099): staff Admins, also once it's archived.
+   */
+  'project:delete',
 ] as const;
 
 /** One project permission. */
@@ -107,7 +112,11 @@ const LEVEL_PERMISSIONS: Record<ProjectLevel, ProjectPermission[]> = {
 const WATCHER_PERMISSIONS: ProjectPermission[] = ['project:view', 'project:subscribe'];
 
 /** What stays allowed in an archived project. */
-const ARCHIVED_ALLOWS: readonly ProjectPermission[] = ['project:view', 'project:manage'];
+const ARCHIVED_ALLOWS: readonly ProjectPermission[] = [
+  'project:view',
+  'project:manage',
+  'project:delete',
+];
 
 /**
  * Works out what someone may do in a project.
@@ -123,7 +132,9 @@ const ARCHIVED_ALLOWS: readonly ProjectPermission[] = ['project:view', 'project:
  * - Only the people in the project (its staff members and its companies'
  *   people) subscribe to its tasks.
  * - The lead edits what the project holds while they work on it.
- * - An archived project is only read (and managed, to restore it).
+ * - Staff Admins delete what a project holds for good.
+ * - An archived project is only read (and managed, to restore it, and what
+ *   it holds deleted).
  *
  * @param reader - Who reads it.
  * @param project - The project.
@@ -139,9 +150,12 @@ export function getProjectPermissions(
     permissions.forEach((permission) => allowed.add(permission));
   };
 
-  const manages = getGlobalPermissions(reader).has('projects:manage');
-  if (manages) {
+  const everywhere = getGlobalPermissions(reader);
+  if (everywhere.has('projects:manage')) {
     add(['project:view', 'project:manage', 'project:edit']);
+  }
+  if (everywhere.has('projects:delete')) {
+    add(['project:delete']);
   }
   if (reader.platformRole !== null && reader.member) {
     add(LEVEL_PERMISSIONS[STAFF_MEMBER_LEVEL[reader.platformRole]]);

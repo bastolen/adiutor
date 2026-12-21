@@ -4,7 +4,8 @@
  * or a comment (each with the files uploaded for it, decision 0089),
  * removing a file, changing who it's assigned to, changing who's
  * subscribed to it (the reader themselves, or others), putting it in a
- * milestone or taking it out, and changing its labels. One per service (and
+ * milestone or taking it out, changing its labels, and deleting an earlier
+ * version of a text for good (decision 0099). One per service (and
  * one per control where a refusal is worded for it), which checks who may do
  * what; these read the form, refresh the page and word the confirmation in
  * the request's language (`tasks.detail.saved`). A change made from what the
@@ -28,6 +29,7 @@ import {
   changeTaskStatus,
   changeTaskSubscribers,
   commentOnTask,
+  deleteTaskTextVersion,
   editTaskComment,
   editTaskDescription,
   removeTaskAttachment,
@@ -37,6 +39,7 @@ import {
   updateTaskDetails,
 } from '@/server/tasks';
 
+import confirmFirstIfNeeded from '../../_people/confirm-grant';
 import refreshOnConflict from '../../refresh-on-conflict';
 
 /**
@@ -480,5 +483,32 @@ export async function changeTaskLabelsAction(
     refresh();
     const t = await getTranslations('tasks.detail.saved');
     return { ok: true, message: t('labels', { changed: added + removed }) };
+  });
+}
+
+/**
+ * Deletes one earlier version of a text on the task for good
+ * (`deleteTaskTextVersion`). Without a recent confirmation, it sends the
+ * staff Admin to confirm it's them first.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Fields `task` (e.g. "ABC-12"), `version` (its ID) and `returnTo`.
+ * @returns A confirmation, or why it failed.
+ */
+export async function deleteTaskVersionAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    const task = field(formData, 'task');
+    await confirmFirstIfNeeded(formData, `/tasks/${encodeURIComponent(task)}`, () =>
+      refreshOnConflict(
+        deleteTaskTextVersion(appContext, actor, { task, version: field(formData, 'version') }),
+      ),
+    );
+    refresh();
+    const t = await getTranslations('tasks.detail.edit');
+    return { ok: true, message: t('versionDeletedNow') };
   });
 }

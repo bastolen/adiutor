@@ -139,13 +139,17 @@ beforeEach(async () => {
 });
 
 describe('who reads a project', () => {
-  it.each(['platform_admin', 'manager'] as const)(
-    'gives a %s every project, and work once they are a member',
-    async (role) => {
+  it.each([
+    // Only staff Admins delete for good what a project holds.
+    { role: 'platform_admin', manages: ['project:delete', ...MANAGES] },
+    { role: 'manager', manages: MANAGES },
+  ] as const)(
+    'gives a $role every project, and work once they are a member',
+    async ({ role, manages }) => {
       const found = await storeProject();
-      expect(await permissionsOf(await staffActor(db, role), found.key)).toEqual(MANAGES);
+      expect(await permissionsOf(await staffActor(db, role), found.key)).toEqual(manages);
       expect(await permissionsOf(await staffMemberOf(found.id, role), found.key)).toEqual(
-        [...new Set([...MANAGES, ...WORKS])].sort(),
+        [...new Set([...manages, ...WORKS])].sort(),
       );
     },
   );
@@ -212,12 +216,18 @@ describe('who reads a project', () => {
     expect(await permissionsOf(follow.person, found.key)).toEqual(FOLLOWS);
   });
 
-  it('only lets an archived project be read, and managed', async () => {
+  it('only lets an archived project be read, and managed, and a staff Admin delete there', async () => {
     const found = await storeProject({ archivedAt: new Date() });
     const admin = await staffMemberOf(found.id, 'platform_admin');
     const support = await staffMemberOf(found.id, 'support');
     const work = await companyPersonOf(found.id, 'work', 'admin');
-    expect(await permissionsOf(admin, found.key)).toEqual(['project:manage', 'project:view']);
+    const manager = await staffMemberOf(found.id, 'manager');
+    expect(await permissionsOf(admin, found.key)).toEqual([
+      'project:delete',
+      'project:manage',
+      'project:view',
+    ]);
+    expect(await permissionsOf(manager, found.key)).toEqual(['project:manage', 'project:view']);
     expect(await permissionsOf(support, found.key)).toEqual(READS);
     expect(await permissionsOf(work.person, found.key)).toEqual(READS);
   });

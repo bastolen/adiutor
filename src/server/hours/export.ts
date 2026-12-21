@@ -28,7 +28,7 @@ import type { ServiceContext } from '../context';
 import { textOrder } from '../pagination';
 import getRequestPrefix from '../people/request-prefix';
 import type { BundleValues } from './bundles';
-import { seenByCompany } from './company-time';
+import { companyOfTime, seenByCompany } from './company-time';
 import { assertReportReader, reportToday } from './report';
 
 /** A company as a file names it. */
@@ -45,11 +45,11 @@ export interface TimeExportRow {
   day: string;
   /** The request's company, or `null` for an internal request. */
   company: ExportCompany | null;
-  /** The request's number. */
-  requestNumber: number;
-  /** The request's title. */
-  requestTitle: string;
-  /** The request type's name, or `null` when its key names no type. */
+  /** The request's number; `null` once the request was deleted for good (decision 0099). */
+  requestNumber: number | null;
+  /** The request's title; `null` once it was deleted. */
+  requestTitle: string | null;
+  /** The request type's name; `null` when its key names no type, or once it was deleted. */
   type: string | null;
   /** Who worked it, or `null` once their account is gone. */
   worker: string | null;
@@ -65,7 +65,7 @@ export interface TimeExportRow {
    * company's first bundle's first day. Never for an internal request.
    */
   seen: boolean;
-  /** What was done. */
+  /** What was done; empty once the request was deleted. */
   description: string;
 }
 
@@ -118,12 +118,12 @@ export async function exportTime(
         typedMinutes: requestTime.minutes,
         minutes: requestTime.roundedMinutes,
         counts: requestTime.counts,
-        seen: sql<boolean>`coalesce(${seenByCompany(request.companyId)}, false)`,
+        seen: sql<boolean>`coalesce(${seenByCompany(companyOfTime)}, false)`,
         description: requestTime.description,
       })
       .from(requestTime)
-      .innerJoin(request, eq(request.id, requestTime.requestId))
-      .leftJoin(company, eq(company.id, request.companyId))
+      .leftJoin(request, eq(request.id, requestTime.requestId))
+      .leftJoin(company, eq(company.id, companyOfTime))
       .leftJoin(requestType, eq(requestType.key, request.type))
       .leftJoin(worker, eq(worker.id, requestTime.userId))
       .where(
@@ -189,19 +189,19 @@ export async function exportBundles(
       ),
     ctx.db
       .select({
-        companyId: request.companyId,
+        companyId: companyOfTime,
         day: requestTime.workedOn,
         minutes: sql<number>`sum(${requestTime.roundedMinutes})::int`.mapWith(Number),
       })
       .from(requestTime)
-      .innerJoin(request, eq(request.id, requestTime.requestId))
+      .leftJoin(request, eq(request.id, requestTime.requestId))
       .where(
         and(
           eq(requestTime.counts, true),
           isNull(requestTime.removedAt),
           // Only the companies with a bundle have a balance to work out.
           inArray(
-            request.companyId,
+            companyOfTime,
             ctx.db
               .selectDistinct({ id: hoursBundle.companyId })
               .from(hoursBundle)
@@ -209,7 +209,7 @@ export async function exportBundles(
           ),
         ),
       )
-      .groupBy(request.companyId, requestTime.workedOn)
+      .groupBy(companyOfTime, requestTime.workedOn)
       .orderBy(asc(requestTime.workedOn)),
   ]);
   // Each company's balance, from its bundles that aren't removed.

@@ -227,7 +227,8 @@ export async function sendTestEvent(
  * had before (no further attempts follow by themselves once its own ran
  * out), with only the news the webhook still wants (`attemptDelivery`).
  * Only for a delivery that's over (delivered, failed or cancelled), of a
- * webhook that's on; never a test, which the Admin sends anew.
+ * webhook that's on; never a test, which the Admin sends anew, or one about
+ * a request that was deleted for good, which has nothing left to tell.
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `staff:manage`.
@@ -258,13 +259,13 @@ export async function resendDelivery(
           .select({
             status: webhookDelivery.status,
             attempts: webhookDelivery.attempts,
-            test: webhookDelivery.test,
+            requestId: webhookDelivery.requestId,
           })
           .from(webhookDelivery)
           .where(and(eq(webhookDelivery.id, deliveryId), eq(webhookDelivery.webhookId, webhookId)))
           .for('update')
       : [];
-    if (!found || !delivery || delivery.test) {
+    if (!found || !delivery || delivery.requestId === null) {
       throw notFoundError();
     }
     if (found.turnedOffAt !== null) {

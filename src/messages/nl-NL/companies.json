@@ -72,6 +72,7 @@
       "timeCaption": "Tijd geregistreerd op de verzoeken van {company}",
       "date": "Datum",
       "request": "Verzoek",
+      "deletedRequest": "Een verwijderd verzoek",
       "workedBy": "Gewerkt door",
       "time": "Tijd",
       "notCounted": "Telt niet mee",

@@ -57,6 +57,7 @@ import {
   projectMember,
   projectMilestone,
   requestEntry,
+  requestTextVersion,
   requestTime,
   savedReply,
   sla,
@@ -64,6 +65,7 @@ import {
   task,
   taskChecklistItem,
   taskEntry,
+  taskTextVersion,
   taskTime,
   user,
   webhookDelivery,
@@ -291,6 +293,8 @@ import {
   countAssignedRequests,
   countOpenRequests,
   countOverdueRequests,
+  deleteRequest,
+  deleteRequestTextVersion,
   editReply,
   editRequestDescription,
   findRequest,
@@ -368,6 +372,7 @@ import {
   commentOnTask,
   countMyOpenTasks,
   createTask,
+  deleteTaskTextVersion,
   editChecklistItem,
   editTaskComment,
   editTaskDescription,
@@ -512,6 +517,12 @@ interface World {
    * request of its place above (decision 0077).
    */
   duplicates: { own: string; other: string; internal: string };
+  /** A request in each company and an internal one, each to delete for good (decision 0099). */
+  deletableRequests: { own: string; other: string; internal: string };
+  /** The numbers of the above, typed to confirm deleting them. */
+  deletableNumbers: { own: string; other: string; internal: string };
+  /** An earlier version of the description of each of the above, to delete first. */
+  versions: { own: string; other: string; internal: string };
   /** Done requests to rate (decision 0079): the own company's, the other's and an internal one. */
   done: { own: string; other: string; internal: string };
   /**
@@ -573,6 +584,7 @@ interface World {
     items: { own: string; other: string };
     files: { own: string; other: string; removable: string; onOwnComment: string };
     times: Record<'own' | 'other', { mine: string; others: string }>;
+    versions: { own: string; other: string };
     workerKey: string;
     milestones: { own: string; other: string };
   };
@@ -1631,6 +1643,24 @@ function listOperations(): Operation[] {
       'merge a duplicate (other)',
       (w) => mergeRequest(ctx, w.actor, { request: w.duplicates.other, into: w.requests.other }),
     ],
+    ...((['own', 'other', 'internal'] as const).flatMap((which) => [
+      [
+        `delete an earlier version of a request’s text (${which})`,
+        (w: World) =>
+          deleteRequestTextVersion(ctx, w.actor, {
+            request: w.deletableRequests[which],
+            version: w.versions[which],
+          }),
+      ],
+      [
+        `delete a request (${which})`,
+        (w: World) =>
+          deleteRequest(ctx, w.actor, {
+            request: w.deletableRequests[which],
+            confirmNumber: w.deletableNumbers[which],
+          }),
+      ],
+    ]) satisfies [string, (w: World) => Promise<unknown>][]),
     ['list staff to assign', (w) => listAssignableStaff(ctx, w.actor)],
     [
       'edit request description (own)',
@@ -2189,6 +2219,14 @@ function listOperations(): Operation[] {
             remove: [],
           }),
       ],
+    ]) satisfies [string, (w: World) => Promise<unknown>][]),
+    ...((['own', 'other'] as const).map((which) => [
+      `delete an earlier version of a task’s text (${which})`,
+      (w: World) =>
+        deleteTaskTextVersion(ctx, w.actor, {
+          task: `${w.projects[which]}-2`,
+          version: w.projects.versions[which],
+        }),
     ]) satisfies [string, (w: World) => Promise<unknown>][]),
     [
       'edit own task comment (own)',
@@ -2993,6 +3031,13 @@ const EXPECTED: Record<string, string> = {
   'merge a duplicate (other)': 'NNNAFAA',
   'unlink requests (own)': 'FFFAFAA',
   'unlink requests (other)': 'NNNAFAA',
+  // Deleting for good is for staff Admins (decision 0099), at the companies and internally.
+  'delete an earlier version of a request’s text (own)': 'FFFFFFA',
+  'delete an earlier version of a request’s text (other)': 'NNNFFFA',
+  'delete an earlier version of a request’s text (internal)': 'NNNFFFA',
+  'delete a request (own)': 'FFFFFFA',
+  'delete a request (other)': 'NNNFFFA',
+  'delete a request (internal)': 'NNNFFFA',
   // The staff's controls and filters name who can be assigned; only the staff get the list.
   'list staff to assign': 'FFFAAAA',
   // A request's description is edited by whoever takes part, and by the staff who work on requests.
@@ -3179,6 +3224,9 @@ const EXPECTED: Record<string, string> = {
   'comment on task (other)': 'NNNNNFF',
   'edit task description (own)': 'FAAAFAA',
   'edit task description (other)': 'NNNNNFF',
+  // Deleting for good is for staff Admins (decision 0099), members of the project or not.
+  'delete an earlier version of a task’s text (own)': 'FFFFFFA',
+  'delete an earlier version of a task’s text (other)': 'NNNNNFA',
   // Their own comment, while they may still comment.
   'edit own task comment (own)': 'FAAAAAA',
   // Whoever works on the project removes any file on its tasks, and a comment's author their own
@@ -3394,6 +3442,50 @@ async function storeApiToken(userId: string): Promise<string> {
 }
 
 /**
+ * Stores the requests to delete for good (decision 0099), each with an
+ * earlier version of its description to delete first.
+ *
+ * @param ownId - Company A.
+ * @param otherId - Company B.
+ * @returns The requests' IDs and numbers, and the versions' IDs, by where they are.
+ */
+async function storeDeletable(
+  ownId: string,
+  otherId: string,
+): Promise<Pick<World, 'deletableRequests' | 'deletableNumbers' | 'versions'>> {
+  /**
+   * Stores one of them.
+   *
+   * @param companyId - Its company; `null` for an internal request.
+   * @returns Its ID and number, and its version's ID.
+   */
+  const store = async (companyId: string | null) => {
+    const { id, number } = await storeRequest(db, companyId);
+    const version = firstRow(
+      await db
+        .insert(requestTextVersion)
+        .values({
+          requestId: id,
+          body: 'My password is on the printer.',
+          bodyFormat: 'markdown',
+          editedBySide: 'staff',
+        })
+        .returning({ id: requestTextVersion.id }),
+      'the version',
+    );
+    return { id, number: String(number), version: version.id };
+  };
+  const own = await store(ownId);
+  const other = await store(otherId);
+  const internal = await store(null);
+  return {
+    deletableRequests: { own: own.id, other: other.id, internal: internal.id },
+    deletableNumbers: { own: own.number, other: other.number, internal: internal.number },
+    versions: { own: own.version, other: other.version, internal: internal.version },
+  };
+}
+
+/**
  * Stores the matrix's two projects (decision 0088): `MATRIXA`, which company A
  * has Work access to and the acting user is a staff member of when they're on
  * the staff, and `MATRIXB`, which only company B has access to. Each gets an
@@ -3511,6 +3603,17 @@ async function storeMatrixProjects(
       others: await timeOf(otherTask.id, outsider),
     },
   };
+  // On each project's second task: the first ones are edited, from no versions.
+  const [ownVersion, otherVersion] = await db
+    .insert(taskTextVersion)
+    .values(
+      [tasks[2], tasks[3]].map((second) => ({
+        taskId: defined(second, 'a second task').id,
+        body: 'The first idea.',
+        bodyFormat: 'markdown' as const,
+      })),
+    )
+    .returning({ id: taskTextVersion.id });
   // The key the page offers for company A's Admin, as their own list of who works on it says.
   const workerKey = defined(
     (await listAssignable(ctx, ownAdmin, `${ownProject.key}-1`)).find(({ isViewer }) => isViewer),
@@ -3520,6 +3623,10 @@ async function storeMatrixProjects(
     own: ownProject.key,
     other: otherProject.key,
     ownComment: comment.id,
+    versions: {
+      own: defined(ownVersion, 'the version in project A').id,
+      other: defined(otherVersion, 'the version in project B').id,
+    },
     times,
     workerKey,
     items: {
@@ -3733,6 +3840,7 @@ async function createWorld(role: MatrixRole): Promise<World> {
       other: (await storeRequest(db, other.id)).id,
       internal: (await storeRequest(db, null, { createdBy: staffMember })).id,
     },
+    ...(await storeDeletable(own.id, other.id)),
     done: {
       own: (await storeRequest(db, own.id, { status: 'done' })).id,
       other: (await storeRequest(db, other.id, { status: 'done' })).id,
