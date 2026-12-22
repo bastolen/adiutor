@@ -29,7 +29,9 @@ the staff member's session ending; and users turning sign-ins by staff off or on
 (`request_deleted`, `task_deleted`) or an earlier version of a request's or task's text
 (`text_version_deleted`), and planning, cancelling and finishing a project's deletion
 (`project_deletion_planned`, `project_deletion_cancelled`, `project_deleted`), with the request's
-number, the task's reference or the project's key, never a title or a name (see
+number, the task's reference or the project's key, never a title or a name, and planning, cancelling
+and finishing a company's deletion (`company_deletion_planned`, `company_deletion_cancelled`,
+`company_deleted`), which name the company (see
 [Deleting for good](#deleting-for-good)), and making a copy of a company's data and downloading
 each part of one (`company_copy_made`, `company_copy_downloaded`, with the company and the part; see
 [A copy of a company's data](#a-copy-of-a-companys-data)), each
@@ -453,12 +455,14 @@ load or mislead in a reader's browser:
 
 Only staff Admins delete for good ([decision 0099](decisions/0099-permanent-deletion.md) and
 [decision 0100](decisions/0100-deleting-a-project-waits-14-days.md);
-[Requests](requests.md#deleting-a-request), [Projects](projects.md#editing-texts)): a request, a
-task, a project, and an earlier version of a text of a request or a task.
+[decision 0104](decisions/0104-deleting-a-company.md);
+[Requests](requests.md#deleting-a-request), [Projects](projects.md#editing-texts),
+[Companies](companies-and-roles.md#deleting-a-company)): a request, a task, a project, a company,
+and an earlier version of a text of a request or a task.
 
 - **Who:** `requests:delete` (a company's requests and internal ones) and `project:delete` (from
   `projects:delete`, in every project, archived ones too: a task, a version of its text, or the
-  project). It isn't a person's own work, so it's
+  project), and `company:delete` (a deactivated company). It isn't a person's own work, so it's
   refused while signed in as someone (`assertNotSignedInAs`).
 - **A recent second step and a limit:** each deletion needs the actor's second step from the last 15
   minutes (`needsRecentConfirmation`, code `confirmation_required`), and at most 60 deletions an
@@ -471,11 +475,19 @@ task, a project, and an earlier version of a text of a request or a task.
   then deletes it in batches, and from its start the project is "not found" for everyone and can't
   be cancelled. Its key is kept as taken (`retired_project_key`) and the audit events name it by its
   key only ([Deleting a project](projects.md#deleting-a-project)).
+- **A company waits 14 days too:** it must be deactivated and its name typed, and planning,
+  cancelling and telling the other staff Admins work as for a project. It can't be reactivated
+  meanwhile. From the job's start the company and its requests are "not found" for everyone. The
+  accounts of the people who are only there go only when that was chosen, decided again per account
+  with the person's row locked, and each gets the `account_deleted` email. Its audit events keep
+  its name (`audit_event.company_name`), which the log shows and searches
+  ([Deleting a company](companies-and-roles.md#deleting-a-company)).
 - **A request or a task is gone at once:** there's no bin. Nobody is emailed, no webhook is told and the API can't do it.
   Logged time stays without the request or what was done, so balances don't change (see
   [Logged time](hours.md#when-a-request-is-deleted)); a webhook's deliveries stay without their
   request, and the ones waiting are cancelled.
-- **The audit log** says who deleted what and when, with the number, the reference or the key only. It's the
+- **The audit log** says who deleted what and when, with the number, the reference or the key only, and
+  for a company its name. Deleting a request is the
   one request work that records an audit event, since the request's history goes with it.
 - **What can't be taken back:** emails that were sent, mails in the support mailbox, deliveries a
   webhook already took and the operator's backups still hold what was deleted.
@@ -995,7 +1007,10 @@ deadlocking:
    one (`updateCompany`, whose audit event names what it replaced as read under that lock, so two
    renames at once record a chain), and giving it an SLA (`setCompanySla`, which then takes the
    SLA's row `FOR SHARE`, so archiving the SLA waits for it); inserts that only point at the
-   company (memberships, invitations, audit events) don't wait.
+   company (memberships, invitations, audit events) don't wait. Planning and cancelling a company's
+   deletion, and every step of the `planned-deletions` job on it, take its row first too
+   (`src/server/people/company-deletion.ts`; `FOR UPDATE` to delete the company itself), so they
+   take turns with each other and with reactivating it.
 2. `user` rows, in ID order, in one statement: the staff, the target and the actor `FOR UPDATE`
    (`setStaffRole` in `src/server/people/staff.ts`); the user and, for a staff Admin, the other
    active staff Admins `FOR UPDATE` (`soleAdminOf`); the user `FOR UPDATE` when reactivating an
@@ -1052,6 +1067,10 @@ deadlocking:
    asker's `user` and `membership` rows, and every deletion for good takes it before it locks a
    request's row: deleting a request or an earlier version after `assertStillManages`, deleting an
    account after `revokeInvitationsTo` and before it reaches the requests that person was on.
+   Deleting a company takes it after the company's row: starting it before it throws the copies
+   away, each batch of requests before their rows (`eraseNextRequestsOf`), and each account
+   (`eraseNextAccountOf`) after the company's row and the person's row `FOR UPDATE`, then as
+   deleting one account does.
    Deleting a task or an earlier version of its text (`changeTask` with `forgetsCopies`) takes it in
    `lockProjectForChange`, after the memberships and before the project's row, and starting a
    project's deletion (`startProjectDeletion`) takes it before the project's row. So a copy never

@@ -43,9 +43,11 @@
  *
  * Every password is {@link SEED_PASSWORD}. Staff is named "Adiutor Tests"
  * (staff have a platform role on their account), with an open staff
- * invitation and a staff invite link. Companies: "Adiutor Tests Alpha", "Adiutor Tests Beta", "Adiutor Tests Gamma"
- * (deactivated) and "Adiutor Tests Delta" (just added: no members yet, only an
- * open invitation for its Admin). Alpha also has open, expired and revoked
+ * invitation and a staff invite link. Companies: "Adiutor Tests Alpha",
+ * "Adiutor Tests Beta", "Adiutor Tests Gamma" (deactivated), "Adiutor Tests
+ * Delta" (just added: no members yet, only an open invitation for its Admin)
+ * and "Adiutor Tests Epsilon" (deactivated, and to be deleted, see below).
+ * Alpha also has open, expired and revoked
  * invitations (one due for its expiry reminder, see `pnpm jobs:run`), and
  * active, used, expired and revoked invite links. The open invitations are
  * emailed for real (to Mailpit with the default `SMTP_URL`), and the links
@@ -98,12 +100,14 @@
  * 10 days (the key PORT is kept as taken by a project that was deleted).
  * Alpha has a finished copy of its data on its Data tab, as its Admin asked
  * for it (`seedCompanyCopy`, decision 0102).
+ * "Adiutor Tests Epsilon" is deactivated, has one request and no members, and
+ * its deletion is planned in 12 days (`seedCompanyDeletion`, decision 0104).
  *
  * With `--docs` the accounts are the same, on `@adiutor.dev` instead of
  * `@adiutor.test`, the staff is named "Adiutor" and the companies "Adiutor
- * Alpha", "Adiutor Beta", "Adiutor Gamma" and "Adiutor Delta" (URL names
- * `adiutor-alpha` and so on), in the sample requests, files, errors and
- * invitations too ({@link DOCS_SEED_NAMES} in `scripts/seed-names.ts`; the
+ * Alpha", "Adiutor Beta", "Adiutor Gamma", "Adiutor Delta" and "Adiutor
+ * Epsilon" (URL names `adiutor-alpha` and so on), in the sample requests,
+ * files, errors and invitations too ({@link DOCS_SEED_NAMES} in `scripts/seed-names.ts`; the
  * default names are {@link TEST_SEED_NAMES}). Its files go to
  * `.local/attachments-docs`, so they never replace those of the development
  * data. The owner's own account must never be in a documentation picture,
@@ -116,13 +120,14 @@ import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { hashPassword, symmetricEncrypt } from 'better-auth/crypto';
-import { and, eq, inArray, isNotNull, lte, ne, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, lte, max, ne, sql } from 'drizzle-orm';
 
 import { db, type DatabaseTransaction } from '../src/db';
 import * as schema from '../src/db/schema';
 import { type InvitationEmailProps, invitationEmail } from '../src/emails/invitation';
 import type { CompanyRole, PlatformRole, Role } from '../src/lib/authz/roles';
 import { defined, firstRow } from '../src/lib/defined';
+import { DELETION_WAIT_DAYS } from '../src/lib/deletion';
 import devSeedRefusal from '../src/lib/dev-seed-guard';
 import { sendEmail } from '../src/lib/email';
 import { appUrl, env } from '../src/lib/env';
@@ -985,6 +990,63 @@ async function seedTags(tx: DatabaseTransaction): Promise<void> {
 }
 
 /**
+ * Adds a fifth company that's to be deleted for good (decision 0104): deactivated, with one
+ * request the staff raised for it, and its deletion planned by the staff Admin `admin`, due in
+ * 12 days, so the notice on its pages and a `planned_deletion` row with a company exist. It has
+ * no members, so no account would go with it. Runs after every other sample request, since its
+ * request takes the next number.
+ *
+ * @param tx - The seed's transaction.
+ * @param staff - The staff.
+ * @param names - The names of the seeded data.
+ */
+async function seedCompanyDeletion(
+  tx: DatabaseTransaction,
+  staff: SeededStaff,
+  names: SeedNames,
+): Promise<void> {
+  const { name, slug } = names.companies.epsilon;
+  const companyId = await addCompany(tx, name, slug, true);
+  // As setCompanyActive would have recorded it.
+  const [deactivated] = await tx
+    .select({ deactivatedAt: schema.company.deactivatedAt })
+    .from(schema.company)
+    .where(eq(schema.company.id, companyId));
+  await tx.insert(schema.companyInactivePeriod).values({
+    companyId,
+    startedAt: defined(deactivated?.deactivatedAt, 'when it was deactivated'),
+  });
+  const [last] = await tx.select({ number: max(schema.request.number) }).from(schema.request);
+  await storeRequests(
+    tx,
+    [
+      {
+        companyId,
+        title: 'Close our hosting at the end of the month',
+        description: 'They’re moving to another host. Take the site offline on the last day.',
+        type: 'support',
+        priority: 'normal',
+        raisedBy: { id: staff.manager, side: 'staff' },
+        at: daysFromNow(-9),
+      },
+    ],
+    (last?.number ?? 0) + 1,
+  );
+  const dueAt = daysFromNow(12);
+  const plannedAt = new Date(dueAt.getTime() - DELETION_WAIT_DAYS * DAY);
+  await tx
+    .insert(schema.plannedDeletion)
+    .values({ companyId, dueAt, plannedBy: staff.admin, createdAt: plannedAt });
+  await tx.insert(schema.auditEvent).values({
+    action: 'company_deletion_planned',
+    actorUserId: staff.admin,
+    companyId,
+    details: { name, deleteAccounts: false },
+    at: plannedAt,
+  });
+}
+
+/**
  * Adds the sample app a staff Admin registered (decision 0086), "Adiutor
  * Sync", runs on a server and connected by Avery Alpha for 90 days, so
  * Settings › Integrations, its page and the Security page have something to
@@ -1465,6 +1527,7 @@ async function main(): Promise<number> {
     await seedApps(tx, people, names);
     await seedRequestExtras(tx, people, companies);
     await seedProjects(tx, people, companies, names);
+    await seedCompanyDeletion(tx, staff, names);
     return seedInvites(tx, companies, people, names);
   });
 

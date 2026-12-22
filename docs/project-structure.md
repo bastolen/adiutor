@@ -59,6 +59,9 @@ The folders of the repository and what belongs in each. Back to the [documentati
     typed state in `request-state.ts`, each field saying which hook writes and reads it. Better
     Auth itself is configured in `src/lib/auth.ts`, whose hooks call these two folders.
   - `src/server/people/`: users, staff, memberships, invitations, invite links and companies.
+    Deleting a company for good is `company-deletion.ts`, with its email in
+    `company-deletion-notice.ts` (`src/server/planned-deletion-notice.ts` queues it, for
+    projects too).
     `invitations/` has one file per flow (the shared rules, the lock, creating the record, sending,
     managing, accepting, and revoking when someone loses access), `invite-links/` one for each
     part of an invite link's life (managing links, the usable link, claiming one with its undo,
