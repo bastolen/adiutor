@@ -1451,6 +1451,12 @@ test.describe('in forced-colours mode', () => {
         await expectAccessible(page);
       });
 
+      test('a company’s Data tab, without copies', async ({ page }) => {
+        await page.goto(`/companies/${COMPANY_SLUG}/data`);
+        await expect(page.getByRole('button', { name: 'Make a copy' })).toBeVisible();
+        await expectAccessible(page);
+      });
+
       test('the hours report, with a bundle of reserved hours', async ({ page, putBack }) => {
         putBack(() => setLoggingTime(false));
         putBack(() => removeBundles(COMPANY_SLUG));

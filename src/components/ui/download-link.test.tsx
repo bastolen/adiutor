@@ -16,4 +16,14 @@ describe('DownloadLink', () => {
     expect(link).toHaveAttribute('download');
     expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   });
+
+  it('lets the browser open the page a route may send the reader to', () => {
+    render(
+      <DownloadLink href="/companies/adiutor-tests/data/copy/1" mayLeave>
+        Download
+      </DownloadLink>,
+    );
+
+    expect(screen.getByRole('link', { name: 'Download' })).not.toHaveAttribute('download');
+  });
 });
