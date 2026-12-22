@@ -237,6 +237,22 @@
           "confirm": "Deactiveren",
           "done": "Bedrijf gedeactiveerd."
         }
+      },
+      "deletion": {
+        "title": "Bedrijf verwijderen",
+        "description": "Verwijdert het bedrijf over {days} dagen definitief, met zijn verzoeken en hun bestanden. Tot die tijd kan elke beheerder van de medewerkers het annuleren.",
+        "open": "Definitief verwijderen…",
+        "dialogTitle": "{name} definitief verwijderen?",
+        "dialogDescription": "Over {days} dagen verdwijnt het bedrijf, met zijn verzoeken en hun reacties, notities en bestanden, zijn gereserveerde uren, wie er zat en zijn uitnodigingen. Daarna kan het niet ongedaan worden gemaakt.",
+        "stays": "De tijd die op de verzoeken is geregistreerd blijft in het urenrapport staan, onder “Verwijderde bedrijven”. Projecten waartoe het toegang had blijven bestaan.",
+        "told": "De andere beheerders van de medewerkers krijgen een e-mail, en elk van hen kan het tot die tijd annuleren.",
+        "copy": "Wil je een kopie bewaren, <link>maak er dan eerst een op het tabblad Gegevens van het bedrijf</link>.",
+        "accounts": "{count, plural, one {Ook het account verwijderen van de enige persoon die alleen bij dit bedrijf zit} other {Ook de accounts verwijderen van de # mensen die alleen bij dit bedrijf zitten}}",
+        "noAccounts": "Niemand zit alleen bij dit bedrijf, dus er worden geen accounts verwijderd.",
+        "nameLabel": "Naam van dit bedrijf",
+        "nameHint": "Typ {name} om te bevestigen.",
+        "confirm": "Verwijderen plannen",
+        "done": "{name} wordt na {date} verwijderd."
       }
     },
     "titleTemplate": "%s · {company} · {staff}",
@@ -246,6 +262,13 @@
       "staffAccess": "Toegang als medewerker",
       "deactivated": "Gedeactiveerd",
       "sections": "Onderdelen van het bedrijf"
+    },
+    "deletion": {
+      "message": "{accounts, select, yes {Dit bedrijf wordt na {date} definitief verwijderd, met zijn verzoeken en de accounts van de mensen die alleen hier zitten.} other {Dit bedrijf wordt na {date} definitief verwijderd, met zijn verzoeken.}}",
+      "reactivate": "Het kan niet opnieuw worden geactiveerd tenzij het verwijderen wordt geannuleerd.",
+      "hint": "Een beheerder van de medewerkers kan het tot die tijd annuleren.",
+      "cancel": "Verwijderen annuleren",
+      "cancelled": "Verwijderen geannuleerd. Het bedrijf blijft gedeactiveerd."
     },
     "requests": {
       "title": "Verzoeken · {company}",

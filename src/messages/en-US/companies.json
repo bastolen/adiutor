@@ -237,6 +237,22 @@
           "confirm": "Deactivate",
           "done": "Company deactivated."
         }
+      },
+      "deletion": {
+        "title": "Delete company",
+        "description": "Deletes the company for good, with its requests and their files, {days} days from now. Until then, any staff Admin can cancel it.",
+        "open": "Delete for good…",
+        "dialogTitle": "Delete {name} for good?",
+        "dialogDescription": "In {days} days the company goes, with its requests and their replies, notes and files, its reserved hours, who was at it and its invitations. After that, it can't be undone.",
+        "stays": "Time logged on its requests stays in the hours report, under “Deleted companies”. Projects it had access to stay.",
+        "told": "The other staff Admins get an email, and each of them can cancel it until then.",
+        "copy": "To keep a copy, <link>make one on the company’s Data tab</link> first.",
+        "accounts": "{count, plural, one {Also delete the account of the one person who is only at this company} other {Also delete the accounts of the # people who are only at this company}}",
+        "noAccounts": "Nobody is only at this company, so no accounts are deleted.",
+        "nameLabel": "This company's name",
+        "nameHint": "Type {name} to confirm.",
+        "confirm": "Plan the deletion",
+        "done": "{name} will be deleted after {date}."
       }
     },
     "titleTemplate": "%s · {company} · {staff}",
@@ -246,6 +262,13 @@
       "staffAccess": "Staff access",
       "deactivated": "Deactivated",
       "sections": "Company sections"
+    },
+    "deletion": {
+      "message": "{accounts, select, yes {This company will be deleted for good after {date}, with its requests and the accounts of the people who are only here.} other {This company will be deleted for good after {date}, with its requests.}}",
+      "reactivate": "It can't be reactivated unless the deletion is cancelled.",
+      "hint": "A staff Admin can cancel it until then.",
+      "cancel": "Cancel the deletion",
+      "cancelled": "Deletion cancelled. The company stays deactivated."
     },
     "requests": {
       "title": "Requests · {company}",

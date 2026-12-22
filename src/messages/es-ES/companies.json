@@ -237,6 +237,22 @@
           "confirm": "Desactivar",
           "done": "Empresa desactivada."
         }
+      },
+      "deletion": {
+        "title": "Eliminar empresa",
+        "description": "Elimina la empresa definitivamente dentro de {days} días, con sus solicitudes y los archivos de estas. Hasta entonces, cualquier administrador del personal puede cancelarlo.",
+        "open": "Eliminar definitivamente…",
+        "dialogTitle": "¿Eliminar {name} definitivamente?",
+        "dialogDescription": "Dentro de {days} días, la empresa desaparece, con sus solicitudes y sus respuestas, notas y archivos, sus horas reservadas, quién estaba en ella y sus invitaciones. Después no se puede deshacer.",
+        "stays": "El tiempo registrado en sus solicitudes se queda en el informe de horas, en «Empresas eliminadas». Los proyectos a los que tenía acceso se quedan.",
+        "told": "Los demás administradores del personal reciben un correo, y cualquiera de ellos puede cancelarlo hasta entonces.",
+        "copy": "Para conservar una copia, <link>haz una primero en la pestaña Datos de la empresa</link>.",
+        "accounts": "{count, plural, one {Eliminar también la cuenta de la única persona que solo está en esta empresa} other {Eliminar también las cuentas de las # personas que solo están en esta empresa}}",
+        "noAccounts": "Nadie está solo en esta empresa, así que no se elimina ninguna cuenta.",
+        "nameLabel": "Nombre de esta empresa",
+        "nameHint": "Escribe {name} para confirmar.",
+        "confirm": "Programar la eliminación",
+        "done": "{name} se eliminará después de esta fecha: {date}."
       }
     },
     "titleTemplate": "%s · {company} · {staff}",
@@ -246,6 +262,13 @@
       "staffAccess": "Acceso como personal",
       "deactivated": "Desactivada",
       "sections": "Secciones de la empresa"
+    },
+    "deletion": {
+      "message": "{accounts, select, yes {Esta empresa se eliminará definitivamente, con sus solicitudes y las cuentas de las personas que solo están aquí, después de esta fecha: {date}.} other {Esta empresa se eliminará definitivamente, con sus solicitudes, después de esta fecha: {date}.}}",
+      "reactivate": "No se puede reactivar a menos que se cancele la eliminación.",
+      "hint": "Un administrador del personal puede cancelarlo hasta entonces.",
+      "cancel": "Cancelar la eliminación",
+      "cancelled": "Eliminación cancelada. La empresa sigue desactivada."
     },
     "requests": {
       "title": "Solicitudes · {company}",

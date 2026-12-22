@@ -9,10 +9,15 @@ import { getTranslations } from 'next-intl/server';
 
 import type { ActionResult } from '@/lib/action-result';
 import field from '@/lib/form-data';
+import getReaderTimes from '@/lib/i18n/request-times';
 import runAction from '@/server/action-result';
 import appContext from '@/server/app-context';
 import { getActor } from '@/server/authz';
 import { setCompanyActive, updateCompany } from '@/server/people/companies';
+import { cancelCompanyDeletion, planCompanyDeletion } from '@/server/people/company-deletion';
+
+import confirmFirstIfNeeded from '../../../_people/confirm-grant';
+import refreshOnConflict from '../../../refresh-on-conflict';
 
 /**
  * Saves the company's name or its URL name, whichever the form has; the other
@@ -73,5 +78,62 @@ export async function setActiveAction(
       ok: true,
       message: active ? t('reactivate.done') : t('deactivate.done'),
     };
+  });
+}
+
+/**
+ * Plans to delete the company for good (`planCompanyDeletion`). Without a
+ * recent confirmation, it sends the staff Admin to confirm it's them first.
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Fields `company` (its ID), `confirmName`, `deleteAccounts` (only there when
+ *   the box is ticked) and `returnTo`.
+ * @returns A confirmation that says when, or why it failed.
+ */
+export async function planDeletionAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    const company = field(formData, 'company');
+    const { name, dueAt } = await confirmFirstIfNeeded(
+      formData,
+      `/companies/${encodeURIComponent(company)}/settings#delete-company`,
+      () =>
+        refreshOnConflict(
+          planCompanyDeletion(appContext, actor, {
+            company,
+            confirmName: field(formData, 'confirmName'),
+            deleteAccounts: formData.has('deleteAccounts'),
+          }),
+        ),
+    );
+    refresh();
+    const [t, times] = await Promise.all([
+      getTranslations('companies.settings.deletion'),
+      getReaderTimes(),
+    ]);
+    return { ok: true, message: t('done', { name, date: times.dateTime(dueAt) }) };
+  });
+}
+
+/**
+ * Cancels the company's planned deletion (`cancelCompanyDeletion`).
+ *
+ * @param _previous - The previous result (unused).
+ * @param formData - Field `company` (its ID).
+ * @returns A confirmation, or why it failed.
+ */
+export async function cancelDeletionAction(
+  _previous: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await getActor();
+    await cancelCompanyDeletion(appContext, actor, { company: field(formData, 'company') });
+    refresh();
+    const t = await getTranslations('companies.deletion');
+    return { ok: true, message: t('cancelled') };
   });
 }

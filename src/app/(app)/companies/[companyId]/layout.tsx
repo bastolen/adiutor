@@ -1,8 +1,9 @@
 /**
  * @file Layout of a company's pages (its requests, Members, Settings): the
- * company's header and tabs, then the page. Layouts stay mounted while the
- * pages under them change, so choosing a tab keeps focus on it and the
- * header doesn't reload. Each page still checks the permission it needs.
+ * company's header and tabs (with the notice of a planned deletion), then
+ * the page. Layouts stay mounted while the pages under them change, so
+ * choosing a tab keeps focus on it and the header doesn't reload. Each page
+ * still checks the permission it needs.
  * The pages' titles name the company too, then the staff ("Members ·
  * Adiutor Tests · Adiutor").
  */
@@ -17,9 +18,11 @@ import appContext from '@/server/app-context';
 import { findCompanyAccess, requireCompanyAccess } from '@/server/authz';
 import { requestStaffName } from '@/server/branding';
 import { showsCompanyHours } from '@/server/hours';
+import { readCompanyDeletion } from '@/server/people/company-deletion';
 import { showsCompanySla } from '@/server/slas';
 
 import CompanyHeader from './company-header';
+import DeletionNotice from './deletion-notice';
 
 /**
  * Titles that name the company, so browser tabs, history and the route
@@ -63,7 +66,7 @@ export async function generateMetadata({
 
 /**
  * Loads the company (the 404 page when the user can't see it) and shows its
- * header.
+ * header, with the notice below it while its deletion is planned.
  *
  * @param props - Component props.
  * @param props.params - Route parameters.
@@ -71,18 +74,30 @@ export async function generateMetadata({
 async function CompanyHeaderLoader({ params }: { params: Promise<{ companyId: string }> }) {
   const { companyId } = await params;
   const { company, permissions, actor } = await requireCompanyAccess(companyId);
-  const [slaTab, hoursTab] = await Promise.all([
+  const [slaTab, hoursTab, deletion] = await Promise.all([
     showsCompanySla(appContext, { company, permissions }),
     showsCompanyHours(appContext, { company, permissions }),
+    // Only a deactivated company can have one.
+    company.deactivatedAt ? readCompanyDeletion(appContext, actor, company.id) : null,
   ]);
   return (
-    <CompanyHeader
-      company={company}
-      permissions={permissions}
-      role={actor.memberships[company.id] ?? null}
-      slaTab={slaTab}
-      hoursTab={hoursTab}
-    />
+    <>
+      <CompanyHeader
+        company={company}
+        permissions={permissions}
+        role={actor.memberships[company.id] ?? null}
+        slaTab={slaTab}
+        hoursTab={hoursTab}
+      />
+      {deletion && (
+        <DeletionNotice
+          company={company.id}
+          dueAt={deletion.dueAt}
+          deleteAccounts={deletion.deleteAccounts}
+          mayCancel={permissions.has('company:delete')}
+        />
+      )}
+    </>
   );
 }
 

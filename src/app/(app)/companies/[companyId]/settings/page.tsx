@@ -1,10 +1,13 @@
 /**
  * @file Company settings, served at `/companies/[companyId]/settings`:
- * its name and URL name, each a row with its dialog (decision 0083), and deactivate or reactivate (staff only).
+ * its name and URL name, each a row with its dialog (decision 0083), deactivate or reactivate
+ * (staff only) and, once it's deactivated, delete for good (staff Admins, decision 0104). While a
+ * deletion is planned, neither is offered: the notice under the header says why and cancels it.
  */
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 
+import { RecentConfirmationProvider } from '@/components/auth/recent-confirmation';
 import Card from '@/components/ui/card';
 import RowAction from '@/components/ui/row-action';
 import SettingDialog from '@/components/ui/setting-dialog';
@@ -12,12 +15,17 @@ import SettingRow, { SettingList } from '@/components/ui/setting-row';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import TextField from '@/components/ui/text-field';
 import ToastOnArrival from '@/components/ui/toast-on-arrival';
+import ClientMessages from '@/lib/i18n/client-messages';
 import { NAME_MAX_LENGTH, SLUG_MAX_LENGTH } from '@/lib/input-rules';
 import { type SearchParams, searchParam } from '@/lib/search-params';
+import { confirmationWindow } from '@/lib/sign-in/confirm-url';
+import appContext from '@/server/app-context';
 import { requireCompanyAccess } from '@/server/authz';
 import { companyPermissionMetadata } from '@/server/page-metadata';
+import { countAccountsOnlyAt, readCompanyDeletion } from '@/server/people/company-deletion';
 
 import { setActiveAction, updateCompanyAction } from './actions';
+import DeleteCard from './delete-card';
 
 /**
  * Page metadata: "Settings · <company> · Adiutor" (the company layout adds the
@@ -52,10 +60,13 @@ async function Settings({
     searchParams,
     getTranslations('companies.settings'),
   ]);
-  const { company, permissions } = await requireCompanyAccess(companyId, 'company:update');
+  const { company, permissions, actor } = await requireCompanyAccess(companyId, 'company:update');
   const deactivated = company.deactivatedAt !== null;
   // Set by the redirect after a new URL name; not part of any link on this page.
   const saved = searchParam(query.saved) === '1';
+  const planned = deactivated ? await readCompanyDeletion(appContext, actor, company.id) : null;
+  const mayDelete = deactivated && !planned && permissions.has('company:delete');
+  const onlyHere = mayDelete ? await countAccountsOnlyAt(appContext, actor, company.id) : 0;
 
   return (
     <>
@@ -108,7 +119,7 @@ async function Settings({
           </SettingRow>
         </SettingList>
       </Card>
-      {permissions.has('company:deactivate') && (
+      {permissions.has('company:deactivate') && !planned && (
         <Card
           title={t('danger.title')}
           tone={deactivated ? 'default' : 'danger'}
@@ -138,6 +149,21 @@ async function Settings({
             />
           </div>
         </Card>
+      )}
+      {mayDelete && (
+        <ClientMessages namespaces={['companies.settings.deletion']}>
+          <RecentConfirmationProvider
+            required={actor.canConfirmSessions}
+            // Each control adds its card's anchor.
+            returnTo={`/companies/${encodeURIComponent(company.slug)}/settings`}
+            {...confirmationWindow(actor.mfaConfirmedUntil)}
+          >
+            <DeleteCard
+              company={{ id: company.id, slug: company.slug, name: company.name }}
+              onlyHere={onlyHere}
+            />
+          </RecentConfirmationProvider>
+        </ClientMessages>
       )}
     </>
   );
