@@ -2,9 +2,8 @@
 # CHANGELOG.md from the Conventional Commit messages on main. Merging that PR
 # tags the release and creates a GitHub release.
 #
-# How versions move is set in release-please-config.json (0.x until 1.0.0 is
-# chosen on purpose, tags like v0.1.0) and the released version is kept in
-# .release-please-manifest.json; see "Versions" in docs/ci-and-releases.md.
+# How versions move is set in release-please-config.json (tags like v1.2.3)
+# and the released version is kept in .release-please-manifest.json; see "Versions" in docs/ci-and-releases.md.
 # Both are strict JSON, so they can't carry comments. The action only reads
 # them while `release-type` is left out below: setting it would ignore them.
 #

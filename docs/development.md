@@ -1,8 +1,11 @@
 # Local development
 
-Running Adiutor on your machine after the [quick start](../README.md#quick-start): the first run,
+Running Adiutor on your machine after [Develop it](../README.md#develop-it) in the README: the first run,
 migrations, test data, starting over, debugging, and every script. Back to the
 [documentation](README.md).
+
+You need Node.js (`.nvmrc` names the version), Docker, and pnpm: install it once with `npm install
+--global pnpm`, and it switches to the version the project pins by itself.
 
 ## First run
 
@@ -147,8 +150,7 @@ migrates a database of its own, `adiutor_docs`, on the server `DATABASE_URL` nam
 `--docs`, draws the files' previews (`pnpm jobs:run attachment-previews`), starts the production
 build against it on `127.0.0.1:3200` (building first unless the e2e build is current) and writes
 each picture in light and dark, at twice the screen's pixels: the README's and the website's to
-`sites/shared/screens/` (the README shows the request and the board, the website a company's Hours
-tab too), and the guide's to `sites/docs/src/assets/screens/<section>/`. A spec that changes the
+`sites/shared/screens/` (the README shows the request, the website all four), and the guide's to `sites/docs/src/assets/screens/<section>/`. A spec that changes the
 seeded data (sending a solution, signing in as a user) is named `*.changes.spec.ts` and runs after
 all the others, so no other picture shows its change.
 

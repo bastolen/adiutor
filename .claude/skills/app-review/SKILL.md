@@ -71,8 +71,7 @@ sources in `node_modules`), never reviewed or reported on.
    - Brittle tests: fixed waits, dependence on order or on shared seeded state, assertions that
      would pass even if the feature broke.
    - Docs that drifted from the code: spot-check the claims in `docs/` and `README.md` against the
-     code, and check that every page is listed in `docs/README.md` and the README's
-     Documentation table.
+     code, and check that every page is listed in `docs/README.md`.
    - Scripts, CI (`.github/workflows/`: caching, pinned actions, least permissions) and developer
      experience (slow or confusing commands, missing checks).
 5. **Security smells (light)**

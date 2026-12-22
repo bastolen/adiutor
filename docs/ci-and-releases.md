@@ -256,24 +256,32 @@ A commit that changes only the website and the guide (`sites/`, `exclude-paths`)
 version nor shows in the changelog: they're published apart from the app (`sites/README.md`). A
 commit that also changes the app counts as usual.
 
-Adiutor stays below 1.0.0 until it's ready for real use. The first release is 0.1.0
-(`initial-version`), and after that:
+From 1.0.0 on, the commits since the last release decide the next version:
 
-| Change on `main`                                | Next version (from 0.1.0) |
+| Change on `main`                                | Next version (from 1.2.3) |
 | ----------------------------------------------- | ------------------------- |
-| A feature (`feat:`)                             | 0.2.0                     |
-| A fix (`fix:`, including `fix(deps):`)          | 0.1.1                     |
-| A breaking change (`feat!:`, `BREAKING CHANGE`) | 0.2.0                     |
+| A feature (`feat:`)                             | 1.3.0                     |
+| A fix (`fix:`, including `fix(deps):`)          | 1.2.4                     |
+| A breaking change (`feat!:`, `BREAKING CHANGE`) | 2.0.0                     |
 
-A breaking change only bumps the minor version (`bump-minor-pre-major`), so 1.0.0 never happens by
-accident. To release 1.0.0, push an empty commit to `main` with a `Release-As` footer, and Release
-Please opens a release pull request for that version:
+The first release was 0.1.0 (`initial-version`), and below 1.0.0 a breaking change only moved the minor
+version (`bump-minor-pre-major`), so 1.0.0 was chosen on purpose. Neither option does anything any more.
 
-```bash
-git commit --allow-empty -m "chore: release 1.0.0" -m "Release-As: 1.0.0"
+To choose a version yourself, give a pull request's description this block before merging it. Release
+Please reads it instead of the merge commit's message, which holds only the pull request's title:
+
+```text
+BEGIN_COMMIT_OVERRIDE
+docs: the pull request's title
+
+Release-As: 1.0.0
+END_COMMIT_OVERRIDE
 ```
 
-Tags are `v0.1.0`, `v0.2.0` and so on, without the package name (`include-component-in-tag`). The
+The pull request has to change a file outside `sites/`. An empty commit with a `Release-As` footer doesn't
+work here: Release Please leaves out a commit without files, as it leaves out one that only changes `sites/`.
+
+Tags are `v1.0.0`, `v1.1.0` and so on, without the package name (`include-component-in-tag`). The
 workflow leaves out the action's `release-type` input on purpose: with it set, the action ignores
 both files.
 
@@ -300,8 +308,9 @@ It builds only a published release (not a draft or a pre-release), from the comm
   there's nothing to pull until both are done. A last job then joins the two into one
   multi-platform image in each registry and tags it (`docker buildx imagetools create`). If either
   platform fails, nothing is tagged.
-- **Tags:** the version (`0.1.0`), its minor line (`0.1`, which moves to `0.1.1` when that's out)
-  and `latest`. There's no `0` tag while Adiutor is below 1.0.0, since a new minor can break things.
+- **Tags:** the version (`1.2.3`), its minor line (`1.2`, which moves to `1.2.4` when that's out), its
+  major line (`1`, which moves to every new 1.x release, new features included) and `latest`. Whoever
+  pulls `1` still has to migrate the database with each release: the image never does it by itself.
 - **Build cache:** kept in GitHub's registry, as a tag per platform of `ghcr.io/bastolen/adiutor`
   (`buildcache-amd64`, `buildcache-arm64`), not in GitHub Actions' cache, which a release run on a
   tag can only read from its own tag. So each release starts from the layers the last one built. It's a cache, not a release: nothing
@@ -325,7 +334,7 @@ Without them the workflow fails, rather than finishing a release without an imag
 needs no setup: the workflow pushes with its own token.
 
 To publish a release again (after a failed push, say), run the workflow by hand: Actions → Docker
-image → Run workflow, with the release's tag (`v0.1.0`). That doesn't move `latest`.
+image → Run workflow, with the release's tag (`v1.2.3`). That doesn't move `1` or `latest`.
 
 **Visibility:** both images are public. The Docker Hub repository's visibility is set on Docker
 Hub. GitHub's package is linked to this repository (through the image's source label), but its
