@@ -943,6 +943,15 @@ either (`projectHasKey` counts it, for `createProject` and `setRequestPrefix`). 
 name the project by its key only, never by its name. A new table that points at a task or a project
 has to go with it (or be emptied): the integration tests look through every table.
 
+## Copies of a company's data
+
+Every copy of a company's data ([A copy of a company's data](company-copy.md),
+[decision 0103](decisions/0103-the-staffs-copy.md)) holds the projects the company has access to,
+archived ones too, with their tasks, files and logged time, never earlier versions of texts, and
+nothing while projects are off. Deleting a task, an earlier version of a task's text or a project
+throws away the copies that could hold it, in the deletion's transaction (`forgetProjectCopies`,
+see [Deleting for good](company-copy.md#deleting-for-good)); for a project, when the deletion starts.
+
 ## The audit log
 
 Every change to a project leaves an event in the audit log, in the change's transaction, in the

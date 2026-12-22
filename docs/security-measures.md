@@ -485,28 +485,36 @@ task, a project, and an earlier version of a text of a request or a task.
 A company's Admins and the staff Admins can take a ZIP of everything a company has put into Adiutor
 ([decision 0102](decisions/0102-a-copy-is-read-as-the-company.md), [A copy of a company's
 data](company-copy.md)). It holds conversations, files and people's names and email addresses, so it
-is guarded like a deletion:
+is guarded like a deletion. Staff Admins can also take the staff's copy, with what only the staff see
+about the company ([decision 0103](decisions/0103-the-staffs-copy.md)).
 
 - **Who:** `company:copy`, which only a company's Admins and staff Admins have, and which a
   company's Admin has only while the company is active. It isn't a person's own work, so it's
-  refused while signed in as someone (`assertNotSignedInAs`).
+  refused while signed in as someone (`assertNotSignedInAs`). The staff's copy needs
+  `company:copy-staff` (staff Admins only), checked when making, listing, downloading and emailing
+  it; for anyone else it's "not found".
 - **A recent second step, each time:** making a copy and every download need the actor's second
   step from the last 15 minutes (`needsRecentConfirmation`, code `confirmation_required`). The
   download route checks the rights, the confirmation, that the copy is the company's, ready and
   within its 7 days, and the limit, for every request: there is no link that works without them, and
   the email only links to the Data tab.
-- **Limits:** one copy being made per company, 3 per company in 24 hours, and 60 parts an hour
-  downloaded per person (`companyCopyDownloadsPerUser`).
-- **Read as the company:** a copy is read as an Admin of that one company (`copyReader`), never as
+- **Limits:** of each kind, one copy being made per company and 3 per company in 24 hours, and 60
+  parts an hour downloaded per person (`companyCopyDownloadsPerUser`).
+- **Read as the company:** the company's copy is read as an Admin of that one company (`copyReader`), never as
   whoever asked, so it holds what that company sees and nothing the staff keep to themselves
   (internal notes, priorities, tags, links, the staff's fields, earlier versions of texts, the staff's
   email addresses). The reader's ID belongs to no account, so it can't change anything.
+- **The staff's copy** is read as a staff Admin made for it (`copyReader(companyId, 'staff')`, the
+  same ID), narrowed to the company's requests and the projects it has access to. It names the staff
+  without email addresses, and a linked request of another company, or an internal one, by number
+  only.
 - **Audit log:** `company_copy_made` and `company_copy_downloaded` (with the part), with who and the
   company, in the Companies group. The content of a copy is never logged.
 - **Kept 7 days,** then deleted by the hourly `company-copies` job; the text sits in the database and the files are read
   from the storage only while a part is sent. The ZIP is never stored.
-- **Deleting for good takes copies away** (`forgetCompanyCopies`, under the `company-copies`
-  advisory lock; see [Lock order](#lock-order)), so nothing deleted stays in a download.
+- **Deleting for good takes copies away** (`forgetCompanyCopies`, and for a project, a task or an
+  earlier version of a task's text `forgetProjectCopies`, under the `company-copies` advisory lock;
+  see [Lock order](#lock-order)), so nothing deleted stays in a download.
 
 ## Spreadsheet files
 
@@ -1043,8 +1051,11 @@ deadlocking:
    `src/server/forget-company-copies.ts`). Starting a copy (`startCompanyCopy`) takes it after the
    asker's `user` and `membership` rows, and every deletion for good takes it before it locks a
    request's row: deleting a request or an earlier version after `assertStillManages`, deleting an
-   account after `revokeInvitationsTo` and before it reaches the requests that person was on. So a
-   copy never starts while a deletion is uncommitted. The copies' own rows come at step 10.
+   account after `revokeInvitationsTo` and before it reaches the requests that person was on.
+   Deleting a task or an earlier version of its text (`changeTask` with `forgetsCopies`) takes it in
+   `lockProjectForChange`, after the memberships and before the project's row, and starting a
+   project's deletion (`startProjectDeletion`) takes it before the project's row. So a copy never
+   starts while a deletion is uncommitted. The copies' own rows come at step 10.
 
 7. The `requests.last_number` row of `setting` (`incrementSetting`, which `raiseRequest` in
    `src/server/requests/` calls right before it stores the request, so nothing waits for a number
@@ -1169,8 +1180,11 @@ deadlocking:
    [People on a task](projects.md#people-on-a-task)).
 
 10. The `company_copy` rows. Every deletion for good (`forgetCompanyCopies`: a request, an earlier
-    version of a text, an account), holding the `company-copies` lock from step 6, deletes that
-    company's copies, or every company's, once what it deletes is locked (the request's row at step 7) and before any of it is deleted. A step of a copy (`makeCompanyCopy`) takes no advisory lock:
+    version of a text, an account, a task, a project), holding the `company-copies` lock from step 6,
+    deletes that company's copies, every company's, those that could hold the project
+    (`forgetProjectCopies`), or for a request also the staff's copies of the companies that name it
+    (`forgetStaffCopiesNaming`), once what it deletes is locked (the request's row at step 7, the task's
+    or project's at step 9) and before any of it is deleted. A step of a copy (`makeCompanyCopy`) takes no advisory lock:
     it locks its own `company_copy` row `FOR UPDATE` and then, through the foreign key, the
     attachments it stores, so a deletion that held the attachments first would wait for the copy
     while the copy waited for it. A step that has read what's going finds its row gone and stores
