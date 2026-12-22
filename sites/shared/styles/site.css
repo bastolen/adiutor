@@ -30,10 +30,9 @@
   --font-inter: 'Inter';
   --font-jetbrains-mono: 'JetBrains Mono';
 
-  /** The "In progress" status and the pill in its colours: a teal that reads in both modes. */
+  /** The "In progress" status: a teal that reads in both modes. */
   --progress: light-dark(#0e5655, #5fe0cf);
   --progress-soft: light-dark(#e2efee, #12333a);
-  --progress-border: light-dark(#b9d6d3, #1f4f57);
 
   /** The one shadow, under a card that stands out from the page. */
   --shadow: light-dark(rgb(14 14 45 / 14%), rgb(0 0 0 / 45%));
@@ -43,6 +42,5 @@
 @theme inline {
   --color-progress: var(--progress);
   --color-progress-soft: var(--progress-soft);
-  --color-progress-border: var(--progress-border);
   --color-shadow: var(--shadow);
 }

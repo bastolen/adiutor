@@ -1,119 +1,37 @@
 ---
 /**
- * @file "What it does today": what's built, as terms and descriptions in two columns from 640px.
- * Follows the "Features" section of the repository's README.
+ * @file "What's in Adiutor": six short points (`Points.astro`), one per topic, on what "Why
+ * Adiutor" and "Projects and tasks" don't tell. The guide has every feature.
  */
+import Points from './Points.astro';
 
-/** What Adiutor does today. */
-const features = [
+/** The topics, each with its main features. */
+const points = [
   {
-    term: 'Requests',
-    text: 'Companies raise requests, or your staff raise one for someone who called, with replies written in Markdown, mentions, and internal notes and priorities only your staff see. Your staff put the answers they give often into a reply with one choice.',
+    title: 'Requests',
+    text: 'Files, mentions, internal notes, tags, custom fields and saved replies, and a search through what’s written.',
   },
   {
-    term: 'Attachments',
-    text: 'Screenshots, logs, PDFs, Office files and screen recordings, added with a button, dropped on the form or pasted, with small previews and a viewer. Kept on disk, in an S3-compatible bucket or on an SFTP server.',
+    title: 'SLAs and reports',
+    text: 'Response and resolution times per request type, and graphs of how each month went.',
   },
   {
-    term: 'Internal requests',
-    text: 'Your staff keep their own work next to the companies’: an internal request has no company, and no company ever sees it.',
+    title: 'Logged time and reserved hours',
+    text: 'Your staff log time on requests, and a company’s Admins see what’s left of its hours.',
   },
   {
-    term: 'Board and list',
-    text: 'Every request on a board with a lane per status, or as a list, across companies or on a company’s page.',
+    title: 'Email, webhooks and an API',
+    text: 'Answer requests by email once a mailbox is set up, and connect your own tools and apps.',
   },
   {
-    term: 'Tags and custom fields',
-    text: 'Your staff label requests with tags of their own and find the ones that have every tag they pick. You ask for the facts your work needs on every request, such as an order number or the environment: companies fill in theirs, and your staff keep fields of their own that no company sees.',
+    title: 'A company’s own data',
+    text: 'Its Admins download a copy, and your staff Admins can delete it for good.',
   },
   {
-    term: 'Related and merged requests',
-    text: 'Your staff link requests that belong together, across companies, and merge a duplicate into the request it repeats, so its people follow the conversation in one place.',
-  },
-  {
-    term: 'Ratings',
-    text: 'Once you turn them on, companies rate a done request from one to five stars, with a comment if they like.',
-  },
-  {
-    term: 'Reports',
-    text: 'Per month, how many requests were raised, solved, cancelled and reopened, how many were still open at each month’s end, and how long the first reply and the solution took, with graphs above the tables and the ratings companies gave.',
-  },
-  {
-    term: 'SLAs',
-    text: 'The response and resolution times you promise each company, per request type, counted on all days, on working days or in your business hours, with closed days for your holidays. Every request shows its deadlines, paused while it waits for the company, and reports count the ones met and missed.',
-  },
-  {
-    term: 'Logged time and reserved hours',
-    text: 'Your staff log the time they spend on each request and reserve hours for a company in bundles. The time that counts comes off them, so you see what’s left. The company sees what its hours went to, reports add it up in graphs with CSV files to download, and logged time can reach a webhook.',
-  },
-  {
-    term: 'Emails and solutions',
-    text: 'The people on a request hear when someone replies or changes its status, with links that open it in one click. People answer an email about a request by replying to it, files included, and can raise a request by writing to your support address, once they confirm it with a link. A reply can go out as the solution, which the company approves or denies.',
-  },
-  {
-    term: 'Projects and tasks',
-    text: 'Once you turn them on, your staff plan work in projects and share each one with the companies it’s for, which follow it or work along. Tasks have comments, files, subtasks, checklists, links, due dates with reminders, milestones, labels, estimates and logged time, on a list or a board, and an overview shows how the project stands. A request becomes a task in a few clicks.',
-  },
-  {
-    term: 'Search',
-    text: 'Find a request by its number or by any word in its title, description or replies, from the start of a word and whatever its accents. Each result says where it was found, and your staff’s internal notes are searched for your staff only.',
-  },
-  {
-    term: 'Webhooks',
-    text: 'What happens to requests reaches your own systems as signed JSON, or a chat channel as a message, and is sent again when a receiver is down.',
-  },
-  {
-    term: 'API',
-    text: 'Once your staff allow it, everyone can make access tokens for their own scripts and dashboards. A token acts as its owner: it reads what they can read and, if they choose Read and write, raises requests, replies and logs time as they would. An OpenAPI description comes with it.',
-  },
-  {
-    term: 'Companies, users and roles',
-    text: 'Users can belong to several companies, with a role in each, and your staff have roles of their own. There’s no public sign-up.',
-  },
-  {
-    term: 'Copies and deleting for good',
-    text: 'A company’s Admins and your staff Admins take a copy of the company’s data as one ZIP file. Your staff Admins delete a request, a task or an earlier version of a text for good, and a project or a company after 14 days in which any of them can cancel it.',
-  },
-  {
-    term: 'Sign-in',
-    text: 'Email and password, passkeys, email links, and GitHub or Google accounts.',
-  },
-  {
-    term: 'Multi-factor authentication',
-    text: 'Authenticator apps, passkeys, email codes and backup codes, required for staff Admins and Managers and for company Admins.',
-  },
-  {
-    term: 'Security',
-    text: 'Everyone sees their recent activity and signed-in devices and gets an email when their access changes. Your staff search the audit log.',
-  },
-  {
-    term: 'Sign in as a user',
-    text: 'Your staff can see Adiutor the way a user does, for 30 minutes at most, and the user gets an email.',
-  },
-  {
-    term: 'Background jobs',
-    text: 'Reminders, clean-ups and emails that can wait run in the background, and are tried again when they fail.',
-  },
-  {
-    term: 'Accessible, in light and dark mode',
-    text: 'Built to meet WCAG 2.2 AA in both modes, with full keyboard support.',
-  },
-  {
-    term: 'Your brand',
-    text: 'Your logo, accent and tint on every page and email, in light and dark mode, and every text names your staff instead of Adiutor.',
-  },
-  {
-    term: 'Languages and time zones',
-    text: 'You choose the languages Adiutor offers, everyone picks their own, emails reach them in it, and times show in each person’s own zone.',
+    title: 'Setup and your brand',
+    text: 'Set up step by step in the browser, with your own name, logo and colours.',
   },
 ];
 ---
 
-<dl class="grid gap-x-12 gap-y-7 sm:grid-cols-2">
-  {features.map(({ term, text }) => (
-    <div>
-      <dt class="font-semibold">{term}</dt>
-      <dd class="mt-1 text-muted-foreground">{text}</dd>
-    </div>
-  ))}
-</dl>
+<Points points={points} />
