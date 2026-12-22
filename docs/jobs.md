@@ -88,7 +88,9 @@ yet due, checked again under the project's row, and the files of the deleted tas
 (`deleted_file`) for the `attachment-files` job.
 
 `retention` deletes 10,000 rows at a time until its deadline, so a large backlog is cleared over a
-few runs without holding the database for long.
+few runs without holding the database for long. Each chunk picks its IDs into an array first
+(`id = any(array(select ... limit))`, `chunkDeleteStatement`): the `in (select ... limit)` form can be
+planned as a per-row nested loop when the table's statistics say it is empty, which took seconds.
 
 `invitation-reminders` sends 3 reminders at a time (as many as the mail pool has connections,
 `SMTP_MAX_CONNECTIONS`), and never lets a run that's stopped cost an invitee their link. A run

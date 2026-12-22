@@ -32,7 +32,7 @@ import {
   storeRequest,
   storeWebhook,
 } from '../../../../tests/integration/helpers';
-import retention, { RETENTION_CHUNK_ROWS } from './retention';
+import retention, { chunkDeleteStatement, RETENTION_CHUNK_ROWS } from './retention';
 
 const { ctx, db } = setupTestContext();
 
@@ -130,6 +130,29 @@ describe('retention', () => {
       summary: { auditEvents: RETENTION_CHUNK_ROWS + 1 },
     });
     expect(await auditEvents(db)).toEqual([]);
+  });
+
+  it('plans a chunk in one pass even when the table is believed empty', async () => {
+    // Emptied and vacuumed without giving its pages back: statistics say 0 rows.
+    await db.execute(
+      sql`insert into audit_event (action, at) select 'sign_in', now() - interval '400 days' from generate_series(1, ${RETENTION_CHUNK_ROWS + 1})`,
+    );
+    await db.execute(sql`delete from audit_event`);
+    await db.execute(sql`vacuum (truncate off) audit_event`);
+    await db.execute(
+      sql`insert into audit_event (action, at) select 'sign_in', now() - interval '400 days' from generate_series(1, ${RETENTION_CHUNK_ROWS + 1})`,
+    );
+
+    const plan = await db.execute(
+      sql`explain ${chunkDeleteStatement(auditEvent, auditEvent.id, sql`${auditEvent.at} < now() - interval '365 days'`)}`,
+    );
+    const lines = plan.rows.map((row) => String(row['QUERY PLAN'])).join('\n');
+    expect(lines).toContain('InitPlan');
+    expect(lines).not.toContain('Nested Loop');
+
+    await expect(retention.run(ctx, { deadline: new Date(0) })).resolves.toMatchObject({
+      summary: { auditEvents: RETENTION_CHUNK_ROWS },
+    });
   });
 
   it('removes queued jobs 30 days after they were done, but never waiting ones', async () => {
