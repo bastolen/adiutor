@@ -96,6 +96,8 @@ describe('staff in companies they are not members of', () => {
     [
       'platform_admin',
       [
+        // A copy of the company's data is for staff Admins and its own Admins (decision 0102).
+        'company:copy',
         'company:deactivate',
         'company:update',
         'company:view',
@@ -161,6 +163,7 @@ describe('members of a company', () => {
     [
       'admin',
       [
+        'company:copy',
         'company:view',
         'hours:view',
         'members:manage',

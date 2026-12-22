@@ -15,7 +15,7 @@ import { NewRequestButton } from '../../_requests/request-list';
 import CompanyTabs from './company-tabs';
 
 /** A company page tab's route segment, below the company's own page. */
-type TabSegment = 'sla' | 'hours' | 'members' | 'settings';
+type TabSegment = 'sla' | 'hours' | 'members' | 'data' | 'settings';
 
 /**
  * The company page tabs, with the route segment each opens (`null` for the
@@ -30,6 +30,7 @@ const TABS: readonly {
   { segment: 'sla', permission: 'requests:view' },
   { segment: 'hours', permission: 'hours:view' },
   { segment: 'members', permission: 'members:view' },
+  { segment: 'data', permission: 'company:copy' },
   { segment: 'settings', permission: 'company:update' },
 ];
 
@@ -76,6 +77,7 @@ export default function CompanyHeader({
     sla: t('sla.title'),
     hours: t('hours.title'),
     members: t('members.title'),
+    data: t('data.title'),
     settings: t('settings.title'),
   };
   // The SLA and Hours tabs show only when the layout says so, whatever the permissions.

@@ -12,6 +12,7 @@
       "reserved-hours": "Checks every company's reserved hours each hour, and emails when logged time leaves them low or used up, a bundle is about to expire, or hours were added.",
       "task-reminders": "Reminds the people on a project’s open tasks of their due dates each hour: the day before, and once a due date has passed.",
       "planned-deletions": "Deletes projects for good each hour once the 14 days after a staff Admin planned it are over, a few tasks at a time.",
+      "company-copies": "Deletes the copies of companies’ data each hour once their 7 days are over, and gives up one that nothing is making any more.",
       "retention": "Deletes audit events after a year, errors after 7 days, the history of jobs and the deliveries to webhooks after 30 days, the notes of mails read for replies after 60 days, and the counts of tries at mails no longer in the mailbox after 7 days.",
       "security-notice": "Tells people about changes to the security of their account.",
       "added-to-company": "Tells people that staff added them to a company.",
@@ -27,7 +28,9 @@
       "webhook-turned-off": "Tells the staff Admins that a webhook was turned off because it kept failing.",
       "request-deadlines": "Works the SLA deadlines of open requests out again after a change to an SLA, a company's SLA, the business hours, the closed days or the default time zone.",
       "hours-notice": "Tells a company's Admins, and the staff who chose it, about its reserved hours.",
-      "deletion-planned": "Tells the other staff Admins that one of them planned to delete a project for good."
+      "deletion-planned": "Tells the other staff Admins that one of them planned to delete a project for good.",
+      "company-copy": "Makes a copy of a company’s data, a step at a time.",
+      "company-copy-finished": "Tells whoever asked for a copy of a company’s data that it’s ready, or that it couldn’t be made."
     },
     "summary": {
       "done": "{count, number} done",
@@ -48,6 +51,8 @@
       "jobRuns": "{count, plural, one {# run deleted} other {# runs deleted}}",
       "queuedJobs": "{count, plural, one {# queued job deleted} other {# queued jobs deleted}}",
       "webhookDeliveries": "{count, plural, one {# delivery to a webhook deleted} other {# deliveries to webhooks deleted}}",
+      "companyCopies": "{count, plural, one {# copy of a company’s data deleted} other {# copies of companies’ data deleted}}",
+      "stuckCopies": "{count, plural, one {# copy of a company’s data given up} other {# copies of companies’ data given up}}",
       "incomingMails": "{count, plural, one {# note of a read mail deleted} other {# notes of read mails deleted}}",
       "mailAttempts": "{count, plural, one {# count of tries at a mail deleted} other {# counts of tries at mails deleted}}",
       "unsentFiles": "{count, plural, one {# unsent file purged} other {# unsent files purged}}",

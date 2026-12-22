@@ -25,6 +25,7 @@ export const RECURRING_JOB_NAMES = [
   'reserved-hours',
   'task-reminders',
   'planned-deletions',
+  'company-copies',
   'retention',
   'incoming-mail',
 ] as const;
@@ -46,6 +47,8 @@ export const QUEUED_JOB_NAMES = [
   'hours-notice',
   'task-update',
   'deletion-planned',
+  'company-copy',
+  'company-copy-finished',
 ] as const;
 
 /** A recurring job or a kind of queued job. */
@@ -114,6 +117,10 @@ const JOB_SUMMARY_KEYS = [
   'withoutPreview',
   /** SLA deadlines that passed, noted in their request's conversation. */
   'noted',
+  /** Copies of companies' data deleted after their 7 days. */
+  'companyCopies',
+  /** Copies of companies' data given up, since nothing was making them any more. */
+  'stuckCopies',
   /** Deliveries to webhooks deleted after 30 days. */
   'webhookDeliveries',
   /** Notes of mails taken from the mailbox for replies, deleted after 60 days. */

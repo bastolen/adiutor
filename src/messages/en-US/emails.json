@@ -455,6 +455,22 @@
       "goes": "Everything in it goes too: its tasks, their comments and files, and the time logged on them. That can’t be undone.",
       "cancel": "Until then, any staff Admin can cancel it in the project’s Settings. If you didn’t expect this, cancel it and check the audit log.",
       "button": "Open the project’s Settings"
+    },
+    "companyCopyFinished": {
+      "ready": {
+        "subject": "The copy of {company}’s data is ready",
+        "heading": "The copy of {company}’s data is ready",
+        "body": "The copy you asked for can be downloaded until {when}. After that it’s deleted.",
+        "careful": "It holds conversations, files and people’s names and email addresses, so keep it somewhere safe.",
+        "button": "Go to the copy"
+      },
+      "failed": {
+        "subject": "The copy of {company}’s data couldn’t be made",
+        "heading": "The copy of {company}’s data couldn’t be made",
+        "body": "Something went wrong while making the copy you asked for. You can try again.",
+        "button": "Try again"
+      },
+      "reason": "You get this email because you asked {staff} for this copy."
     }
   }
 }

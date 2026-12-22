@@ -379,6 +379,7 @@ const bracesConfig = [{ name: 'adiutor/braces', rules: { curly: ['error', 'all']
 const FOLDER_MODULES = [
   'lib/authz/mfa',
   'lib/branding',
+  'lib/company-copy',
   'lib/hours',
   'lib/incoming-mail',
   'lib/oauth',
@@ -393,6 +394,7 @@ const FOLDER_MODULES = [
   'server/api',
   'server/attachments',
   'server/branding',
+  'server/company-copy',
   'server/hours',
   'server/incoming-mail',
   'server/jobs',

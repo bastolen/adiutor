@@ -162,6 +162,13 @@ export interface Actor {
    * are empty: the session isn't the user's.
    */
   signedInAs: SignedInAs | null;
+  /**
+   * The company this actor reads for a copy of its data (decision 0102): set
+   * only on the reader made for that (`src/server/company-copy/reader.ts`),
+   * which is nobody's account, and never by {@link loadActor}. It opens that
+   * one company to them while it's deactivated (`closedToMembers`).
+   */
+  readsForCopyOf?: string;
 }
 
 /**

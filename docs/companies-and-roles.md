@@ -26,6 +26,7 @@ and screens for company users talk about their company by name and about **reque
 | Manage any company's users                |   ✓   |    ✓    |    –    |    –    |
 | Manage every project (`projects:manage`)  |   ✓   |    ✓    |    –    |    –    |
 | Delete for good (`requests:delete`)       |   ✓   |    –    |    –    |    –    |
+| Copy a company's data (`company:copy`)    |   ✓   |    –    |    –    |    –    |
 | View all companies and their users        |   ✓   |    ✓    |    ✓    |    ✓    |
 | View all users (`/admin/users`)           |   ✓   |    ✓    |    ✓    |    ✓    |
 | Work on every company's requests          |   ✓   |    ✓    |    –    |    ✓    |
@@ -69,6 +70,7 @@ signed in as someone, only their request work can be done, and it records the st
 | Company                                         | Admin | Client | Watcher |
 | ----------------------------------------------- | :---: | :----: | :-----: |
 | Invite and manage users                         |   ✓   |   –    |    –    |
+| Copy the company's data (`company:copy`)        |   ✓   |   –    |    –    |
 | Raise requests, reply, close and reopen them    |   ✓   |   ✓    |    –    |
 | Subscribe colleagues to a request               |   ✓   |   –    |    –    |
 | View and follow the company's requests          |   ✓   |   ✓    |    ✓    |
@@ -174,7 +176,10 @@ companies' people) follow its tasks.
   who is in no company gets no card.
 - **A company's tabs:** **Requests** (its list and board), **SLA** (its SLA: for the staff always,
   for its people once it has one; see [SLAs](slas.md#a-companys-sla)), **Members** (`members:view`)
-  and **Settings** (`company:update`); one tab alone shows no tabs.
+  **Data** (`company:copy`: the company's Admins and the staff Admins, who also see it for a
+  deactivated company), and **Settings** (`company:update`); one tab alone shows no tabs. Data makes
+  and downloads a copy of the company's data, as a ZIP, with a second step each time (see
+  [A copy of a company's data](company-copy.md)).
 - **Company addresses:** a company's pages are at `/companies/<URL name>` (its `slug`, e.g.
   `/companies/adiutor/members`), and its ID works there too (`getCompanyAccess` takes either; a
   company the user can't see is "not found" either way). The app's links use the URL name; emails

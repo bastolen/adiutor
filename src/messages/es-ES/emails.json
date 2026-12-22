@@ -455,6 +455,22 @@
       "goes": "Todo lo que contiene desaparece también: sus tareas, los comentarios y archivos de estas y el tiempo registrado en ellas. No se puede deshacer.",
       "cancel": "Hasta entonces, cualquier administrador del personal puede cancelarlo en los ajustes del proyecto. Si no lo esperabas, cancélalo y revisa el registro de auditoría.",
       "button": "Abrir los ajustes del proyecto"
+    },
+    "companyCopyFinished": {
+      "ready": {
+        "subject": "La copia de los datos de {company} está lista",
+        "heading": "La copia de los datos de {company} está lista",
+        "body": "Puedes descargar la copia que pediste hasta el {when}. Después se elimina.",
+        "careful": "Contiene conversaciones, archivos y nombres y direcciones de correo de personas, así que guárdala en un lugar seguro.",
+        "button": "Ir a la copia"
+      },
+      "failed": {
+        "subject": "No se pudo crear la copia de los datos de {company}",
+        "heading": "No se pudo crear la copia de los datos de {company}",
+        "body": "Algo salió mal al crear la copia que pediste. Puedes volver a intentarlo.",
+        "button": "Volver a intentarlo"
+      },
+      "reason": "Recibes este correo porque pediste esta copia a {staff}."
     }
   }
 }

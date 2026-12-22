@@ -4,7 +4,7 @@
  * needs a file of its own; and ones that bend the format to test a reader's
  * limits.
  */
-import { crc32, deflateRawSync } from 'node:zlib';
+import { crc32, deflateRawSync, inflateRawSync } from 'node:zlib';
 
 /** A file to put in an archive. */
 export interface ZipFile {
@@ -89,4 +89,39 @@ export function officeRelationships(target: string): string {
     `<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail" Target="${target}"/>`,
     '</Relationships>',
   ].join('');
+}
+
+/**
+ * Unpacks a zip archive by its central directory, as an unpacking program
+ * does, and checks each file's sum: what a download sent, for the tests of
+ * copies of a company's data. It reads no zip64, which only far larger
+ * archives need.
+ *
+ * @param archive - The archive.
+ * @returns Each file's bytes by its path, in the archive's order.
+ * @throws {Error} When it isn't a whole archive, or a file isn't what its sum says.
+ */
+export function unzipped(archive: Uint8Array): Map<string, Buffer> {
+  const bytes = Buffer.from(archive);
+  const end = bytes.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  if (end < 0) {
+    throw new Error('Not a whole zip archive.');
+  }
+  const files = new Map<string, Buffer>();
+  let at = bytes.readUInt32LE(end + 16);
+  for (let left = bytes.readUInt16LE(end + 10); left > 0; left -= 1) {
+    const packedSize = bytes.readUInt32LE(at + 20);
+    const nameLength = bytes.readUInt16LE(at + 28);
+    const local = bytes.readUInt32LE(at + 42);
+    const name = bytes.toString('utf8', at + 46, at + 46 + nameLength);
+    const start = local + 30 + bytes.readUInt16LE(local + 26) + bytes.readUInt16LE(local + 28);
+    const packed = bytes.subarray(start, start + packedSize);
+    const data = bytes.readUInt16LE(at + 10) === 8 ? inflateRawSync(packed) : packed;
+    if (crc32(data) !== bytes.readUInt32LE(at + 16)) {
+      throw new Error(`${name} is damaged.`);
+    }
+    files.set(name, data);
+    at += 46 + nameLength + bytes.readUInt16LE(at + 30) + bytes.readUInt16LE(at + 32);
+  }
+  return files;
 }

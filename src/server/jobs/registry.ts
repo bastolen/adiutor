@@ -4,6 +4,8 @@
  */
 import type { JobBatch, QueuedJobRunner, RecurringJob } from './define';
 import addedToCompanyJob from './queued/added-to-company';
+import companyCopyJob from './queued/company-copy';
+import companyCopyFinishedJob from './queued/company-copy-finished';
 import deletionPlannedJob from './queued/deletion-planned';
 import heldMailJob from './queued/held-mail';
 import hoursNoticeJob from './queued/hours-notice';
@@ -20,6 +22,7 @@ import webhookDeliveryJob from './queued/webhook-delivery';
 import webhookTurnedOffJob from './queued/webhook-turned-off';
 import attachmentFiles from './recurring/attachment-files';
 import attachmentPreviews from './recurring/attachment-previews';
+import companyCopies from './recurring/company-copies';
 import expiredSignInData from './recurring/expired-sign-in-data';
 import finishedSignInsAsUsers from './recurring/finished-sign-ins-as-users';
 import incomingMail from './recurring/incoming-mail';
@@ -43,6 +46,7 @@ export const RECURRING_JOBS: readonly RecurringJob[] = [
   reservedHours,
   taskReminders,
   plannedDeletions,
+  companyCopies,
   retention,
   // Last: it's due at every tick, so a mailbox full of mail never takes the other jobs' time.
   incomingMail,
@@ -75,6 +79,8 @@ export const QUEUED_JOBS: readonly QueuedJobRunner[] = [
   hoursNoticeJob,
   taskUpdateRunner,
   deletionPlannedJob,
+  companyCopyJob,
+  companyCopyFinishedJob,
 ];
 
 /**

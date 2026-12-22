@@ -23,6 +23,7 @@ import { noteDeletedFiles } from '../attachments';
 import { recordEvent } from '../audit';
 import type { ServiceContext } from '../context';
 import { notFoundError, ServiceError } from '../errors';
+import { forgetCompanyCopies, lockCompanyCopies } from '../forget-company-copies';
 import getRequestPrefix from '../people/request-prefix';
 import { getRequestAccess } from './access';
 import forgetKeptAnswers from './kept-answers';
@@ -64,7 +65,8 @@ async function keepTime(
 
 /**
  * Deletes a locked request with everything on it, and settles what stays:
- * its logged time ({@link keepTime}), its files, noted for the job that
+ * its company's copies of its data, which are thrown away since they can hold
+ * it (`forgetCompanyCopies`), its logged time ({@link keepTime}), its files, noted for the job that
  * deletes them, the held mail it was raised from or that was added to it,
  * and the webhooks' deliveries about it, of which those still waiting are
  * cancelled. Everything else goes with the row: the foreign keys to it
@@ -80,6 +82,10 @@ export async function eraseRequest(
   tx: DatabaseTransaction,
   locked: { id: string; companyId: string | null },
 ): Promise<void> {
+  // Before anything goes: a step of a copy that's storing locks the files it names.
+  if (locked.companyId !== null) {
+    await forgetCompanyCopies(tx, locked.companyId);
+  }
   await keepTime(tx, locked);
   await noteDeletedFiles(tx, { requestId: locked.id });
   await tx.delete(heldMail).where(eq(heldMail.raisedRequestId, locked.id));
@@ -127,6 +133,8 @@ export default async function deleteRequest(
     await assertStillManages(tx, actor, companyId, 'requests:delete', {
       internalRequest: companyId === null,
     });
+    // Before the request's row: deleting an account holds it when it reaches the requests.
+    await lockCompanyCopies(tx);
     // The duplicates merged into it lose where they went, so they're locked too, in ID order as
     // a merge locks its two requests.
     const rows = await tx

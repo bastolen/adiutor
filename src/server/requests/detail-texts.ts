@@ -476,12 +476,13 @@ export function requestText(
   const lastEdit = versions[0];
   // Nothing of a deactivated company's request changes, so nothing of it is edited.
   const editable = company === null || company.deactivatedAt === null;
-  // Only a reader who may open the staff's pages gets a text to edit with links to them (and a
+  // Only a reader who may open the staff's pages gets a text with links to them (and a
   // note, or an internal request's text, which only the staff read, keeps them for whoever edits it).
   const keepsStaffLinks =
     reader.globalPermissions.has('users:view') || stored.staffOnly || company === null;
+  const text = keepsStaffLinks ? stored.text : withoutStaffPageLinksToEdit(stored.text, appUrl);
   return {
-    text: stored.text,
+    text,
     format: stored.format,
     mentions: texts.mentions.get(stored.entryId),
     editedAt: stored.editedAt,
@@ -492,7 +493,7 @@ export function requestText(
       stored.mayEdit && {
         edit: {
           markdown: editableText(
-            keepsStaffLinks ? stored.text : withoutStaffPageLinksToEdit(stored.text, appUrl),
+            text,
             texts.storedMentions.get(stored.entryId) ?? [],
             company?.id ?? null,
             // An internal request has nobody on the company's side to name.

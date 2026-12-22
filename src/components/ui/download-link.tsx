@@ -17,6 +17,12 @@ interface DownloadLinkProps {
   href: string;
   /** What the link says, naming the file. */
   children: ReactNode;
+  /**
+   * Whether the route may send the reader to a page instead (to confirm it's
+   * them first), which the browser then opens; otherwise it would save that
+   * page as the file. The route must name its file as a download itself.
+   */
+  mayLeave?: boolean;
 }
 
 /**
@@ -28,12 +34,13 @@ interface DownloadLinkProps {
  * @param props - Component props.
  * @param props.href - The address of the file.
  * @param props.children - What the link says.
+ * @param props.mayLeave - Whether the route may open a page instead.
  */
-export default function DownloadLink({ href, children }: DownloadLinkProps) {
+export default function DownloadLink({ href, children, mayLeave = false }: DownloadLinkProps) {
   return (
     <a
       href={href}
-      download
+      download={!mayLeave}
       className={cn(textLinkClasses(true), 'inline-flex items-center gap-1.5 text-sm')}
     >
       <Download aria-hidden="true" className="size-4 shrink-0" />

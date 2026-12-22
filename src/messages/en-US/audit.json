@@ -46,6 +46,8 @@
       "company_updated": "Changed company details",
       "company_deactivated": "Deactivated a company",
       "company_reactivated": "Reactivated a company",
+      "company_copy_made": "Made a copy of a company’s data",
+      "company_copy_downloaded": "Downloaded a copy of a company’s data",
       "company_sla_changed": "Changed a company’s SLA",
       "staff_renamed": "Changed the name shown to users",
       "brand_colours_changed": "Changed the brand colours",

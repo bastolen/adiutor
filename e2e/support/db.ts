@@ -687,6 +687,19 @@ export async function storeTime(
 }
 
 /**
+ * Removes a company's copies of its data outright, after a test that made
+ * one: at most three are made in a day.
+ *
+ * @param slug - The company's URL name.
+ */
+export async function removeCompanyCopies(slug: string): Promise<void> {
+  const companyId = await findCompanyId(slug);
+  await withTestDatabase(async (db) => {
+    await db.delete(schema.companyCopy).where(eq(schema.companyCopy.companyId, companyId));
+  });
+}
+
+/**
  * Stores a bundle of reserved hours of a company directly, with its first
  * version, for a test that reads its Hours tab (decision 0068);
  * {@link removeBundles} takes them away again.

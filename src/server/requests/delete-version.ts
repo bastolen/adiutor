@@ -20,6 +20,7 @@ import type { Actor } from '../actor';
 import { recordEvent } from '../audit';
 import type { ServiceContext } from '../context';
 import { notFoundError, ServiceError } from '../errors';
+import { forgetCompanyCopies, lockCompanyCopies } from '../forget-company-copies';
 import { getRequestAccess } from './access';
 import { CHANGE_MOMENT } from './change';
 import forgetKeptAnswers from './kept-answers';
@@ -59,6 +60,8 @@ export default async function deleteRequestTextVersion(
     await assertStillManages(tx, actor, companyId, 'requests:delete', {
       internalRequest: companyId === null,
     });
+    // Before the request's row: deleting an account holds it when it reaches the requests.
+    await lockCompanyCopies(tx);
     // The request's row first, as every change to its texts locks it.
     const [locked] = await tx
       .select({ id: request.id, number: request.number })
@@ -81,6 +84,10 @@ export default async function deleteRequestTextVersion(
     }
     if (found.deletedAt !== null) {
       throw new ServiceError('conflict', 'errors.deletion.versionGone');
+    }
+    // A copy made before the edit has the text as it was.
+    if (companyId !== null) {
+      await forgetCompanyCopies(tx, companyId);
     }
     await tx
       .update(requestTextVersion)

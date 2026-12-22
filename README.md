@@ -123,6 +123,9 @@ solution the company approves. Your staff see every company's requests; each com
   invites the rest. Users can belong to several companies, with a role in each (Admin, Client or
   Watcher), and the staff have roles of their own. There's no public sign-up. See
   [Companies, users and roles](docs/companies-and-roles.md).
+- **A copy of a company's data.** A company's Admins and the staff Admins take everything the company
+  put into Adiutor out as a ZIP: requests with conversations and files, people and hours. See
+  [A copy of a company's data](docs/company-copy.md).
 - **Sign-in.** Email and password, passkeys, email links, and GitHub or Google accounts. See
   [Sign-in and accounts](docs/authentication.md).
 - **Multi-factor authentication.** Authenticator apps, passkeys, email codes and backup codes,
@@ -244,6 +247,7 @@ The [docs](docs/README.md) go into detail, one topic each:
 | [Multi-factor authentication](docs/mfa.md)                | Second steps, who needs them, confirming sessions                                                  |
 | [Security measures](docs/security-measures.md)            | Audit log, rate limits, tokens, names, lock order, headers, CSP                                    |
 | [SLAs](docs/slas.md)                                      | Times per request type, business hours, closed days, deadlines, reports                            |
+| [A copy of a company's data](docs/company-copy.md)        | The Data tab, what's in the ZIP, who it's read as, making, downloading, deleting                   |
 | [Logged time and reserved hours](docs/hours.md)           | Turning it on, rounding, what counts, logging, bundles, the balance, the report, emails            |
 | [Reports and graphs](docs/reports.md)                     | The Reports page, the graphs above its tables, drawing and adding a graph                          |
 | [Webhooks](docs/webhooks.md)                              | Who sets them up, addresses, secrets, verifying a delivery                                         |

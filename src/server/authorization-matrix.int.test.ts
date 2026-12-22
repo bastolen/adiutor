@@ -43,6 +43,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import {
+  companyCopy,
   apiToken,
   impersonation,
   invitation,
@@ -133,6 +134,7 @@ import {
   setBrandImage,
   setForcedTheme,
 } from './branding';
+import { listCompanyCopies, openCompanyCopy, startCompanyCopy } from './company-copy';
 import { notFoundError, ServiceError, type ServiceErrorCode } from './errors';
 import {
   addBundle,
@@ -1884,6 +1886,38 @@ function listOperations(): Operation[] {
     ['view company hours (other)', (w) => getCompanyHours(ctx, w.actor, { company: w.other.id })],
     ['list company time (own)', (w) => listCompanyTime(ctx, w.actor, { company: w.own.id })],
     ['list company time (other)', (w) => listCompanyTime(ctx, w.actor, { company: w.other.id })],
+    ...((['own', 'other'] as const).flatMap((which) => [
+      [
+        `list company copies (${which})`,
+        (w: World) => listCompanyCopies(ctx, w.actor, { company: w[which].id }),
+      ],
+      [
+        `make a company copy (${which})`,
+        (w: World) => startCompanyCopy(ctx, w.actor, { company: w[which].id }),
+      ],
+      [
+        `download a company copy (${which})`,
+        async (w: World) => {
+          const copy = firstRow(
+            await db
+              .insert(companyCopy)
+              .values({
+                companyId: w[which].id,
+                state: 'ready',
+                finishedAt: new Date(),
+                endsAt: new Date(Date.now() + 60_000),
+              })
+              .returning({ id: companyCopy.id }),
+            'the copy',
+          );
+          return openCompanyCopy(ctx, w.actor, {
+            company: w[which].id,
+            copy: copy.id,
+            part: '1',
+          });
+        },
+      ],
+    ]) satisfies [string, (w: World) => Promise<unknown>][]),
     ['view hours report', (w) => getHoursReport(ctx, w.actor)],
     ['export time', (w) => exportTime(ctx, w.actor)],
     ['export bundles', (w) => exportBundles(ctx, w.actor)],
@@ -2558,6 +2592,8 @@ const READS: ReadonlySet<string> = new Set([
   "list a user's apps",
   'view company hours (own)',
   'view company hours (other)',
+  'list company copies (own)',
+  'list company copies (other)',
   'list company time (own)',
   'list company time (other)',
   'view hours report',
@@ -3204,6 +3240,12 @@ const EXPECTED: Record<string, string> = {
   // has a bundle, as company A does (decision 0069).
   'view company hours (own)': 'FFAAAAA',
   'view company hours (other)': 'NNNAAAA',
+  'list company copies (own)': 'FFAFFFA',
+  'list company copies (other)': 'NNNFFFA',
+  'make a company copy (own)': 'FFAFFFA',
+  'make a company copy (other)': 'NNNFFFA',
+  'download a company copy (own)': 'FFAFFFA',
+  'download a company copy (other)': 'NNNFFFA',
   'list company time (own)': 'FFAAAAA',
   'list company time (other)': 'NNNAAAA',
   // Every staff role reads the hours report on Reports, which no company's Admin gets; its files

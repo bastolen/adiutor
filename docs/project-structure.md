@@ -72,6 +72,11 @@ The folders of the repository and what belongs in each. Back to the [documentati
     `request-update.ts` and read from `request-update-context.ts`), and their side of attached
     files (`attachments.ts`): who may upload for a request, who reads a request's file, and removing
     one.
+  - `src/server/company-copy/`: copies of one company's data (a folder module, see
+    [A copy of a company's data](company-copy.md)): asking for one (`copies.ts`), making it a step
+    at a time (`make.ts`, `collect.ts`), who it's read as (`reader.ts`) and downloading a part
+    (`download.ts`). `src/server/forget-company-copies.ts` throws copies away for the deletions for
+    good and imports no other module, so each of them can call it.
   - `src/server/attachments/`: attached files, whatever text they're on (a folder module, see
     [Attachments](requests.md#attachments)): storing and discarding uploads (`upload.ts`), sending
     them with a text (`claims.ts`), taking a video's frame as its preview (`frames.ts`), and finding

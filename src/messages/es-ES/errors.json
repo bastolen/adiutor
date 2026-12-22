@@ -19,6 +19,11 @@
       "alreadyPlanned": "La eliminación de este proyecto ya está programada.",
       "restorePlanned": "Este proyecto se va a eliminar. Un administrador del personal tiene que cancelarlo antes de que se pueda restaurar."
     },
+    "companyCopy": {
+      "confirmationRequired": "Confirma que eres tú con tu segundo paso antes de crear o descargar una copia.",
+      "alreadyMaking": "Ya se está creando una copia. Espera a que esté lista.",
+      "tooMany": "Se {maximum, plural, one {puede crear como máximo # copia} other {pueden crear como máximo # copias}} en 24 horas. Vuelve a intentarlo mañana."
+    },
     "impersonation": {
       "self": "No puedes iniciar sesión como tú mismo.",
       "staffAdmin": "Nadie puede iniciar sesión como un administrador del personal.",

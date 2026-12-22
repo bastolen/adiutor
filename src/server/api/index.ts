@@ -16,6 +16,7 @@ export {
 export { type ApiCaller, bearerToken, callerOf } from './authenticate';
 export { default as describeCaller } from './me';
 export { meSchema, requestTypeJson, requestTypesSchema } from './schemas';
+export { entryOf, personOf, type PresentContext, requestOf } from './present';
 export { readRequest, readRequestEntries, readRequestList } from './requests';
 export { entryListSchema, requestListSchema, requestSchema } from './schemas';
 export { readCompanies, readCompanyHours, readRequestTime } from './hours';

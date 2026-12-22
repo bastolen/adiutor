@@ -55,6 +55,7 @@ describe('CompanyHeader', () => {
       'requests:view',
       'requests:view-internal',
       'members:view',
+      'company:copy',
       'company:update',
       'hours:view',
     ]);
@@ -66,6 +67,7 @@ describe('CompanyHeader', () => {
       ['SLA', '/companies/adiutor-tests/sla'],
       ['Hours', '/companies/adiutor-tests/hours'],
       ['Members', '/companies/adiutor-tests/members'],
+      ['Data', '/companies/adiutor-tests/data'],
       ['Settings', '/companies/adiutor-tests/settings'],
     ]);
   });

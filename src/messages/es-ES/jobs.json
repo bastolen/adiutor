@@ -12,6 +12,7 @@
       "reserved-hours": "Revisa cada hora las horas reservadas de cada empresa y envía un correo cuando el tiempo registrado las deja en pocas o agotadas, un paquete está a punto de caducar o se han añadido horas.",
       "task-reminders": "Recuerda cada hora a las personas de las tareas abiertas de un proyecto su fecha límite: el día antes y en cuanto ha pasado.",
       "planned-deletions": "Elimina definitivamente cada hora los proyectos cuando han pasado los 14 días desde que un administrador del personal lo programó, unas pocas tareas cada vez.",
+      "company-copies": "Elimina cada hora las copias de los datos de las empresas cuando han pasado sus 7 días, y da por fallida una que ya no se está creando.",
       "retention": "Elimina los eventos de auditoría al cabo de un año, los errores a los 7 días, el historial de tareas y los envíos a webhooks a los 30 días, las notas de los correos leídos para respuestas a los 60 días y los recuentos de intentos con correos que ya no están en el buzón a los 7 días.",
       "security-notice": "Avisa a las personas de los cambios en la seguridad de su cuenta.",
       "added-to-company": "Avisa a las personas de que el personal las ha añadido a una empresa.",
@@ -27,7 +28,9 @@
       "webhook-turned-off": "Avisa a los administradores del personal de que se desactivó un webhook porque seguía fallando.",
       "request-deadlines": "Vuelve a calcular los plazos de SLA de las solicitudes abiertas tras un cambio en un SLA, el SLA de una empresa, el horario de atención, los días de cierre o la zona horaria predeterminada.",
       "hours-notice": "Avisa a los administradores de una empresa, y al personal que lo eligió, sobre sus horas reservadas.",
-      "deletion-planned": "Avisa a los demás administradores del personal de que uno de ellos ha programado la eliminación definitiva de un proyecto."
+      "deletion-planned": "Avisa a los demás administradores del personal de que uno de ellos ha programado la eliminación definitiva de un proyecto.",
+      "company-copy": "Crea paso a paso una copia de los datos de una empresa.",
+      "company-copy-finished": "Avisa a quien pidió una copia de los datos de una empresa de que está lista, o de que no se pudo crear."
     },
     "summary": {
       "done": "{count, plural, one {# hecha} other {# hechas}}",
@@ -48,6 +51,8 @@
       "jobRuns": "{count, plural, one {# ejecución eliminada} other {# ejecuciones eliminadas}}",
       "queuedJobs": "{count, plural, one {# tarea en cola eliminada} other {# tareas en cola eliminadas}}",
       "webhookDeliveries": "{count, plural, one {# envío a un webhook eliminado} other {# envíos a webhooks eliminados}}",
+      "companyCopies": "{count, plural, one {# copia de los datos de una empresa eliminada} other {# copias de los datos de empresas eliminadas}}",
+      "stuckCopies": "{count, plural, one {# copia de los datos de una empresa dada por fallida} other {# copias de los datos de empresas dadas por fallidas}}",
       "incomingMails": "{count, plural, one {# nota de un correo leído eliminada} other {# notas de correos leídos eliminadas}}",
       "mailAttempts": "{count, plural, one {# recuento de intentos con un correo eliminado} other {# recuentos de intentos con correos eliminados}}",
       "unsentFiles": "{count, plural, one {# archivo no enviado eliminado} other {# archivos no enviados eliminados}}",

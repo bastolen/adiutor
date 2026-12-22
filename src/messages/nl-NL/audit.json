@@ -46,6 +46,8 @@
       "company_updated": "Bedrijfsgegevens gewijzigd",
       "company_deactivated": "Bedrijf gedeactiveerd",
       "company_reactivated": "Bedrijf opnieuw geactiveerd",
+      "company_copy_made": "Een kopie van de gegevens van een bedrijf gemaakt",
+      "company_copy_downloaded": "Een kopie van de gegevens van een bedrijf gedownload",
       "company_sla_changed": "SLA van een bedrijf gewijzigd",
       "staff_renamed": "Naam voor gebruikers gewijzigd",
       "brand_colours_changed": "Huisstijlkleuren gewijzigd",
