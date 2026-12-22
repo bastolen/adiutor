@@ -19,6 +19,11 @@
       "alreadyPlanned": "Het verwijderen van dit project is al gepland.",
       "restorePlanned": "Dit project wordt binnenkort verwijderd. Een beheerder van de medewerkers moet dat eerst annuleren voordat het kan worden teruggezet."
     },
+    "companyCopy": {
+      "confirmationRequired": "Bevestig met je tweede stap dat jij het bent voordat je een kopie maakt of downloadt.",
+      "alreadyMaking": "Er wordt al een kopie gemaakt. Wacht tot die klaar is.",
+      "tooMany": "Er {maximum, plural, one {kan hoogstens # kopie} other {kunnen hoogstens # kopieën}} per 24 uur worden gemaakt. Probeer het morgen opnieuw."
+    },
     "impersonation": {
       "self": "Je kunt niet als jezelf inloggen.",
       "staffAdmin": "Niemand kan inloggen als een beheerder van de medewerkers.",

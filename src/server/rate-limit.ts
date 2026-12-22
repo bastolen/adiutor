@@ -108,6 +108,8 @@ export const RATE_LIMITS = {
    * the desk before it's noticed.
    */
   deletionsPerUser: { limit: 60, windowSeconds: 60 * 60 },
+  /** Parts of copies of companies' data one user downloads (decision 0102): each can be a gigabyte. */
+  companyCopyDownloadsPerUser: { limit: 60, windowSeconds: 60 * 60 },
   /** Tasks one user creates in projects (decision 0088), as many as the requests they may raise. */
   tasksPerUser: { limit: 60, windowSeconds: 60 * 60 },
   /** Comments one user writes on tasks. */

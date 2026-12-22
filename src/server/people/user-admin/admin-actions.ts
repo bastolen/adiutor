@@ -33,6 +33,7 @@ import { endSessionsOf } from '../../auth/sessions';
 import { withSignInChangeLock } from '../../auth/sign-in-change-lock';
 import type { ServiceContext } from '../../context';
 import { notFoundError, ServiceError, parseId } from '../../errors';
+import { forgetCompanyCopies, lockCompanyCopies } from '../../forget-company-copies';
 import { unassignFrom, unsubscribeFrom } from '../../requests';
 import { tidyTaskPeople } from '../../tasks';
 import { revokeInvitationsTo, revokeInvitesWithoutManager } from '../invitations';
@@ -359,7 +360,8 @@ export async function reactivateUser(
  * fails once the account is gone. A link of theirs claimed at that moment
  * leaves no open invitation either (see `revokeInvitesWithoutManager`). The
  * invitations addressed to them are revoked last, under their per-address
- * locks (after invite links, as the lock order wants).
+ * locks (after invite links, as the lock order wants). Every copy of a
+ * company's data is thrown away, since their name can be in any of them.
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `users:delete`.
@@ -401,6 +403,8 @@ export async function deleteUser(
     await revokeInvitesWithoutManager(ctx, tx, target.id, { all: true });
     // And those addressed to them would let a new account for the address join.
     await revokeInvitationsTo(ctx, tx, locked.email, 'all');
+    // Before any request's row, as the deletion of a request takes it.
+    await lockCompanyCopies(tx);
     // Off the requests they're on, before the row goes, so each request's history says so.
     await unassignFrom(tx, target.id);
     await recordEvent(
@@ -413,6 +417,8 @@ export async function deleteUser(
       },
       tx,
     );
+    // Their name can be in any company's copy, as someone there or on the staff.
+    await forgetCompanyCopies(tx, 'all');
     await tx.delete(user).where(eq(user.id, target.id));
     return locked;
   });

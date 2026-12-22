@@ -21,6 +21,7 @@ import { addedToCompanyEmail } from './added-to-company';
 import { alreadyInvitedEmail } from './already-invited';
 import { alreadyMemberEmail } from './already-member';
 import type { EmailBrand } from './base-props';
+import { companyCopyFinishedEmail } from './company-copy-finished';
 import { deletionPlannedEmail } from './deletion-planned';
 import { heldMailEmail } from './held-mail';
 import { HOURS_EMAILS_PATH, type HoursNoticeEmailProps, hoursNoticeEmail } from './hours-notice';
@@ -992,6 +993,43 @@ describe('a project that’s going to be deleted', () => {
 
     const unnamed = await deletionPlannedEmail('alex@adiutor.test', { ...props, byName: null });
     expect(unnamed.text).toContain('The project New website (WEB) will be deleted for good after');
+  });
+});
+
+describe('a copy of a company’s data', () => {
+  const url = `${appUrl}/companies/adiutor/data`;
+  const props = {
+    ...english,
+    company: 'Adiutor Tests',
+    endsAt: new Date('2027-01-04T13:00:00Z'),
+    timeZone: 'UTC',
+    timeFormat: '24h',
+    url,
+  } as const;
+
+  it('says until when it can be downloaded, in the recipient’s zone, and links to the Data tab', async () => {
+    const email = await companyCopyFinishedEmail('alex@adiutor.test', { ...props, ready: true });
+    expect(email.subject).toBe('The copy of Adiutor Tests’s data is ready');
+    expect(email.text).toContain('can be downloaded until Jan 4, 2027, 13:00 UTC');
+    expect(email.text).toContain('so keep it somewhere safe');
+    expectBasics(email, url);
+
+    const amsterdam = await companyCopyFinishedEmail('alex@adiutor.test', {
+      ...props,
+      ready: true,
+      timeZone: 'Europe/Amsterdam',
+    });
+    expect(amsterdam.text).toContain('Jan 4, 2027, 14:00');
+    expect(amsterdam.text).not.toContain('13:00');
+  });
+
+  it('says when it couldn’t be made, and offers to try again', async () => {
+    const email = await companyCopyFinishedEmail('alex@adiutor.test', { ...props, ready: false });
+    expect(email.subject).toBe('The copy of Adiutor Tests’s data couldn’t be made');
+    expect(email.text).toContain('Something went wrong while making the copy you asked for');
+    expect(email.text).toContain('Try again');
+    expect(email.text).not.toContain('downloaded until');
+    expectBasics(email, url);
   });
 });
 
@@ -2461,6 +2499,50 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
         timeZone: 'UTC',
         timeFormat: '24h',
         byName: 'Jane Admin',
+        url,
+      });
+      return { email, url };
+    },
+    /**
+     * The "the copy of a company's data is ready" email.
+     *
+     * @param locale - The language.
+     * @param brand - The brand, if any.
+     * @returns The email and its main link.
+     */
+    'a company copy that is ready': async (locale, brand) => {
+      const url = `${appUrl}/companies/adiutor/data`;
+      const email = await companyCopyFinishedEmail('alex@adiutor.test', {
+        appUrl,
+        locale,
+        brand,
+        company: 'Adiutor Tests',
+        ready: true,
+        endsAt: new Date('2027-01-04T13:00:00Z'),
+        timeZone: 'UTC',
+        timeFormat: '24h',
+        url,
+      });
+      return { email, url };
+    },
+    /**
+     * The "the copy of a company's data couldn't be made" email.
+     *
+     * @param locale - The language.
+     * @param brand - The brand, if any.
+     * @returns The email and its main link.
+     */
+    'a company copy that failed': async (locale, brand) => {
+      const url = `${appUrl}/companies/adiutor/data`;
+      const email = await companyCopyFinishedEmail('alex@adiutor.test', {
+        appUrl,
+        locale,
+        brand,
+        company: 'Adiutor Tests',
+        ready: false,
+        endsAt: new Date('2027-01-04T13:00:00Z'),
+        timeZone: 'UTC',
+        timeFormat: '24h',
         url,
       });
       return { email, url };

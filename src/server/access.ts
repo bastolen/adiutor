@@ -70,6 +70,26 @@ function companyNamedBy(companyRef: string): SQL | null {
 }
 
 /**
+ * Whether a company is closed to its members because it's deactivated. The
+ * one exception is the reader made for a copy of its data (decision 0102,
+ * `Actor.readsForCopyOf`), who still reads that company as an Admin of it
+ * would, so a copy can be made before it's deleted. The one place that says
+ * so, for every service that reads a company or its requests.
+ *
+ * @param actor - The reader.
+ * @param of - The company, with when it was deactivated (`null` while it's active).
+ * @param of.id - Its ID.
+ * @param of.deactivatedAt - When it was deactivated, or `null`.
+ * @returns Whether its members can't read it.
+ */
+export function closedToMembers(
+  actor: Pick<Actor, 'readsForCopyOf'>,
+  of: { id: string; deactivatedAt: Date | null },
+): boolean {
+  return of.deactivatedAt !== null && actor.readsForCopyOf !== of.id;
+}
+
+/**
  * Loads a company and the actor's permissions in it. Companies the actor may
  * not see are reported as not found, so their existence isn't revealed.
  *
@@ -102,7 +122,7 @@ export async function getCompanyAccess(
   const permissions = getPermissions({
     platformRole: actor.platformRole,
     companyRole: actor.memberships[found.id] ?? null,
-    company: { deactivated: found.deactivatedAt !== null },
+    company: { deactivated: closedToMembers(actor, found) },
   });
   if (!permissions.has('company:view')) {
     throw notFoundError();

@@ -25,6 +25,8 @@ export const PERMISSIONS = [
   'company:update',
   /** Deactivate or reactivate a company. */
   'company:deactivate',
+  /** Make and download a copy of a company's data (decision 0102): its Admins and staff Admins. */
+  'company:copy',
   /** See every user account (the Users page and user details). */
   'users:view',
   /** Register user accounts (without companies or a staff role), who get a welcome email. */
@@ -160,6 +162,7 @@ const STAFF_IN_COMPANY: Record<PlatformRole, Permission[]> = {
     'company:view',
     'company:update',
     'company:deactivate',
+    'company:copy',
     'members:view',
     'members:manage',
     ...STAFF_REQUEST_WORK,
@@ -194,9 +197,10 @@ const STAFF_IN_COMPANY: Record<PlatformRole, Permission[]> = {
 
 /** What members of a company may do in it while it's active. */
 const COMPANY_MEMBER: Record<CompanyRole, Permission[]> = {
-  // An Admin also reads the company's reserved hours, once it has a bundle.
+  // An Admin also reads the company's reserved hours, once it has a bundle, and takes its data out.
   admin: [
     'company:view',
+    'company:copy',
     'members:view',
     'members:manage',
     'requests:view',

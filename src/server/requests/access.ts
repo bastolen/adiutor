@@ -26,7 +26,7 @@ import {
 } from '@/lib/requests';
 import { idSchema } from '@/lib/validation';
 
-import { type Company, getCompanyAccess } from '../access';
+import { closedToMembers, type Company, getCompanyAccess } from '../access';
 import type { Actor } from '../actor';
 import { notFoundError } from '../errors';
 
@@ -49,6 +49,8 @@ export interface RequestScope {
   memberOf: string[];
   /** Whether they see what only staff see on a request: its priority. */
   internal: boolean;
+  /** Whether they're the reader of a copy, whose company is open to them while it's deactivated. */
+  deactivatedToo: boolean;
 }
 
 /**
@@ -70,6 +72,10 @@ export function requestScope(actor: Actor): RequestScope {
     everyCompany: staff.has('requests:view'),
     memberOf,
     internal: staff.has('requests:view-internal'),
+    // The reader of a copy (decision 0102) is a member of its one company only.
+    deactivatedToo:
+      actor.readsForCopyOf !== undefined &&
+      memberOf.every((companyId) => companyId === actor.readsForCopyOf),
   };
 }
 
@@ -92,7 +98,7 @@ export function visibleRequests(scope: RequestScope): SQL | undefined {
   return and(
     isNotNull(request.companyId),
     inArray(request.companyId, scope.memberOf),
-    isNull(company.deactivatedAt),
+    scope.deactivatedToo ? undefined : isNull(company.deactivatedAt),
   );
 }
 
@@ -178,7 +184,7 @@ export function permissionsIn(actor: Actor, inCompany: RequestCompanyState): Set
   return getPermissions({
     platformRole: actor.platformRole,
     companyRole: actor.memberships[inCompany.id] ?? null,
-    company: { deactivated: inCompany.deactivatedAt !== null },
+    company: { deactivated: closedToMembers(actor, inCompany) },
   });
 }
 

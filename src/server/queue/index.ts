@@ -11,6 +11,7 @@
 export { defineQueuedKind } from './define';
 export type { JobPayload, QueuedJobKind } from './define';
 export { queueJob, queueJobs } from './queue-job';
+export { companyCopyFinishedJob, companyCopyJob } from './company-copies';
 export { type HoursNoticePayload, hoursNoticeJob } from './hours-notices';
 export {
   type HeldMailPayload,

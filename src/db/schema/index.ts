@@ -5,6 +5,7 @@ export * from './api';
 export * from './auth';
 export * from './branding';
 export * from './companies';
+export * from './company-copies';
 export * from './deletions';
 export * from './hours';
 export * from './incoming-mail';

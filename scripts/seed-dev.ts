@@ -96,6 +96,8 @@
  * for Alpha, the staff-only "Intranet" (INT) and the archived "Old website"
  * (OLD) and the archived "Legacy portal" (LEG), whose deletion is planned in
  * 10 days (the key PORT is kept as taken by a project that was deleted).
+ * Alpha has a finished copy of its data on its Data tab, as its Admin asked
+ * for it (`seedCompanyCopy`, decision 0102).
  *
  * With `--docs` the accounts are the same, on `@adiutor.dev` instead of
  * `@adiutor.test`, the staff is named "Adiutor" and the companies "Adiutor
@@ -131,6 +133,7 @@ import { encryptionKey, parseAuthSecrets } from '../src/lib/sign-in/auth-secrets
 import { generateToken, hashToken } from '../src/lib/sign-in/tokens';
 import { storageFromEnvironment } from '../src/lib/storage';
 import { emailSchema } from '../src/lib/validation';
+import { makeCompanyCopy } from '../src/server/company-copy';
 import { syncDeadlines } from '../src/server/requests';
 import { addSetting, writeSettings } from '../src/server/settings';
 import { activeStorage, sealStorage, storageFor } from '../src/server/storage';
@@ -1158,6 +1161,37 @@ async function attachSamples(names: SeedNames): Promise<void> {
   }
 }
 
+/**
+ * Makes a copy of Alpha's data (decision 0102), as its Admin would have asked
+ * for it and the `company-copy` job makes it, step by step. Its steps queue
+ * the next one and the email; those are taken out again, so the first tick
+ * has nothing to do for it. Made after the sample files, which it holds.
+ *
+ * @param names - The names of the seeded data.
+ */
+async function seedCompanyCopy(names: SeedNames): Promise<void> {
+  const [asked] = await db
+    .select({ companyId: schema.membership.companyId, requestedBy: schema.membership.userId })
+    .from(schema.membership)
+    .innerJoin(schema.user, eq(schema.user.id, schema.membership.userId))
+    .where(eq(schema.user.email, seedAddress(names, 'alpha.admin')));
+  const { id } = firstRow(
+    await db
+      .insert(schema.companyCopy)
+      .values(defined(asked, 'Alpha’s Admin'))
+      .returning({ id: schema.companyCopy.id }),
+    'the copy',
+  );
+  let going = true;
+  while (going) {
+    // eslint-disable-next-line no-await-in-loop -- Each step goes on where the last one stopped.
+    going = await makeCompanyCopy({ db, sendEmail, baseUrl: appUrl }, id);
+  }
+  await db
+    .delete(schema.queuedJob)
+    .where(inArray(schema.queuedJob.kind, ['company-copy', 'company-copy-finished']));
+}
+
 /** An open invitation to email once the data is saved. */
 type InvitationToEmail = Omit<InvitationEmailProps, 'appUrl' | 'validDays' | 'locale'> & {
   /** Who's invited. */
@@ -1425,6 +1459,7 @@ async function main(): Promise<number> {
   });
 
   await attachSamples(names);
+  await seedCompanyCopy(names);
   // The docs flavour's addresses are on adiutor.dev, a domain that receives mail, unlike
   // adiutor.test: its invitations are only emailed into an outbox (the screenshots' run has one).
   if (names === DOCS_SEED_NAMES && !env.EMAIL_OUTBOX_DIR) {

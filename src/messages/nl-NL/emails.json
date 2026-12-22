@@ -455,6 +455,22 @@
       "goes": "Alles erin verdwijnt ook: de taken, hun opmerkingen en bestanden, en de tijd die erop is geregistreerd. Dat kan niet ongedaan worden gemaakt.",
       "cancel": "Tot die tijd kan elke beheerder van de medewerkers het annuleren in de instellingen van het project. Had je dit niet verwacht, annuleer het dan en controleer de auditlog.",
       "button": "Projectinstellingen openen"
+    },
+    "companyCopyFinished": {
+      "ready": {
+        "subject": "De kopie van de gegevens van {company} is klaar",
+        "heading": "De kopie van de gegevens van {company} is klaar",
+        "body": "Je kunt de kopie die je hebt aangevraagd downloaden tot {when}. Daarna wordt die verwijderd.",
+        "careful": "Er staan gesprekken, bestanden en namen en e-mailadressen van mensen in, dus bewaar de kopie op een veilige plek.",
+        "button": "Naar de kopie"
+      },
+      "failed": {
+        "subject": "De kopie van de gegevens van {company} kon niet worden gemaakt",
+        "heading": "De kopie van de gegevens van {company} kon niet worden gemaakt",
+        "body": "Er ging iets mis bij het maken van de kopie die je hebt aangevraagd. Je kunt het opnieuw proberen.",
+        "button": "Opnieuw proberen"
+      },
+      "reason": "Je krijgt deze e-mail omdat je deze kopie bij {staff} hebt aangevraagd."
     }
   }
 }

@@ -19,6 +19,11 @@
       "alreadyPlanned": "This project's deletion is already planned.",
       "restorePlanned": "This project is going to be deleted. A staff Admin has to cancel that before it can be restored."
     },
+    "companyCopy": {
+      "confirmationRequired": "Confirm it’s you with your second step before you make or download a copy.",
+      "alreadyMaking": "A copy is already being made. Wait until it’s ready.",
+      "tooMany": "At most {maximum, plural, one {# copy} other {# copies}} can be made in 24 hours. Try again tomorrow."
+    },
     "impersonation": {
       "self": "You can't sign in as yourself.",
       "staffAdmin": "Nobody can sign in as a staff Admin.",

@@ -12,6 +12,7 @@
       "reserved-hours": "Bekijkt elk uur de gereserveerde uren van elk bedrijf, en mailt als geregistreerde tijd ze bijna op of op maakt, een bundel binnenkort verloopt of er uren zijn toegevoegd.",
       "task-reminders": "Herinnert de mensen op de open taken van een project elk uur aan hun deadline: de dag ervoor, en zodra een deadline voorbij is.",
       "planned-deletions": "Verwijdert projecten elk uur definitief zodra de 14 dagen voorbij zijn nadat een beheerder van de medewerkers dat plande, een paar taken per keer.",
+      "company-copies": "Verwijdert elk uur de kopieën van gegevens van bedrijven waarvan de 7 dagen voorbij zijn, en geeft een kopie op die niet meer wordt gemaakt.",
       "retention": "Verwijdert auditgebeurtenissen na een jaar, fouten na 7 dagen, de geschiedenis van taken en de leveringen aan webhooks na 30 dagen, de notities van mails die voor reacties zijn gelezen na 60 dagen en de tellingen van pogingen bij mails die niet meer in de mailbox staan na 7 dagen.",
       "security-notice": "Laat mensen weten wanneer er iets aan de beveiliging van hun account verandert.",
       "added-to-company": "Laat mensen weten dat medewerkers ze aan een bedrijf hebben toegevoegd.",
@@ -27,7 +28,9 @@
       "webhook-turned-off": "Laat de beheerders onder de medewerkers weten dat een webhook is uitgezet omdat die bleef mislukken.",
       "request-deadlines": "Rekent de SLA-deadlines van open verzoeken opnieuw uit na een wijziging van een SLA, de SLA van een bedrijf, de openingstijden, de sluitingsdagen of de standaardtijdzone.",
       "hours-notice": "Vertelt de beheerders van een bedrijf, en de medewerkers die het hebben gekozen, over zijn gereserveerde uren.",
-      "deletion-planned": "Laat de andere beheerders van de medewerkers weten dat een van hen heeft gepland om een project definitief te verwijderen."
+      "deletion-planned": "Laat de andere beheerders van de medewerkers weten dat een van hen heeft gepland om een project definitief te verwijderen.",
+      "company-copy": "Maakt stap voor stap een kopie van de gegevens van een bedrijf.",
+      "company-copy-finished": "Laat wie om een kopie van de gegevens van een bedrijf vroeg weten dat die klaar is, of niet kon worden gemaakt."
     },
     "summary": {
       "done": "{count, number} klaar",
@@ -48,6 +51,8 @@
       "jobRuns": "{count, plural, one {# uitvoering verwijderd} other {# uitvoeringen verwijderd}}",
       "queuedJobs": "{count, plural, one {# taak uit de wachtrij verwijderd} other {# taken uit de wachtrij verwijderd}}",
       "webhookDeliveries": "{count, plural, one {# levering aan een webhook verwijderd} other {# leveringen aan webhooks verwijderd}}",
+      "companyCopies": "{count, plural, one {# kopie van de gegevens van een bedrijf verwijderd} other {# kopieën van de gegevens van bedrijven verwijderd}}",
+      "stuckCopies": "{count, plural, one {# kopie van gegevens van een bedrijf opgegeven} other {# kopieën van gegevens van bedrijven opgegeven}}",
       "incomingMails": "{count, plural, one {# notitie van een gelezen mail verwijderd} other {# notities van gelezen mails verwijderd}}",
       "mailAttempts": "{count, plural, one {# telling van pogingen bij een mail verwijderd} other {# tellingen van pogingen bij mails verwijderd}}",
       "unsentFiles": "{count, plural, one {# niet-verstuurd bestand verwijderd} other {# niet-verstuurde bestanden verwijderd}}",
