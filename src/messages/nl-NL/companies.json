@@ -97,7 +97,7 @@
     "data": {
       "title": "Gegevens",
       "cardTitle": "Kopie van de gegevens van {company}",
-      "cardDescription": "Eén zipbestand met elk verzoek, het gesprek en de bestanden erbij, de mensen bij het bedrijf en de uren. Je kunt een kopie {days, plural, one {# dag} other {# dagen}} lang downloaden, daarna wordt die verwijderd.",
+      "cardDescription": "Eén zipbestand met elk verzoek, het gesprek en de bestanden erbij, elk project met zijn taken, de mensen bij het bedrijf en de uren. Je kunt een kopie {days, plural, one {# dag} other {# dagen}} lang downloaden, daarna wordt die verwijderd.",
       "make": "Kopie maken",
       "started": "De kopie wordt gemaakt. Je krijgt een e-mail als die klaar is.",
       "careful": "In een kopie staan gesprekken, bestanden en namen en e-mailadressen van mensen, dus bewaar die op een veilige plek. De kopie wordt eerder verwijderd als iets erin definitief wordt verwijderd.",
@@ -112,10 +112,26 @@
       "askedBySomeone": "Aangevraagd door iemand zonder naam",
       "making": "Wie erom vroeg krijgt een e-mail als de kopie klaar is.",
       "failed": "Er ging iets mis bij het maken. Je kunt een nieuwe maken.",
-      "ready": "{requests, plural, =0 {Geen verzoeken} one {# verzoek} other {# verzoeken}}, {size} voor het inpakken. Beschikbaar tot {until}.",
+      "ready": "{requests, plural, =0 {Geen verzoeken} one {# verzoek} other {# verzoeken}} en {tasks, plural, =0 {geen taken} one {# taak} other {# taken}}, {size} voor het inpakken. Beschikbaar tot {until}.",
       "download": "{parts, plural, one {Downloaden} other {Deel {part} van # downloaden}}",
       "downloadWhich": "{parts, plural, one {Downloaden: de kopie van {time}} other {Deel {part} van # downloaden, van de kopie van {time}}}",
       "refused": "{reason, select, signedInAs {Je kunt geen kopie downloaden terwijl je als iemand anders bent ingelogd.} tooMany {Je hebt in korte tijd veel gedownload. Probeer het over een uur opnieuw.} storage {De bestanden zijn nu niet bereikbaar. Probeer het later opnieuw.} other {Die kopie is er niet meer. Maak een nieuwe.}}",
+      "dialog": {
+        "title": "Een kopie maken van de gegevens van {company}",
+        "description": "Dat gebeurt op de achtergrond, en je krijgt een e-mail als de kopie klaar is.",
+        "kind": "Voor wie de kopie is",
+        "beingMade": "Er wordt er nu een gemaakt. Wie erom vroeg krijgt een e-mail als die klaar is."
+      },
+      "kind": {
+        "company": {
+          "label": "Voor het bedrijf",
+          "description": "Wat de Admins van het bedrijf ook kunnen downloaden."
+        },
+        "staff": {
+          "label": "Voor de medewerkers",
+          "description": "Alles wat de medewerkers over het bedrijf zien, ook interne notities. Het bedrijf krijgt dit nooit te zien."
+        }
+      },
       "file": {
         "number": "Nummer",
         "title": "Titel",

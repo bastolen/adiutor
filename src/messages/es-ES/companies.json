@@ -97,7 +97,7 @@
     "data": {
       "title": "Datos",
       "cardTitle": "Copia de los datos de {company}",
-      "cardDescription": "Un archivo ZIP con todas las solicitudes, sus conversaciones y archivos, las personas de la empresa y sus horas. Una copia se puede descargar durante {days, plural, one {# día} other {# días}} y después se elimina.",
+      "cardDescription": "Un archivo ZIP con todas las solicitudes, sus conversaciones y archivos, todos los proyectos con sus tareas, las personas de la empresa y sus horas. Una copia se puede descargar durante {days, plural, one {# día} other {# días}} y después se elimina.",
       "make": "Crear una copia",
       "started": "La copia se está creando. Recibirás un correo cuando esté lista.",
       "careful": "Una copia contiene conversaciones, archivos y nombres y direcciones de correo de personas, así que guárdala en un lugar seguro. Se elimina antes si algo de lo que contiene se elimina definitivamente.",
@@ -112,10 +112,26 @@
       "askedBySomeone": "Pedida por alguien sin nombre",
       "making": "Quien la pidió recibirá un correo cuando esté lista.",
       "failed": "Algo salió mal al crearla. Puedes crear otra.",
-      "ready": "{requests, plural, =0 {Sin solicitudes} one {# solicitud} other {# solicitudes}}, {size} antes de comprimir. Disponible hasta el {until}.",
+      "ready": "{requests, plural, =0 {Sin solicitudes} one {# solicitud} other {# solicitudes}} y {tasks, plural, =0 {sin tareas} one {# tarea} other {# tareas}}, {size} antes de comprimir. Disponible hasta el {until}.",
       "download": "{parts, plural, one {Descargar} other {Descargar la parte {part} de #}}",
       "downloadWhich": "{parts, plural, one {Descargar la copia del {time}} other {Descargar la parte {part} de # de la copia del {time}}}",
       "refused": "{reason, select, signedInAs {No puedes descargar una copia mientras tienes la sesión iniciada como otra persona.} tooMany {Has descargado mucho en poco tiempo. Vuelve a intentarlo dentro de una hora.} storage {Ahora no se puede acceder a los archivos. Vuelve a intentarlo más tarde.} other {Esa copia ya no está. Crea una nueva.}}",
+      "dialog": {
+        "title": "Crear una copia de los datos de {company}",
+        "description": "Se crea en segundo plano y recibirás un correo cuando esté lista.",
+        "kind": "Para quién es la copia",
+        "beingMade": "Ahora se está creando una. Quien la pidió recibirá un correo cuando esté lista."
+      },
+      "kind": {
+        "company": {
+          "label": "Para la empresa",
+          "description": "Lo que los Admins de la empresa también pueden descargar."
+        },
+        "staff": {
+          "label": "Para el personal",
+          "description": "Todo lo que el personal ve sobre la empresa, incluidas las notas internas. La empresa nunca lo ve."
+        }
+      },
       "file": {
         "number": "Número",
         "title": "Título",

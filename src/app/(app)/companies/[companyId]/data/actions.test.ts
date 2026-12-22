@@ -42,8 +42,23 @@ beforeEach(() => {
 describe('makeCopyAction', () => {
   it('starts a copy of the company and refreshes the page', async () => {
     expect(await makeCopyAction(null, form(FIELDS))).toMatchObject({ ok: true });
-    expect(vi.mocked(startCompanyCopy).mock.calls[0]?.[2]).toEqual({ company: 'adiutor-tests' });
+    expect(vi.mocked(startCompanyCopy).mock.calls[0]?.[2]).toEqual({
+      company: 'adiutor-tests',
+      kind: 'company',
+    });
     expect(refresh).toHaveBeenCalled();
+  });
+
+  it.each([
+    ['staff', 'staff'],
+    ['company', 'company'],
+    ['everything', 'company'],
+  ])('makes the copy the field "%s" asks for: %s', async (sent, kind) => {
+    await makeCopyAction(null, form({ ...FIELDS, kind: sent }));
+    expect(vi.mocked(startCompanyCopy).mock.calls[0]?.[2]).toEqual({
+      company: 'adiutor-tests',
+      kind,
+    });
   });
 
   it('asks to confirm it’s them first, and comes back to the card', async () => {
