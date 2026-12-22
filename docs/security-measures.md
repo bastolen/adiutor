@@ -30,7 +30,9 @@ the staff member's session ending; and users turning sign-ins by staff off or on
 (`text_version_deleted`), and planning, cancelling and finishing a project's deletion
 (`project_deletion_planned`, `project_deletion_cancelled`, `project_deleted`), with the request's
 number, the task's reference or the project's key, never a title or a name (see
-[Deleting for good](#deleting-for-good)), each
+[Deleting for good](#deleting-for-good)), and making a copy of a company's data and downloading
+each part of one (`company_copy_made`, `company_copy_downloaded`, with the company and the part; see
+[A copy of a company's data](#a-copy-of-a-companys-data)), each
 with who, whom, which company, IP address and browser. It's kept for a year. The reasons for
 signing in as a user show only under **Logs**; the user sees both events in their own activity,
 naming the staff member.
@@ -50,46 +52,47 @@ numbers below are the ones in the code: `RATE_LIMITS` in `src/server/rate-limit.
 actions and `AUTH_GUARD_LIMITS` in `src/server/auth/auth-guards/attempts.ts` for sign-in; the
 code is the source if they ever differ.
 
-| What is limited                                                 | Limit | Window      | Keyed on              |
-| --------------------------------------------------------------- | ----- | ----------- | --------------------- |
-| Wrong passwords (`failedSignInsPerEmail`)                       | 10    | 15 minutes  | email address         |
-| Email links and password resets (`emailsPerAddress`)            | 5     | 1 hour      | email address         |
-| Wrong step-up codes (`failedStepUpsPerUser`)                    | 5     | 15 minutes  | user                  |
-| Emailed codes sent (`emailCodesPerUser`)                        | 5     | 15 minutes  | user                  |
-| An emailed code again (`emailCodeCooldown`)                     | 1     | 2.5 minutes | sign-in or session    |
-| Wrong current passwords (`wrongCurrentPasswordsPerUser`)        | 5     | 15 minutes  | user                  |
-| Invitations sent (`invitesPerUser`)                             | 30    | 1 hour      | user                  |
-| Invitations to one company or the staff (`invitesPerCompany`)   | 60    | 1 hour      | company, or the staff |
-| Role changes (`roleChangesPerUser`)                             | 30    | 1 hour      | user                  |
-| Invite links claimed (`linkClaimsPerIp`)                        | 10    | 1 hour      | IP address            |
-| Verification emails (`verificationEmailsPerUser`)               | 3     | 15 minutes  | user                  |
-| Sign-in link pages opened with a link that can't be used        | 20    | 15 minutes  | IP address            |
-| (`emailLinkMissesPerIp`)                                        |       |             |                       |
-| Request links that aren't links (`requestLinkMissesPerIp`)      | 20    | 15 minutes  | IP address            |
-| Sign-ins with one request link (`requestLinkSignInsPerLink`)    | 10    | 1 hour      | link                  |
-| Answer links that don't exist (`answerLinkMissesPerIp`)         | 20    | 15 minutes  | IP address            |
-| Wrong secrets sent to the jobs' endpoint (`jobTickMissesPerIp`) | 20    | 15 minutes  | IP address            |
-| Starting to sign in as a user (`impersonationsPerUser`)         | 10    | 1 hour      | staff member          |
-| Requests raised (`requestsPerUser`)                             | 60    | 1 hour      | user                  |
-| Deleting for good (`deletionsPerUser`)                          | 60    | 1 hour      | user                  |
-| Replies and internal notes (`requestRepliesPerUser`)            | 200   | 1 hour      | user                  |
-| Notices of replies by email not added (`replyNoticesPerUser`)   | 10    | 1 hour      | user                  |
-| Other changes to requests (`requestChangesPerUser`)             | 300   | 1 hour      | user                  |
-| Milestone and label changes (`projectContentChangesPerUser`)    | 60    | 1 hour      | user                  |
-| Storages tried in Settings (`storageChecksPerUser`)             | 20    | 1 hour      | user                  |
-| Files uploaded to attach (`attachmentUploadsPerUser`)           | 100   | 1 hour      | user                  |
-| Changes to webhooks (`webhookChangesPerUser`)                   | 30    | 1 hour      | user                  |
-| Webhook tests and deliveries sent again (`webhookSendsPerUser`) | 20    | 1 hour      | user                  |
-| Access tokens made (`apiTokensPerUser`)                         | 10    | 1 hour      | user                  |
-| Calls to the API (`apiCallsPerToken`)                           | 120   | 1 minute    | access token          |
-| Calls to the API by one person (`apiCallsPerUser`)              | 300   | 1 minute    | user                  |
-| Changes through the API (`apiWritesPerToken`)                   | 30    | 1 minute    | access token          |
-| Calls to the API without a token that counts (`apiMissesPerIp`) | 60    | 15 minutes  | IP address            |
-| Apps allowed (`oauthApprovalsPerUser`)                          | 10    | 1 hour      | user                  |
-| Calls for app tokens that don't count (`oauthTokenMissesPerIp`) | 60    | 15 minutes  | IP address            |
-| Tokens an app gets (`oauthTokensPerConnection`)                 | 30    | 1 hour      | connection            |
-| Sign-in errors stored (`signInErrorsPerIp`)                     | 20    | 1 hour      | IP address            |
-| App errors stored (`appErrorsPerIp`)                            | 20    | 1 hour      | IP address            |
+| What is limited                                                    | Limit | Window      | Keyed on              |
+| ------------------------------------------------------------------ | ----- | ----------- | --------------------- |
+| Wrong passwords (`failedSignInsPerEmail`)                          | 10    | 15 minutes  | email address         |
+| Email links and password resets (`emailsPerAddress`)               | 5     | 1 hour      | email address         |
+| Wrong step-up codes (`failedStepUpsPerUser`)                       | 5     | 15 minutes  | user                  |
+| Emailed codes sent (`emailCodesPerUser`)                           | 5     | 15 minutes  | user                  |
+| An emailed code again (`emailCodeCooldown`)                        | 1     | 2.5 minutes | sign-in or session    |
+| Wrong current passwords (`wrongCurrentPasswordsPerUser`)           | 5     | 15 minutes  | user                  |
+| Invitations sent (`invitesPerUser`)                                | 30    | 1 hour      | user                  |
+| Invitations to one company or the staff (`invitesPerCompany`)      | 60    | 1 hour      | company, or the staff |
+| Role changes (`roleChangesPerUser`)                                | 30    | 1 hour      | user                  |
+| Invite links claimed (`linkClaimsPerIp`)                           | 10    | 1 hour      | IP address            |
+| Verification emails (`verificationEmailsPerUser`)                  | 3     | 15 minutes  | user                  |
+| Sign-in link pages opened with a link that can't be used           | 20    | 15 minutes  | IP address            |
+| (`emailLinkMissesPerIp`)                                           |       |             |                       |
+| Request links that aren't links (`requestLinkMissesPerIp`)         | 20    | 15 minutes  | IP address            |
+| Sign-ins with one request link (`requestLinkSignInsPerLink`)       | 10    | 1 hour      | link                  |
+| Answer links that don't exist (`answerLinkMissesPerIp`)            | 20    | 15 minutes  | IP address            |
+| Wrong secrets sent to the jobs' endpoint (`jobTickMissesPerIp`)    | 20    | 15 minutes  | IP address            |
+| Starting to sign in as a user (`impersonationsPerUser`)            | 10    | 1 hour      | staff member          |
+| Requests raised (`requestsPerUser`)                                | 60    | 1 hour      | user                  |
+| Deleting for good (`deletionsPerUser`)                             | 60    | 1 hour      | user                  |
+| Parts of company copies downloaded (`companyCopyDownloadsPerUser`) | 60    | 1 hour      | user                  |
+| Replies and internal notes (`requestRepliesPerUser`)               | 200   | 1 hour      | user                  |
+| Notices of replies by email not added (`replyNoticesPerUser`)      | 10    | 1 hour      | user                  |
+| Other changes to requests (`requestChangesPerUser`)                | 300   | 1 hour      | user                  |
+| Milestone and label changes (`projectContentChangesPerUser`)       | 60    | 1 hour      | user                  |
+| Storages tried in Settings (`storageChecksPerUser`)                | 20    | 1 hour      | user                  |
+| Files uploaded to attach (`attachmentUploadsPerUser`)              | 100   | 1 hour      | user                  |
+| Changes to webhooks (`webhookChangesPerUser`)                      | 30    | 1 hour      | user                  |
+| Webhook tests and deliveries sent again (`webhookSendsPerUser`)    | 20    | 1 hour      | user                  |
+| Access tokens made (`apiTokensPerUser`)                            | 10    | 1 hour      | user                  |
+| Calls to the API (`apiCallsPerToken`)                              | 120   | 1 minute    | access token          |
+| Calls to the API by one person (`apiCallsPerUser`)                 | 300   | 1 minute    | user                  |
+| Changes through the API (`apiWritesPerToken`)                      | 30    | 1 minute    | access token          |
+| Calls to the API without a token that counts (`apiMissesPerIp`)    | 60    | 15 minutes  | IP address            |
+| Apps allowed (`oauthApprovalsPerUser`)                             | 10    | 1 hour      | user                  |
+| Calls for app tokens that don't count (`oauthTokenMissesPerIp`)    | 60    | 15 minutes  | IP address            |
+| Tokens an app gets (`oauthTokensPerConnection`)                    | 30    | 1 hour      | connection            |
+| Sign-in errors stored (`signInErrorsPerIp`)                        | 20    | 1 hour      | IP address            |
+| App errors stored (`appErrorsPerIp`)                               | 20    | 1 hour      | IP address            |
 
 What a limit does beyond refusing, and why:
 
@@ -476,6 +479,34 @@ task, a project, and an earlier version of a text of a request or a task.
   one request work that records an audit event, since the request's history goes with it.
 - **What can't be taken back:** emails that were sent, mails in the support mailbox, deliveries a
   webhook already took and the operator's backups still hold what was deleted.
+
+## A copy of a company's data
+
+A company's Admins and the staff Admins can take a ZIP of everything a company has put into Adiutor
+([decision 0102](decisions/0102-a-copy-is-read-as-the-company.md), [A copy of a company's
+data](company-copy.md)). It holds conversations, files and people's names and email addresses, so it
+is guarded like a deletion:
+
+- **Who:** `company:copy`, which only a company's Admins and staff Admins have, and which a
+  company's Admin has only while the company is active. It isn't a person's own work, so it's
+  refused while signed in as someone (`assertNotSignedInAs`).
+- **A recent second step, each time:** making a copy and every download need the actor's second
+  step from the last 15 minutes (`needsRecentConfirmation`, code `confirmation_required`). The
+  download route checks the rights, the confirmation, that the copy is the company's, ready and
+  within its 7 days, and the limit, for every request: there is no link that works without them, and
+  the email only links to the Data tab.
+- **Limits:** one copy being made per company, 3 per company in 24 hours, and 60 parts an hour
+  downloaded per person (`companyCopyDownloadsPerUser`).
+- **Read as the company:** a copy is read as an Admin of that one company (`copyReader`), never as
+  whoever asked, so it holds what that company sees and nothing the staff keep to themselves
+  (internal notes, priorities, tags, links, the staff's fields, earlier versions of texts, the staff's
+  email addresses). The reader's ID belongs to no account, so it can't change anything.
+- **Audit log:** `company_copy_made` and `company_copy_downloaded` (with the part), with who and the
+  company, in the Companies group. The content of a copy is never logged.
+- **Kept 7 days,** then deleted by the hourly `company-copies` job; the text sits in the database and the files are read
+  from the storage only while a part is sent. The ZIP is never stored.
+- **Deleting for good takes copies away** (`forgetCompanyCopies`, under the `company-copies`
+  advisory lock; see [Lock order](#lock-order)), so nothing deleted stays in a download.
 
 ## Spreadsheet files
 
@@ -1007,6 +1038,14 @@ deadlocking:
    `revokeInvitesWithoutManager`). The invitations the person sent were revoked just before,
    without these locks; they could only cross an invitation to the same address if the person had
    invited their own address, which the deadlock backstop below covers.
+
+   Then the `company-copies` advisory lock (`lockCompanyCopies` in
+   `src/server/forget-company-copies.ts`). Starting a copy (`startCompanyCopy`) takes it after the
+   asker's `user` and `membership` rows, and every deletion for good takes it before it locks a
+   request's row: deleting a request or an earlier version after `assertStillManages`, deleting an
+   account after `revokeInvitationsTo` and before it reaches the requests that person was on. So a
+   copy never starts while a deletion is uncommitted. The copies' own rows come at step 10.
+
 7. The `requests.last_number` row of `setting` (`incrementSetting`, which `raiseRequest` in
    `src/server/requests/` calls right before it stores the request, so nothing waits for a number
    longer than the insert takes), then `request` rows,
@@ -1129,7 +1168,14 @@ deadlocking:
    behind then; who's on a task is read with the person's access by then, so it never counts (see
    [People on a task](projects.md#people-on-a-task)).
 
-10. Sessions and audit events, last.
+10. The `company_copy` rows. Every deletion for good (`forgetCompanyCopies`: a request, an earlier
+    version of a text, an account), holding the `company-copies` lock from step 6, deletes that
+    company's copies, or every company's, once what it deletes is locked (the request's row at step 7) and before any of it is deleted. A step of a copy (`makeCompanyCopy`) takes no advisory lock:
+    it locks its own `company_copy` row `FOR UPDATE` and then, through the foreign key, the
+    attachments it stores, so a deletion that held the attachments first would wait for the copy
+    while the copy waited for it. A step that has read what's going finds its row gone and stores
+    nothing, so a copy a deletion threw away is never stored to afterwards.
+11. Sessions and audit events, last.
 
 The other rows of `setting` (the staff's settings and setup's) are locked by settings changes
 (`writeSettings`, `FOR UPDATE` in key order, with the rows a check compares them with) and by setup,

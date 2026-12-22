@@ -39,6 +39,8 @@ detail, one topic each.
 - [SLAs](slas.md): the response and resolution times the staff promise companies per request
   type, how they're counted, the business hours and the closed days, a company's SLA, a request's
   deadlines, missed deadlines, the staff's views and the reports.
+- [A copy of a company's data](company-copy.md): the Data tab, who may take a copy, what's in the ZIP
+  and what never is, who it's read as, how it's made in steps, downloaded and thrown away.
 - [Logged time and reserved hours](hours.md): turning it on, rounding, whether time counts,
   logging time on a request, what it leaves in the history, bundles of reserved hours, the balance,
   who sees it, the hours report with its CSV files, and the emails about reserved hours.

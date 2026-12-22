@@ -748,6 +748,11 @@ it back from.
   the row (see [Background jobs](jobs.md)).
 - **An earlier version of a text:** see [Editing a text](#editing-a-text). Its text is emptied, not
   its row.
+- **Copies of the company's data:** the company's copies (see
+  [A copy of a company's data](company-copy.md#deleting-for-good)) are deleted in the same
+  transaction, for a request and for an earlier version of a text (`forgetCompanyCopies`, after the
+  request is locked and before anything is deleted), since a copy can hold what's going. The company
+  can make a new one.
 - **What can't be taken back:** emails that were sent, mails in the support mailbox, deliveries a
   webhook already took and the operator's backups still hold what was deleted.
 - **A task made from it** keeps the title and description it was given, which the dialog says when
