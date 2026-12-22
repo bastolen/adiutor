@@ -103,7 +103,8 @@ export function closedToMembers(
  * @param actor - The acting user.
  * @param companyRef - The company's ID or URL name (unvalidated input is fine).
  * @returns The company and permissions.
- * @throws {ServiceError} `not_found` if it doesn't exist or isn't visible.
+ * @throws {ServiceError} `not_found` if it doesn't exist, isn't visible, or is being deleted for
+ *   good.
  */
 export async function getCompanyAccess(
   db: Database,
@@ -115,7 +116,8 @@ export async function getCompanyAccess(
     throw notFoundError();
   }
   const [found] = await db.select().from(company).where(named);
-  if (!found) {
+  // Once its deletion has started it's "not found" for everyone, the staff too (decision 0104).
+  if (!found || found.deletionStartedAt !== null) {
     throw notFoundError();
   }
 

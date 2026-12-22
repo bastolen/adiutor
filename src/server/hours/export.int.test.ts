@@ -100,6 +100,7 @@ describe('exportTime', () => {
         seen: false,
         // Kept as written: the file makes it safe (`toCsv`).
         description: '=HYPERLINK("adiutor.test")',
+        ofDeletedCompany: false,
       },
       {
         day: '2026-12-01',
@@ -114,6 +115,7 @@ describe('exportTime', () => {
         // An internal request's time is never seen by a company.
         seen: false,
         description: 'Replaced the toner.',
+        ofDeletedCompany: false,
       },
       {
         day: '2026-12-02',
@@ -128,6 +130,7 @@ describe('exportTime', () => {
         // Shown to the company, after its first bundle started.
         seen: true,
         description: 'Walked through the settings.',
+        ofDeletedCompany: false,
       },
     ]);
   });

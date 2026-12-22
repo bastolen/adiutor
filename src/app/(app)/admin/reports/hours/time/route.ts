@@ -72,7 +72,8 @@ export async function GET(request: NextRequest): Promise<Response> {
         ],
         ...rows.map((row) => [
           row.day,
-          row.company?.name ?? null,
+          // A company deleted for good left its time, without its name (decision 0104).
+          row.company?.name ?? (row.ofDeletedCompany ? t('deletedCompany') : null),
           row.company?.slug ?? null,
           // A request that was deleted for good left its time, without its number or title.
           row.requestNumber === null ? null : formatRequestNumber(prefix, row.requestNumber),

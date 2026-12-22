@@ -24,8 +24,10 @@ export type { SoleAdminOf, SoleAdminSubject } from './sole-admin';
 export {
   deactivateUser,
   deleteUser,
+  eraseAccount,
   reactivateUser,
   resetUserMfa,
   signOutUserEverywhere,
 } from './admin-actions';
+export type { ErasedAccount } from './admin-actions';
 export { deactivateOwnAccount } from './own-account';

@@ -30,8 +30,8 @@ import { recordEvent } from '../audit';
 import type { ServiceContext } from '../context';
 import { ServiceError } from '../errors';
 import { forgetProjectCopies, lockCompanyCopies } from '../forget-company-copies';
+import { tellStaffAdminsOfPlannedDeletion } from '../planned-deletion-notice';
 import { assertMayChange, getProjectAccess, lockProjectForChange } from './access';
-import { tellStaffAdminsOfPlannedDeletion } from './deletion-notice';
 import { lockProjectKeys } from './projects';
 import { readProjectsEnabled } from './setting';
 

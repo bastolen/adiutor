@@ -87,8 +87,11 @@ export interface AuditEntry {
   actor: { id: string; name: string; email: string } | null;
   /** Whose account it was about, if any. */
   target: { id: string; name: string; email: string } | null;
-  /** Which company it was about, if any. */
-  company: { id: string; name: string } | null;
+  /**
+   * Which company it was about, if any. A company deleted for good keeps its
+   * name (decision 0104), without an ID: it has no page any more.
+   */
+  company: { id: string | null; name: string } | null;
   /** IP address. */
   ip: string | null;
   /** Browser. */
@@ -111,6 +114,27 @@ interface AuditSlice {
   offset?: number;
   /** Newest first (`desc`, the default) or oldest first. */
   dir?: SortDirection;
+}
+
+/**
+ * The company an event was about, as the log shows it: by its row while it
+ * exists, else by the name kept when it was deleted for good (decision 0104),
+ * without an ID.
+ *
+ * @param joined - The company's row, as left-joined (its fields `null` when it's gone).
+ * @param joined.id - Its ID.
+ * @param joined.name - Its name.
+ * @param keptName - The name kept on the event.
+ * @returns The company, or `null` when the event was about none.
+ */
+function eventCompany(
+  joined: { id: string | null; name: string | null } | null,
+  keptName: string | null,
+): AuditEntry['company'] {
+  if (joined?.id && joined.name !== null) {
+    return { id: joined.id, name: joined.name };
+  }
+  return keptName === null ? null : { id: null, name: keptName };
 }
 
 /**
@@ -151,7 +175,7 @@ async function queryAuditEntries(
     action: row.event.action,
     actor: row.actor?.id ? row.actor : null,
     target: row.target?.id ? row.target : null,
-    company: row.company?.id ? row.company : null,
+    company: eventCompany(row.company, row.event.companyName),
     ip: row.event.ip,
     userAgent: row.event.userAgent,
     details: row.event.details,
@@ -241,6 +265,7 @@ export async function listAuditLog(
       ilike(targetUser.name, pattern),
       ilike(targetUser.email, pattern),
       ilike(company.name, pattern),
+      ilike(auditEvent.companyName, pattern),
     );
     if (matches) {
       conditions.push(matches);

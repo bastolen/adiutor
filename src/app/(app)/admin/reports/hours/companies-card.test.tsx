@@ -64,12 +64,27 @@ function reportOf(
       size: 25,
     },
     internal: { ...NONE, logged: 45, notCounted: 45 },
+    deletedCompanies: null,
     mayExport: true,
     ...values,
   };
 }
 
 describe('HoursCompaniesCard', () => {
+  it('shows the time of companies deleted for good in a row of its own, under internal requests', async () => {
+    render(
+      await HoursCompaniesCard({
+        report: reportOf({ deletedCompanies: { ...NONE, logged: 30, counted: 30 } }),
+        table: TABLE,
+      }),
+    );
+    const table = screen.getByRole('table', { name: /^Hours by company/ });
+    const rows = within(table).getAllByRole('row');
+    expect(rows.at(-2)).toHaveTextContent('Internal requests');
+    expect(rows.at(-1)).toHaveTextContent('Deleted companies');
+    expect(rows.at(-1)).toHaveTextContent('30 min');
+  });
+
   it('shows each company with its hours, and the internal requests at the foot', async () => {
     render(await HoursCompaniesCard({ report: reportOf(), table: TABLE }));
 
@@ -127,6 +142,7 @@ describe('HoursCompaniesCard', () => {
         report: reportOf({
           companies: { items: [], total: 0, page: 1, size: 25 },
           internal: null,
+          deletedCompanies: null,
           period: { month: '2026-11', from: '2026-11-01', until: '2026-12-01' },
         }),
         table: TABLE,

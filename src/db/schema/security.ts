@@ -27,6 +27,11 @@ export const auditEvent = pgTable(
     targetUserId: uuid('target_user_id').references(() => user.id, { onDelete: 'set null' }),
     /** Which company it was about, if any. */
     companyId: uuid('company_id').references(() => company.id, { onDelete: 'set null' }),
+    /**
+     * The company's name, written only when the company is deleted for good
+     * (decision 0104), so the log still says which one it was.
+     */
+    companyName: text('company_name'),
     ip: text('ip'),
     userAgent: text('user_agent'),
     /** Extra facts, e.g. the role before and after, or the email at the time. */

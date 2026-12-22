@@ -1,13 +1,11 @@
 /**
- * @file Tells the other staff Admins that one of them planned to delete a
- * project for good (decision 0100), so a mistake, or a change made with a
- * stolen session, is noticed while it can still be cancelled. Nobody else is
- * told. One queued email per staff Admin (`deletion-planned`), read when it's
- * sent: a deletion that was cancelled meanwhile sends nothing.
+ * @file Reads the email that tells another staff Admin that a project's
+ * deletion was planned (decision 0100), when it's sent: a deletion that was
+ * cancelled or has started meanwhile sends nothing. The emails are queued by
+ * `tellStaffAdminsOfPlannedDeletion` (`src/server/planned-deletion-notice.ts`).
  */
-import { and, asc, eq, isNull, ne } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 
-import type { DatabaseTransaction } from '@/db';
 import { plannedDeletion, project, user } from '@/db/schema';
 import { deletionPlannedEmail } from '@/emails/deletion-planned';
 import { PLATFORM_ADMIN_ROLE } from '@/lib/authz/roles';
@@ -16,7 +14,7 @@ import type { Email } from '@/lib/email';
 
 import { loadEmailBrand } from '../branding';
 import type { ServiceContext } from '../context';
-import { deletionPlannedJob, type DeletionPlannedPayload, queueJobs } from '../queue';
+import type { DeletionPlannedPayload } from '../queue';
 import recipientLocale from '../recipient-locale';
 import recipientTimeFormat from '../recipient-time-format';
 import recipientTimeZone from '../recipient-time-zone';
@@ -66,42 +64,10 @@ export async function deletionPlannedEmailFor(
     locale: await recipientLocale(ctx, recipient.locale),
     timeZone: await recipientTimeZone(ctx, recipient.timeZone),
     timeFormat: await recipientTimeFormat(ctx, recipient.timeFormat),
-    project: { key, name },
+    target: { kind: 'project', key, name },
     dueAt,
     byName: byEmail === null ? null : displayName({ name: byName ?? '', email: byEmail }),
     url: `${ctx.baseUrl}/projects/${key}/settings`,
     brand: await loadEmailBrand(ctx.db),
   });
-}
-
-/**
- * Queues the email to every active staff Admin but the one who planned it,
- * in the change's transaction, so it's sent once the change has committed
- * and never for one that rolled back.
- *
- * @param tx - The change's transaction.
- * @param planned - What was planned.
- * @param planned.deletionId - The planned deletion.
- * @param planned.byUserId - Who planned it.
- */
-export async function tellStaffAdminsOfPlannedDeletion(
-  tx: DatabaseTransaction,
-  { deletionId, byUserId }: { deletionId: string; byUserId: string },
-): Promise<void> {
-  const recipients = await tx
-    .select({ id: user.id })
-    .from(user)
-    .where(
-      and(
-        eq(user.platformRole, PLATFORM_ADMIN_ROLE),
-        isNull(user.deactivatedAt),
-        ne(user.id, byUserId),
-      ),
-    )
-    .orderBy(asc(user.id));
-  await queueJobs(
-    tx,
-    deletionPlannedJob,
-    recipients.map(({ id: recipientId }) => ({ recipientId, deletionId })),
-  );
 }

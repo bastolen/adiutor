@@ -125,7 +125,7 @@ export {
   type RequestFieldValueView,
 } from './request-fields';
 export { default as changeRequestTags } from './request-tags';
-export { default as deleteRequest } from './delete';
+export { default as deleteRequest, eraseNextRequestsOf } from './delete';
 export { default as deleteRequestTextVersion } from './delete-version';
 export { default as listRequestNumbers } from './request-numbers';
 export { linkRequests, unlinkRequests } from './links';

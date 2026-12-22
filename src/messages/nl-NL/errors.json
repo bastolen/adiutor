@@ -17,7 +17,11 @@
       "wrongKey": "Dat is niet de sleutel van dit project. Controleer die en probeer het opnieuw.",
       "archiveFirst": "Archiveer het project voordat je het verwijdert.",
       "alreadyPlanned": "Het verwijderen van dit project is al gepland.",
-      "restorePlanned": "Dit project wordt binnenkort verwijderd. Een beheerder van de medewerkers moet dat eerst annuleren voordat het kan worden teruggezet."
+      "restorePlanned": "Dit project wordt binnenkort verwijderd. Een beheerder van de medewerkers moet dat eerst annuleren voordat het kan worden teruggezet.",
+      "wrongName": "Dat is niet de naam van dit bedrijf. Controleer die en probeer het opnieuw.",
+      "deactivateFirst": "Deactiveer het bedrijf voordat je het verwijdert.",
+      "companyAlreadyPlanned": "Het verwijderen van dit bedrijf is al gepland.",
+      "cancelFirst": "Dit bedrijf wordt binnenkort verwijderd. Een beheerder van de medewerkers moet dat eerst annuleren voordat het opnieuw kan worden geactiveerd."
     },
     "companyCopy": {
       "confirmationRequired": "Bevestig met je tweede stap dat jij het bent voordat je een kopie maakt of downloadt.",

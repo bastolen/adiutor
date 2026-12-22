@@ -32,6 +32,11 @@ export const PERMISSIONS = [
    * (decision 0103): staff Admins only.
    */
   'company:copy-staff',
+  /**
+   * Plan to delete a deactivated company for good, and cancel that plan (decision 0104): staff
+   * Admins only.
+   */
+  'company:delete',
   /** See every user account (the Users page and user details). */
   'users:view',
   /** Register user accounts (without companies or a staff role), who get a welcome email. */
@@ -169,6 +174,7 @@ const STAFF_IN_COMPANY: Record<PlatformRole, Permission[]> = {
     'company:deactivate',
     'company:copy',
     'company:copy-staff',
+    'company:delete',
     'members:view',
     'members:manage',
     ...STAFF_REQUEST_WORK,

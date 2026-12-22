@@ -43,6 +43,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
 import {
+  company as companyTable,
   companyCopy,
   apiToken,
   impersonation,
@@ -52,6 +53,7 @@ import {
   companySla,
   oauthApp,
   oauthGrant,
+  plannedDeletion,
   project,
   projectCompany,
   projectLabel,
@@ -182,6 +184,11 @@ import {
   setCompanyActive,
   updateCompany,
 } from './people/companies';
+import {
+  cancelCompanyDeletion,
+  countAccountsOnlyAt,
+  planCompanyDeletion,
+} from './people/company-deletion';
 import { setOwnHoursEmails } from './people/hours-emails';
 import {
   acceptInvitation,
@@ -2586,6 +2593,44 @@ function listOperations(): Operation[] {
     ['restore project (own)', (w) => restoreProject(ctx, w.actor, { project: w.projects.own })],
     ['view projects setting', (w) => getProjectsEnabled(ctx, w.actor)],
     ['change projects setting', (w) => setProjectsEnabled(ctx, w.actor, true)],
+    // A company's deletion (decision 0104) is planned once it's deactivated, and cancelled again,
+    // after which it's active again, for the rest of the world.
+    ...((['own', 'other'] as const).flatMap((which) => [
+      [
+        `count accounts only at company (${which})`,
+        (w: World) => countAccountsOnlyAt(ctx, w.actor, w[which].id),
+      ],
+      [
+        `plan to delete company (${which})`,
+        async (w: World) => {
+          // Its name as it is now: an earlier operation renames it.
+          const [deactivated] = await db
+            .update(companyTable)
+            .set({ deactivatedAt: new Date() })
+            .where(eq(companyTable.id, w[which].id))
+            .returning({ name: companyTable.name });
+          return planCompanyDeletion(ctx, w.actor, {
+            company: w[which].id,
+            confirmName: deactivated?.name ?? '',
+            deleteAccounts: false,
+          });
+        },
+      ],
+      [
+        `cancel deleting company (${which})`,
+        async (w: World) => {
+          try {
+            return await cancelCompanyDeletion(ctx, w.actor, { company: w[which].id });
+          } finally {
+            await db.delete(plannedDeletion).where(eq(plannedDeletion.companyId, w[which].id));
+            await db
+              .update(companyTable)
+              .set({ deactivatedAt: null })
+              .where(eq(companyTable.id, w[which].id));
+          }
+        },
+      ],
+    ]) satisfies [string, (w: World) => Promise<unknown>][]),
     [
       'deactivate own account',
       async (w) => {
@@ -2621,6 +2666,8 @@ const READS: ReadonlySet<string> = new Set([
   'view company hours (other)',
   'list company copies (own)',
   'list company copies (other)',
+  'count accounts only at company (own)',
+  'count accounts only at company (other)',
   'list company time (own)',
   'list company time (other)',
   'view hours report',
@@ -3451,6 +3498,14 @@ const EXPECTED: Record<string, string> = {
   'plan to delete project (other)': 'NNNNNFA',
   'cancel deleting project (own)': 'FFFFFFA',
   'cancel deleting project (other)': 'NNNNNFA',
+  // Deleting a company for good is for staff Admins alone (decision 0104). A deactivated company
+  // is gone for the people at it; the staff still find it.
+  'count accounts only at company (own)': 'FFFFFFA',
+  'count accounts only at company (other)': 'NNNFFFA',
+  'plan to delete company (own)': 'NNNFFFA',
+  'plan to delete company (other)': 'NNNFFFA',
+  'cancel deleting company (own)': 'NNNFFFA',
+  'cancel deleting company (other)': 'NNNFFFA',
   'restore project (own)': 'FFFFFAA',
   'view projects setting': 'FFFFFFA',
   'change projects setting': 'FFFFFFA',

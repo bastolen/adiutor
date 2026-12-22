@@ -17,7 +17,11 @@
       "wrongKey": "Esa no es la clave de este proyecto. Compruébala y vuelve a intentarlo.",
       "archiveFirst": "Archiva el proyecto antes de eliminarlo.",
       "alreadyPlanned": "La eliminación de este proyecto ya está programada.",
-      "restorePlanned": "Este proyecto se va a eliminar. Un administrador del personal tiene que cancelarlo antes de que se pueda restaurar."
+      "restorePlanned": "Este proyecto se va a eliminar. Un administrador del personal tiene que cancelarlo antes de que se pueda restaurar.",
+      "wrongName": "Ese no es el nombre de esta empresa. Compruébalo y vuelve a intentarlo.",
+      "deactivateFirst": "Desactiva la empresa antes de eliminarla.",
+      "companyAlreadyPlanned": "La eliminación de esta empresa ya está programada.",
+      "cancelFirst": "Esta empresa se va a eliminar. Un administrador del personal tiene que cancelarlo antes de que se pueda reactivar."
     },
     "companyCopy": {
       "confirmationRequired": "Confirma que eres tú con tu segundo paso antes de crear o descargar una copia.",

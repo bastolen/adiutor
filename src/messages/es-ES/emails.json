@@ -454,7 +454,17 @@
       "planned": "El proyecto {name} ({key}) se eliminará definitivamente después de esta fecha: {when}.",
       "goes": "Todo lo que contiene desaparece también: sus tareas, los comentarios y archivos de estas y el tiempo registrado en ellas. No se puede deshacer.",
       "cancel": "Hasta entonces, cualquier administrador del personal puede cancelarlo en los ajustes del proyecto. Si no lo esperabas, cancélalo y revisa el registro de auditoría.",
-      "button": "Abrir los ajustes del proyecto"
+      "button": "Abrir los ajustes del proyecto",
+      "company": {
+        "subject": "{name} se va a eliminar definitivamente",
+        "reason": "Recibes esto porque eres administrador del personal en {staff}: los administradores del personal reciben un aviso cada vez que otro programa la eliminación definitiva de una empresa.",
+        "heading": "{name} se va a eliminar",
+        "plannedBy": "{by} ha programado la eliminación definitiva de la empresa {name}. Se eliminará después de esta fecha: {when}.",
+        "planned": "La empresa {name} se eliminará definitivamente después de esta fecha: {when}.",
+        "goes": "Todo lo suyo desaparece también: sus solicitudes con sus respuestas, notas y archivos, sus horas reservadas y quién estaba en ella. El tiempo registrado en sus solicitudes se queda en el informe de horas. No se puede deshacer.",
+        "cancel": "Hasta entonces, cualquier administrador del personal puede cancelarlo en los ajustes de la empresa. Si no lo esperabas, cancélalo y revisa el registro de auditoría.",
+        "button": "Abrir los ajustes de la empresa"
+      }
     },
     "companyCopyFinished": {
       "ready": {

@@ -35,6 +35,7 @@ const COMPANY = {
   name: 'Adiutor Tests',
   slug: 'adiutor-tests',
   deactivatedAt: null,
+  deletionStartedAt: null,
   createdBy: null,
   createdAt: new Date('2026-11-01T09:00:00Z'),
 };

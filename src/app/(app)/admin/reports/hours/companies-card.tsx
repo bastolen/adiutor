@@ -39,7 +39,8 @@ export function timeFilePath(month: string | null): string {
 
 /**
  * The card of companies: the Month menu and the Sort menu, a table with a
- * row per company (one page of them) and the internal requests at its foot,
+ * row per company (one page of them) and, at its foot, the internal requests
+ * and the companies deleted for good,
  * the pagination, and the download for those who keep reserved hours.
  *
  * @param props - Component props.
@@ -50,7 +51,10 @@ export default async function HoursCompaniesCard({
   report,
   table,
 }: {
-  report: Pick<HoursReport, 'companies' | 'internal' | 'months' | 'period' | 'mayExport'>;
+  report: Pick<
+    HoursReport,
+    'companies' | 'internal' | 'deletedCompanies' | 'months' | 'period' | 'mayExport'
+  >;
   table: TableLinks<HoursCompanySort>;
 }) {
   const [t, tDuration, locale] = await Promise.all([
@@ -66,12 +70,12 @@ export default async function HoursCompaniesCard({
    */
   const duration = (minutes: number) => tDuration('text', hoursAndMinutes(minutes));
   const words = { duration, none: t('none') };
-  const { companies, internal, period } = report;
+  const { companies, internal, deletedCompanies, period } = report;
   const which = {
     period: period.month === null ? 'all' : 'one',
     month: period.month === null ? '' : formatMonth(period.month, locale),
   };
-  const hasRows = companies.total > 0 || internal !== null;
+  const hasRows = companies.total > 0 || internal !== null || deletedCompanies !== null;
   return (
     <Card
       id={table.section}
@@ -133,12 +137,20 @@ export default async function HoursCompaniesCard({
               </Tr>
             ))}
           </tbody>
-          {internal !== null && (
+          {(internal !== null || deletedCompanies !== null) && (
             <tfoot>
-              <Tr>
-                <Td className="wrap-anywhere">{t('internal')}</Td>
-                {hoursCells(internal, words)}
-              </Tr>
+              {internal !== null && (
+                <Tr>
+                  <Td className="wrap-anywhere">{t('internal')}</Td>
+                  {hoursCells(internal, words)}
+                </Tr>
+              )}
+              {deletedCompanies !== null && (
+                <Tr>
+                  <Td className="wrap-anywhere">{t('deletedCompanies')}</Td>
+                  {hoursCells(deletedCompanies, words)}
+                </Tr>
+              )}
             </tfoot>
           )}
         </Table>

@@ -17,7 +17,11 @@
       "wrongKey": "That isn't this project's key. Check it and try again.",
       "archiveFirst": "Archive the project before you delete it.",
       "alreadyPlanned": "This project's deletion is already planned.",
-      "restorePlanned": "This project is going to be deleted. A staff Admin has to cancel that before it can be restored."
+      "restorePlanned": "This project is going to be deleted. A staff Admin has to cancel that before it can be restored.",
+      "wrongName": "That isn't this company's name. Check it and try again.",
+      "deactivateFirst": "Deactivate the company before you delete it.",
+      "companyAlreadyPlanned": "This company's deletion is already planned.",
+      "cancelFirst": "This company is going to be deleted. A staff Admin has to cancel that before it can be reactivated."
     },
     "companyCopy": {
       "confirmationRequired": "Confirm it’s you with your second step before you make or download a copy.",
