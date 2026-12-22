@@ -6,7 +6,7 @@ sidebar:
 ---
 
 import { Steps, Code } from '@astrojs/starlight/components';
-import { DOCKER_IMAGE } from '@adiutor-sites/shared/version';
+import { DOCKER_IMAGE, SHORT_VERSION, VERSION } from '@adiutor-sites/shared/version';
 import { COMPOSE_FILE } from '../../../examples/compose';
 
 This page is for operators who run Adiutor in Docker. It covers the image, a Compose file with PostgreSQL and the background jobs, running it with plain `docker run`, migrations, the health check, the key for Server Functions, a database on the host and building the image yourself.
@@ -16,7 +16,7 @@ This page is for operators who run Adiutor in Docker. It covers the image, a Com
 Adiutor is published as one image, `bastolen/adiutor` on Docker Hub. It holds the whole application: the built app, its scripts and migrations, and every dependency. The same image serves the site, runs the background jobs and runs every command, such as migrations and the first-run setup. Why it isn't two images is in [the decision record](https://github.com/bastolen/adiutor/blob/main/docs/decisions/0013-one-docker-image-with-the-whole-application.md).
 
 - **Public.** Pulling it needs no login.
-- **Tags.** Every release is published for amd64 and arm64 under its version (for example `0.5.0`), its minor line (`0.5`, which moves to `0.5.1` when that's out) and `latest`. Use the exact version, as the examples here do, so an upgrade is a change you make on purpose.
+- **Tags.** Every release is published for amd64 and arm64 under its version (<code>{VERSION}</code>), its minor line (<code>{SHORT_VERSION}</code>, which moves with every fix), its major line (<code>{VERSION.split('.')[0]}</code>, which moves with every new feature too) and `latest`. Use the exact version, as the examples here do, so an upgrade is a change you make on purpose: whichever tag you pull, a new release needs its [migrations](#migrations).
 - **No database inside.** You provide PostgreSQL 18. The image never migrates on its own: you run the migrations as part of each release ([Migrations](#migrations)).
 - **Development dependencies stay in.** The commands you run on the server need them. Don't build a slimmer image without them.
 - **Unprivileged.** It runs as the `node` user on port 3000 (`PORT` changes it) with `NODE_ENV=production`. The application's own files belong to root. Only the folder where Next.js keeps its caches, and `/data/attachments` for a volume of attached files, can be written to, so a flaw that lets the server write files can't change the application's code.
@@ -124,7 +124,7 @@ With Compose, that is `docker compose run --rm app pnpm db:migrate`. Until you d
 - The image's own health check calls it, so `docker ps` shows the container as healthy or unhealthy.
 - A database host that doesn't answer at all makes it answer 503 after 10 seconds, rather than hanging.
 - It works signed out and says nothing more than that. The reason goes to the logs as the migration state or an error code, never connection details. See [Logs and errors](/self-hosting/logs-and-errors/).
-- It says which version runs only to a staff Admin signed in in the same browser: `{"status":"ok","version":"0.6.0"}`, or `{"status":"ok","commit":"d1af0a4"}` for a build that isn't a release (see [`ADIUTOR_COMMIT`](/reference/environment-variables/#building)). Set `HEALTH_SHOWS_VERSION=true` to tell everyone, for example a monitor that checks an upgrade went out. Staff Admins also see it at the bottom of the sidebar.
+- It says which version runs only to a staff Admin signed in in the same browser: `{"status":"ok","version":"1.0.0"}`, or `{"status":"ok","commit":"d1af0a4"}` for a build that isn't a release (see [`ADIUTOR_COMMIT`](/reference/environment-variables/#building)). Set `HEALTH_SHOWS_VERSION=true` to tell everyone, for example a monitor that checks an upgrade went out. Staff Admins also see it at the bottom of the sidebar.
 - It's never cached.
 
 ## The Server Functions key
