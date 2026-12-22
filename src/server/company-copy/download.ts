@@ -24,6 +24,7 @@ import type { ServiceContext } from '../context';
 import { notFoundError, ServiceError } from '../errors';
 import { assertRateLimit, RATE_LIMITS } from '../rate-limit';
 import { attachmentKey, type FileStorage, StorageError } from '../storage';
+import { copyPermission } from './copies';
 
 /** The file that names what couldn't be read. */
 const LEFT_OUT = 'left-out';
@@ -234,15 +235,16 @@ async function writePart(
  * Opens a part of a copy for downloading, and records that it was.
  *
  * @param ctx - Service context.
- * @param actor - The acting user; needs `company:copy`, and a confirmation with their second step
- *   from the last 15 minutes.
+ * @param actor - The acting user; needs `company:copy`, for the staff's copy also
+ *   `company:copy-staff`, and a confirmation with their second step from the last 15 minutes.
  * @param input - What to download.
  * @param input.company - The company's ID or URL name.
  * @param input.copy - The copy's ID.
  * @param input.part - The part, from 1, as the address has it.
  * @returns The part's name, and how to write it.
  * @throws {ServiceError} `signed_in_as` while signed in as someone, `not_found` (also for a copy
- *   that isn't ready, is over, or is another company's), `forbidden`, `confirmation_required`,
+ *   that isn't ready, is over, is another company's, or is the staff's for someone without
+ *   `company:copy-staff`), `forbidden`, `confirmation_required`,
  *   `rate_limited` past `RATE_LIMITS.companyCopyDownloadsPerUser`.
  */
 export default async function openCompanyCopy(
@@ -259,7 +261,12 @@ export default async function openCompanyCopy(
     throw notFoundError();
   }
   const [copy] = await ctx.db
-    .select({ id: companyCopy.id, parts: companyCopy.parts, createdAt: companyCopy.createdAt })
+    .select({
+      id: companyCopy.id,
+      kind: companyCopy.kind,
+      parts: companyCopy.parts,
+      createdAt: companyCopy.createdAt,
+    })
     .from(companyCopy)
     .where(
       and(
@@ -269,7 +276,8 @@ export default async function openCompanyCopy(
         gt(companyCopy.endsAt, sql`now()`),
       ),
     );
-  if (!copy || part > copy.parts) {
+  // The staff's copy is "not found" for a company's Admin, as it's never on their list.
+  if (!copy || part > copy.parts || !access.permissions.has(copyPermission(copy.kind))) {
     throw notFoundError();
   }
   if (needsRecentConfirmation(actor)) {
@@ -290,11 +298,12 @@ export default async function openCompanyCopy(
     actorUserId: actor.id,
     targetUserId: null,
     companyId: access.company.id,
-    details: { part },
+    details: { part, kind: copy.kind },
   });
 
   const day = copy.createdAt.toISOString().slice(0, 10);
-  const name = `${access.company.slug}-${day}`;
+  const name =
+    copy.kind === 'staff' ? `${access.company.slug}-staff-${day}` : `${access.company.slug}-${day}`;
   // Each part its own list, since people unpack the parts into one folder.
   const leftOut = copy.parts === 1 ? `${LEFT_OUT}.txt` : `${LEFT_OUT}-${part}.txt`;
   return {

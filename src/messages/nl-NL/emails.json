@@ -459,18 +459,22 @@
     "companyCopyFinished": {
       "ready": {
         "subject": "De kopie van de gegevens van {company} is klaar",
-        "heading": "De kopie van de gegevens van {company} is klaar",
         "body": "Je kunt de kopie die je hebt aangevraagd downloaden tot {when}. Daarna wordt die verwijderd.",
         "careful": "Er staan gesprekken, bestanden en namen en e-mailadressen van mensen in, dus bewaar de kopie op een veilige plek.",
         "button": "Naar de kopie"
       },
       "failed": {
         "subject": "De kopie van de gegevens van {company} kon niet worden gemaakt",
-        "heading": "De kopie van de gegevens van {company} kon niet worden gemaakt",
         "body": "Er ging iets mis bij het maken van de kopie die je hebt aangevraagd. Je kunt het opnieuw proberen.",
         "button": "Opnieuw proberen"
       },
-      "reason": "Je krijgt deze e-mail omdat je deze kopie bij {staff} hebt aangevraagd."
+      "reason": "Je krijgt deze e-mail omdat je deze kopie bij {staff} hebt aangevraagd.",
+      "staff": {
+        "readySubject": "De kopie voor de medewerkers van de gegevens van {company} is klaar",
+        "failedSubject": "De kopie voor de medewerkers van de gegevens van {company} kon niet worden gemaakt",
+        "careful": "Er staat alles in wat de medewerkers over dit bedrijf zien, interne notities ook, dus bewaar hem op een veilige plek en geef hem niet door aan het bedrijf.",
+        "reason": "Je krijgt deze e-mail omdat je deze kopie hebt aangevraagd."
+      }
     }
   }
 }

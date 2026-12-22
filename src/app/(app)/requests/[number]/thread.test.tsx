@@ -322,12 +322,20 @@ describe('Thread', () => {
     ],
     [
       'linking a request',
-      { kind: 'link', to: 'linked', related: { number: 12, title: 'The printer is broken' } },
+      {
+        kind: 'link',
+        to: 'linked',
+        related: { number: 12, title: 'The printer is broken', companyId: null },
+      },
       'Linked this request to AD-12: The printer is broken.',
     ],
     [
       'removing a link',
-      { kind: 'link', to: 'unlinked', related: { number: 12, title: 'The printer is broken' } },
+      {
+        kind: 'link',
+        to: 'unlinked',
+        related: { number: 12, title: 'The printer is broken', companyId: null },
+      },
       'Removed the link to AD-12: The printer is broken.',
     ],
     [
@@ -337,12 +345,20 @@ describe('Thread', () => {
     ],
     [
       'merging this request into another',
-      { kind: 'merge', to: 'into', related: { number: 12, title: 'The printer is broken' } },
+      {
+        kind: 'merge',
+        to: 'into',
+        related: { number: 12, title: 'The printer is broken', companyId: null },
+      },
       'Merged this request into AD-12: The printer is broken.',
     ],
     [
       'merging another request into this one',
-      { kind: 'merge', to: 'from', related: { number: 13, title: 'Printer broken' } },
+      {
+        kind: 'merge',
+        to: 'from',
+        related: { number: 13, title: 'Printer broken', companyId: null },
+      },
       'Merged AD-13: Printer broken into this request.',
     ],
     [
@@ -423,7 +439,7 @@ describe('Thread', () => {
             entryOf('1', {
               kind: 'link',
               to: 'linked',
-              related: { number: 12, title: 'The printer is broken' },
+              related: { number: 12, title: 'The printer is broken', companyId: null },
             }),
           ],
         })}

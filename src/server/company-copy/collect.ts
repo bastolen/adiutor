@@ -1,10 +1,12 @@
 /**
- * @file What each step of making a copy collects (decision 0102): the
- * company's requests a few at a time, then its people, its reserved hours,
- * and last what the copy is. Everything is read through the services the
- * company's own pages use, as the copy's reader (`reader.ts`).
+ * @file What each step of making a copy collects (decisions 0102 and 0103):
+ * the company's requests a few at a time, then its projects and their tasks
+ * (`collect-projects.ts`), its people, its reserved hours, and last what the
+ * copy is. Everything is read through the services the company's own pages
+ * use, as the copy's reader (`reader.ts`): an Admin of the company for its
+ * copy, a staff Admin for the staff's.
  */
-import type { CompanyCopyStage } from '@/lib/company-copy';
+import type { CompanyCopyKind, CompanyCopyStage } from '@/lib/company-copy';
 import { csvCell, csvSeparator, type CsvValue, toCsv } from '@/lib/csv';
 import type { Locale } from '@/lib/i18n/locales';
 import translator from '@/lib/i18n/translator';
@@ -17,12 +19,14 @@ import type { ServiceContext } from '../context';
 import { ServiceError } from '../errors';
 import { type CompanyTimeRow, listCompanyTime } from '../hours';
 import { listMembers } from '../people/members';
+import { listStaff } from '../people/staff';
 import {
   getRequest,
   listRequestNumbers,
   type RequestDetail,
   type RequestPerson,
 } from '../requests';
+import collectProjects from './collect-projects';
 import type { NewEntry } from './parts';
 import requestEntries, { jsonFile } from './request-json';
 
@@ -40,14 +44,21 @@ const ROWS_PER_READ = 100;
 
 /** What a step knows about the copy it works on. */
 export interface CopyToMake {
+  /** Whose copy it is. */
+  kind: CompanyCopyKind;
   /** Who reads: the copy's reader, never whoever asked. */
   reader: Actor;
   /** The company. */
   company: { id: string; name: string; slug: string };
   /** When the copy was asked for. */
   askedAt: Date;
-  /** The number of the request to go on after; 0 at the start. */
+  /**
+   * The number to go on after: a request's, or in the projects stage a task's in `projectKey`;
+   * 0 at the start.
+   */
   after: number;
+  /** In the projects stage, the project the step works on; `null` to start with the first. */
+  projectKey: string | null;
   /** The language of whoever asked, for the lists' headings. */
   locale: Locale;
   /** The staff's name, for someone on their side without a name. */
@@ -62,8 +73,10 @@ export interface Collected {
   entries: NewEntry[];
   /** How many requests are among it. */
   requests: number;
+  /** How many tasks are among it; none when left out. */
+  tasks?: number;
   /** The next step, or `null` when the copy is complete. */
-  next: { stage: CompanyCopyStage; after: number } | null;
+  next: { stage: CompanyCopyStage; after: number; projectKey?: string } | null;
 }
 
 /**
@@ -211,7 +224,7 @@ const collectRequests: Collector = async (ctx, copy) => {
     // eslint-disable-next-line no-await-in-loop -- One request at a time: each makes many queries of its own.
     const found = await wholeRequest(ctx, copy.reader, number);
     if (found) {
-      entries.push(...requestEntries(copy.context, found.request, found.entries));
+      entries.push(...requestEntries(copy.context, found.request, found.entries, copy.company.id));
       rows.push(requestRow(copy, found.request));
     }
     after = number;
@@ -248,12 +261,60 @@ const collectRequests: Collector = async (ctx, copy) => {
   return {
     entries,
     requests: rows.length,
-    next: complete ? { stage: 'people', after: 0 } : { stage: 'requests', after },
+    next: complete ? { stage: 'projects', after: 0 } : { stage: 'requests', after },
   };
 };
 
 /**
- * The people at the company, as its Users tab lists them to its Admins.
+ * For the staff's copy (decision 0103), the staff by name and staff role, never their email
+ * addresses: `staff.json` and `staff.csv`.
+ *
+ * @param ctx - Service context.
+ * @param copy - The copy.
+ * @returns The entries; none for the company's copy.
+ */
+async function staffEntries(ctx: ServiceContext, copy: CopyToMake): Promise<NewEntry[]> {
+  if (copy.kind !== 'staff') {
+    return [];
+  }
+  const { locale } = copy;
+  const staff = await everyRow(async (page) => {
+    const found = await listStaff(ctx, copy.reader, { page, size: ROWS_PER_READ });
+    return { ...found, items: found.items.map((member) => ({ ...member, id: member.userId })) };
+  });
+  const t = translator(locale, 'companies.data.file');
+  const tRoles = translator(locale, 'roles');
+  return [
+    {
+      path: 'staff.json',
+      content: jsonFile(
+        staff.map(({ name, role, deactivatedAt }) => ({
+          name,
+          role,
+          deactivated: deactivatedAt !== null,
+        })),
+      ),
+    },
+    {
+      path: 'staff.csv',
+      content: toCsv(
+        [
+          [t('name'), t('role'), t('deactivated')],
+          ...staff.map(({ name, role, deactivatedAt }) => [
+            name,
+            tRoles(`${role}.label`),
+            deactivatedAt === null ? t('no') : t('yes'),
+          ]),
+        ],
+        csvSeparator(locale),
+      ),
+    },
+  ];
+}
+
+/**
+ * The people at the company, as its Users tab lists them to its Admins, and
+ * for the staff's copy the staff too.
  *
  * @param ctx - Service context.
  * @param copy - The copy.
@@ -264,10 +325,12 @@ const collectPeople: Collector = async (ctx, copy) => {
   const people = await everyRow((page) =>
     listMembers(ctx, copy.reader, copy.company.id, { page, size: ROWS_PER_READ }),
   );
+  const staff = await staffEntries(ctx, copy);
   const t = translator(locale, 'companies.data.file');
   const tRoles = translator(locale, 'roles');
   return {
     entries: [
+      ...staff,
       {
         path: 'people.json',
         content: jsonFile(
@@ -323,9 +386,11 @@ function timeRow(copy: CopyToMake, row: CompanyTimeRow): CsvValue[] {
 }
 
 /**
- * The company's reserved hours and the time it sees, as its Hours tab shows
- * them to its Admins; nothing while logging time is off or before it has a
- * bundle.
+ * The company's reserved hours and its logged time as the copy's reader sees
+ * them: for the company's copy as its Hours tab shows them to its Admins
+ * (nothing before it has a bundle), for the staff's copy as the staff see
+ * them, notes of bundles and time that doesn't count included; nothing while
+ * logging time is off.
  *
  * @param ctx - Service context.
  * @param copy - The copy.
@@ -351,7 +416,7 @@ const collectHours: Collector = async (ctx, copy) => {
           path: 'hours.json',
           content: jsonFile({
             ...data,
-            // Which view of the hours this is says nothing here: it's always the company's.
+            // Which view of the hours this is: `about.json` says whose copy it is.
             audience: undefined,
             time: time.map((row) => ({
               id: row.id,
@@ -409,7 +474,7 @@ const collectAbout: Collector = async (_ctx, copy) => ({
     {
       path: 'about.json',
       content: jsonFile({
-        copy: 'company',
+        copy: copy.kind,
         company: { id: copy.company.id, name: copy.company.name },
         askedAt: copy.askedAt.toISOString(),
         finishedAt: new Date().toISOString(),
@@ -424,6 +489,7 @@ const collectAbout: Collector = async (_ctx, copy) => ({
 /** What each stage collects. */
 const COLLECTORS: Record<CompanyCopyStage, Collector> = {
   requests: collectRequests,
+  projects: collectProjects,
   people: collectPeople,
   hours: collectHours,
   about: collectAbout,

@@ -134,6 +134,8 @@ export interface LockedTask {
  *   take turns and never deadlock.
  * @param options.projectLock - How the project's row is locked: `share`, or `no key update` for a
  *   change that must be the only one to any of its tasks while it runs (deleting one).
+ * @param options.forgetsCopies - Take the lock of the copies of companies' data before the
+ *   project's row, for a deletion for good that calls `forgetProjectCopies` (decision 0103).
  * @returns What the change returns.
  * @throws {ServiceError} `forbidden` when the actor lost the permission meanwhile, `invalid`
  *   (`errors.projects.archived`) when the project was archived meanwhile, `not_found` when it or
@@ -149,10 +151,12 @@ export function changeTask<T>(
     alsoLock = [],
     alsoLockTasks = [],
     projectLock = 'share',
+    forgetsCopies = false,
   }: {
     alsoLock?: readonly string[];
     alsoLockTasks?: readonly string[];
     projectLock?: 'no key update' | 'share';
+    forgetsCopies?: boolean;
   } = {},
 ): Promise<T> {
   return ctx.db.transaction(async (tx) => {
@@ -160,6 +164,7 @@ export function changeTask<T>(
       alsoLock,
       throughCompanies: true,
       projectLock,
+      forgetsCopies,
     });
     // Postgres locks the rows as the sort hands them over: in ID order.
     const rows = await tx

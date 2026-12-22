@@ -98,6 +98,8 @@ describe('staff in companies they are not members of', () => {
       [
         // A copy of the company's data is for staff Admins and its own Admins (decision 0102).
         'company:copy',
+        // The staff's copy, with what only the staff see, is for staff Admins alone (decision 0103).
+        'company:copy-staff',
         'company:deactivate',
         'company:update',
         'company:view',

@@ -64,6 +64,7 @@ describe('database rules', () => {
     'app_error_route_type_valid',
     'app_error_source_valid',
     'brand_image_kind_valid',
+    'company_copy_kind_valid',
     'company_copy_locale_valid',
     'company_copy_stage_valid',
     'company_copy_state_valid',

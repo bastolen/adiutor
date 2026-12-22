@@ -40,6 +40,11 @@ export interface LinkedRequestView {
   status: RequestStatus;
   /** Its company's name, or `null` for an internal request. */
   company: string | null;
+  /**
+   * Its company's ID, or `null` for an internal request: the staff's copy of a company's data
+   * names a request of another company by its number only (decision 0103).
+   */
+  companyId: string | null;
 }
 
 /**
@@ -60,6 +65,7 @@ export async function linkedRequests(
       title: request.title,
       status: request.status,
       company: company.name,
+      companyId: request.companyId,
     })
     .from(requestLink)
     .innerJoin(

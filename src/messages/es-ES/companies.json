@@ -138,7 +138,16 @@
         "description": "Qué se hizo",
         "deletedRequest": "Una solicitud eliminada",
         "yes": "Sí",
-        "no": "No"
+        "no": "No",
+        "project": "Proyecto",
+        "priority": "Prioridad",
+        "milestone": "Hito",
+        "labels": "Etiquetas",
+        "dueOn": "Fecha límite",
+        "createdAt": "Creada (UTC)",
+        "estimate": "Estimación (minutos)",
+        "logged": "Registrado (minutos)",
+        "deactivated": "Desactivado"
       }
     },
     "members": {

@@ -16,6 +16,7 @@ import type { ServiceContext } from '../context';
 import recipientLocale from '../recipient-locale';
 import recipientTimeFormat from '../recipient-time-format';
 import recipientTimeZone from '../recipient-time-zone';
+import { copyPermission } from './copies';
 
 /**
  * Reads the email about a finished copy.
@@ -44,7 +45,7 @@ export default async function companyCopyEmailFor(
     companyRole: found.role,
     company: { deactivated: found.company.deactivatedAt !== null },
   });
-  if (!permissions.has('company:copy')) {
+  if (!permissions.has(copyPermission(copy.kind))) {
     return null;
   }
   return companyCopyFinishedEmail(person.email, {
@@ -54,6 +55,7 @@ export default async function companyCopyEmailFor(
     timeFormat: await recipientTimeFormat(ctx, person.timeFormat),
     company: found.company.name,
     ready: copy.state === 'ready',
+    forStaff: copy.kind === 'staff',
     endsAt: found.copy.endsAt,
     url: `${ctx.baseUrl}/companies/${found.company.slug}/data`,
     brand: await loadEmailBrand(ctx.db),

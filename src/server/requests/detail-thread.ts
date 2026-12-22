@@ -161,6 +161,12 @@ export interface EntryRelatedView {
   number: number;
   /** Its title now. */
   title: string;
+  /**
+   * Its company's ID, or `null` for an internal request, for readers who see what's internal (the
+   * staff) only: the staff's copy of a company's data names a request of another company by its
+   * number only (decision 0103). Left out for everyone else.
+   */
+  companyId?: string | null;
 }
 
 /** The tag a `tags` entry is about, as it is now: tags are never deleted. */
@@ -280,7 +286,11 @@ function loadEntries(
       field: { name: requestField.name, kind: requestField.kind },
       fromChoices: choiceNames(requestEntry.fromValue),
       toChoices: choiceNames(requestEntry.toValue),
-      related: { number: relatedRequest.number, title: relatedRequest.title },
+      related: {
+        number: relatedRequest.number,
+        title: relatedRequest.title,
+        companyId: relatedRequest.companyId,
+      },
     })
     .from(requestEntry)
     .leftJoin(user, eq(requestEntry.authorId, user.id))
@@ -528,6 +538,13 @@ export function entryView(page: PageContext, row: EntryRow): RequestEntryView {
     // A change of a field always has its field (a check of the database's).
     field: aboutField && field ? fieldChange(field, entry, fromChoices, toChoices) : null,
     // A `link` entry's other request may be gone, with its company: the page then says so.
-    related: (entry.kind === 'link' || entry.kind === 'merge') && related ? related : null,
+    related:
+      (entry.kind === 'link' || entry.kind === 'merge') && related
+        ? {
+            number: related.number,
+            title: related.title,
+            ...(reader.internal && { companyId: related.companyId }),
+          }
+        : null,
   };
 }

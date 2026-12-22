@@ -16,7 +16,7 @@
  * file on it for the Files card (`attachments.ts`, decision 0089), and with
  * its estimate and the time logged on it (`time.ts`, decision 0093).
  */
-import { and, count, desc, eq, inArray, isNull, lte, or, type SQL, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, lte, or, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { task, taskEntry, taskTextVersion, user } from '@/db/schema';
@@ -437,6 +437,10 @@ export function taskPerson(
  * @param ref - The task, as its address names it (`ABC-12`, in any case).
  * @param options - What the page asks for.
  * @param options.earlier - How many earlier chunks of the history to add (`?earlier=n`).
+ * @param options.window - For a copy of a company's data (decisions 0102 and 0103): a window of
+ *   the history, the oldest first, instead of the newest chunks a page shows.
+ * @param options.window.offset - How many entries to skip.
+ * @param options.window.limit - How many to load.
  * @returns The task.
  * @throws {ServiceError} `not_found` if it doesn't exist, the reader can't see its project or
  *   projects are off.
@@ -445,7 +449,7 @@ export async function getTask(
   ctx: ServiceContext,
   actor: Actor,
   ref: string,
-  options: { earlier?: number } = {},
+  options: { earlier?: number; window?: { offset: number; limit: number } } = {},
 ): Promise<TaskView> {
   const access = await getTaskAccess(ctx.db, actor, ref);
   const { task: found, project, permissions } = access;
@@ -521,8 +525,14 @@ export async function getTask(
         and(eq(entryTask.id, taskEntry.otherTaskId), eq(entryTask.projectId, found.projectId)),
       )
       .where(eq(taskEntry.taskId, found.id))
-      .orderBy(desc(taskEntry.createdAt), desc(taskEntry.id))
-      .limit(TASK_HISTORY_CHUNK * (earlier + 1)),
+      // A window is read oldest first, so entries added meanwhile come after it, never shift it.
+      .orderBy(
+        ...(options.window
+          ? [asc(taskEntry.createdAt), asc(taskEntry.id)]
+          : [desc(taskEntry.createdAt), desc(taskEntry.id)]),
+      )
+      .limit(options.window?.limit ?? TASK_HISTORY_CHUNK * (earlier + 1))
+      .offset(options.window?.offset ?? 0),
     ctx.db
       .select({
         text: task.description,

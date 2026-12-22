@@ -79,6 +79,7 @@ export { changeTaskLabels, type TaskLabelsChangeResult, type TaskLabelView } fro
 export { linkTask, type TaskLinkChangeResult, unlinkTask } from './links';
 export { listTasks, type ListTasksOptions, type TaskListItem, type TaskSearchFound } from './list';
 export { listTaskMentionable, type MentionableTaskPerson } from './mentions';
+export { default as listTaskNumbers } from './numbers';
 export { setTaskMilestone, type TaskMilestoneView } from './milestone';
 export {
   CLOSED_MILESTONES_SHOWN,

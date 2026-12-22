@@ -459,18 +459,22 @@
     "companyCopyFinished": {
       "ready": {
         "subject": "La copia de los datos de {company} está lista",
-        "heading": "La copia de los datos de {company} está lista",
         "body": "Puedes descargar la copia que pediste hasta el {when}. Después se elimina.",
         "careful": "Contiene conversaciones, archivos y nombres y direcciones de correo de personas, así que guárdala en un lugar seguro.",
         "button": "Ir a la copia"
       },
       "failed": {
         "subject": "No se pudo crear la copia de los datos de {company}",
-        "heading": "No se pudo crear la copia de los datos de {company}",
         "body": "Algo salió mal al crear la copia que pediste. Puedes volver a intentarlo.",
         "button": "Volver a intentarlo"
       },
-      "reason": "Recibes este correo porque pediste esta copia a {staff}."
+      "reason": "Recibes este correo porque pediste esta copia a {staff}.",
+      "staff": {
+        "readySubject": "La copia del personal de los datos de {company} está lista",
+        "failedSubject": "No se ha podido hacer la copia del personal de los datos de {company}",
+        "careful": "Contiene todo lo que el personal ve de esta empresa, también las notas internas, así que guárdala en un lugar seguro y no se la pases a la empresa.",
+        "reason": "Recibes este correo porque pediste esta copia."
+      }
     }
   }
 }

@@ -19,8 +19,20 @@ const DETAIL = { number: 142, prefix: 'AD' } as RequestDetail;
 
 /** Two linked requests: one of a company, one internal. */
 const LINKS: LinkedRequestView[] = [
-  { number: 12, title: 'The printer is broken', status: 'in_progress', company: 'Adiutor Tests' },
-  { number: 150, title: 'Replace the office printers', status: 'done', company: null },
+  {
+    number: 12,
+    title: 'The printer is broken',
+    status: 'in_progress',
+    company: 'Adiutor Tests',
+    companyId: '019b0000-0000-7000-8000-000000000001',
+  },
+  {
+    number: 150,
+    title: 'Replace the office printers',
+    status: 'done',
+    company: null,
+    companyId: null,
+  },
 ];
 
 /**

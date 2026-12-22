@@ -138,7 +138,16 @@
         "description": "What was done",
         "deletedRequest": "A deleted request",
         "yes": "Yes",
-        "no": "No"
+        "no": "No",
+        "project": "Project",
+        "priority": "Priority",
+        "milestone": "Milestone",
+        "labels": "Labels",
+        "dueOn": "Due",
+        "createdAt": "Created (UTC)",
+        "estimate": "Estimate (minutes)",
+        "logged": "Logged (minutes)",
+        "deactivated": "Deactivated"
       }
     },
     "members": {

@@ -89,10 +89,22 @@ describe('linkRequests', () => {
     expect((await storedRequest(one.id))?.lastActivityAt).toEqual(at);
     expect((await storedRequest(other.id))?.lastActivityAt).toEqual(at);
     expect(await linkedRequests(db, one.id)).toEqual([
-      { number: other.number, title: other.title, status: other.status, company: null },
+      {
+        number: other.number,
+        title: other.title,
+        status: other.status,
+        company: null,
+        companyId: null,
+      },
     ]);
     expect(await linkedRequests(db, other.id)).toEqual([
-      { number: one.number, title: one.title, status: one.status, company: company.name },
+      {
+        number: one.number,
+        title: one.title,
+        status: one.status,
+        company: company.name,
+        companyId: company.id,
+      },
     ]);
   });
 
@@ -247,7 +259,12 @@ describe('linkRequests', () => {
     expect(staffView.links?.map(({ number }) => number)).toEqual([other.number]);
     expect(
       staffView.entries.filter(({ kind }) => kind === 'link').map(({ related }) => related),
-    ).toEqual(expect.arrayContaining([null, { number: other.number, title: other.title }]));
+    ).toEqual(
+      expect.arrayContaining([
+        null,
+        { number: other.number, title: other.title, companyId: other.companyId },
+      ]),
+    );
 
     const companyView = await getRequest(ctx, client, one.id);
     expect(companyView.links).toBeNull();

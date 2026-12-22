@@ -23,6 +23,8 @@ export interface CompanyCopyFinishedEmailProps extends EmailBaseProps {
   company: string;
   /** Whether the copy is ready; otherwise it couldn't be made. */
   ready: boolean;
+  /** Whether it's the staff's copy (decision 0103), with what only the staff see. */
+  forStaff?: boolean;
   /** Until when it can be downloaded (shown in the recipient's language and zone, named). */
   endsAt: Date;
   /** The recipient's time zone, e.g. `Europe/Amsterdam`. */
@@ -40,14 +42,19 @@ export interface CompanyCopyFinishedEmailProps extends EmailBaseProps {
  * @param props.locale - The recipient's language.
  * @param props.company - The company's name.
  * @param props.ready - Whether the copy is ready.
+ * @param props.forStaff - Whether it's the staff's copy.
  * @returns The subject, in the recipient's language.
  */
 function subjectOf({
   locale,
   company,
   ready,
-}: Pick<CompanyCopyFinishedEmailProps, 'locale' | 'company' | 'ready'>): string {
+  forStaff = false,
+}: Pick<CompanyCopyFinishedEmailProps, 'locale' | 'company' | 'ready' | 'forStaff'>): string {
   const t = translator(locale, 'emails.companyCopyFinished');
+  if (forStaff) {
+    return ready ? t('staff.readySubject', { company }) : t('staff.failedSubject', { company });
+  }
   return ready ? t('ready.subject', { company }) : t('failed.subject', { company });
 }
 
@@ -59,6 +66,7 @@ export default function CompanyCopyFinishedEmail({
   appUrl,
   company,
   ready,
+  forStaff = false,
   endsAt,
   timeZone,
   timeFormat,
@@ -68,25 +76,29 @@ export default function CompanyCopyFinishedEmail({
   brand = undefined,
 }: CompanyCopyFinishedEmailProps) {
   const t = translator(locale, 'emails.companyCopyFinished');
+  // The heading says what the subject says.
+  const heading = subjectOf({ locale, company, ready, forStaff });
   const colours = emailColours(brand);
   return (
     <EmailLayout
-      preview={subjectOf({ locale, company, ready })}
+      preview={heading}
       appUrl={appUrl}
       locale={locale}
       logoSrc={logoSrc}
       brand={brand}
-      reason={t('reason', { staff: emailName(brand) })}
+      reason={forStaff ? t('staff.reason') : t('reason', { staff: emailName(brand) })}
     >
-      <EmailHeading colours={colours}>
-        {ready ? t('ready.heading', { company }) : t('failed.heading', { company })}
-      </EmailHeading>
+      <EmailHeading colours={colours}>{heading}</EmailHeading>
       <EmailParagraph colours={colours}>
         {ready
           ? t('ready.body', { when: formatDateTime(endsAt, locale, timeZone, timeFormat) })
           : t('failed.body')}
       </EmailParagraph>
-      {ready && <EmailParagraph colours={colours}>{t('ready.careful')}</EmailParagraph>}
+      {ready && (
+        <EmailParagraph colours={colours}>
+          {forStaff ? t('staff.careful') : t('ready.careful')}
+        </EmailParagraph>
+      )}
       <EmailButton colours={colours} href={url}>
         {ready ? t('ready.button') : t('failed.button')}
       </EmailButton>

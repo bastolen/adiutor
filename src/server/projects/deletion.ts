@@ -29,6 +29,7 @@ import type { Actor } from '../actor';
 import { recordEvent } from '../audit';
 import type { ServiceContext } from '../context';
 import { ServiceError } from '../errors';
+import { forgetProjectCopies, lockCompanyCopies } from '../forget-company-copies';
 import { assertMayChange, getProjectAccess, lockProjectForChange } from './access';
 import { tellStaffAdminsOfPlannedDeletion } from './deletion-notice';
 import { lockProjectKeys } from './projects';
@@ -175,7 +176,8 @@ export async function nextProjectToDelete(
 /**
  * Starts a project's deletion if it's still planned, due and archived while
  * its row is locked, so it takes turns with cancelling it. One that was
- * started before stays started.
+ * started before stays started. Starting it throws away the copies of
+ * companies' data that could hold the project (`forgetProjectCopies`).
  *
  * @param ctx - Service context, or just a database client.
  * @param ctx.db - The database.
@@ -187,8 +189,14 @@ export async function startProjectDeletion(
   projectId: string,
 ): Promise<boolean> {
   return ctx.db.transaction(async (tx) => {
+    // Before the project's row (step 6 of "Lock order"): a copy started meanwhile waits for this.
+    await lockCompanyCopies(tx);
     const [locked] = await tx
-      .select({ archivedAt: project.archivedAt, startedAt: project.deletionStartedAt })
+      .select({
+        key: project.key,
+        archivedAt: project.archivedAt,
+        startedAt: project.deletionStartedAt,
+      })
       .from(project)
       .where(eq(project.id, projectId))
       .for('no key update');
@@ -205,6 +213,9 @@ export async function startProjectDeletion(
     if (!due) {
       return false;
     }
+    // From now on the project is "not found", so no later copy has it; the copies that could
+    // have it go now (decision 0103).
+    await forgetProjectCopies(tx, { id: projectId, key: locked.key });
     await tx
       .update(project)
       .set({ deletionStartedAt: sql`now()` })

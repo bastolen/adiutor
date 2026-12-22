@@ -138,7 +138,16 @@
         "description": "Wat er is gedaan",
         "deletedRequest": "Een verwijderd verzoek",
         "yes": "Ja",
-        "no": "Nee"
+        "no": "Nee",
+        "project": "Project",
+        "priority": "Prioriteit",
+        "milestone": "Mijlpaal",
+        "labels": "Labels",
+        "dueOn": "Deadline",
+        "createdAt": "Aangemaakt (UTC)",
+        "estimate": "Schatting (minuten)",
+        "logged": "Gelogd (minuten)",
+        "deactivated": "Gedeactiveerd"
       }
     },
     "members": {

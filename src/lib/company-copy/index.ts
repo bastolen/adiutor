@@ -10,8 +10,17 @@ export const COMPANY_COPY_STATES = ['making', 'ready', 'failed'] as const;
 /** A copy's state. */
 export type CompanyCopyState = (typeof COMPANY_COPY_STATES)[number];
 
+/**
+ * Whose copy it is (decision 0103): the company's, read as an Admin of that
+ * company, or the staff's, read as a staff Admin and only for staff Admins.
+ */
+export const COMPANY_COPY_KINDS = ['company', 'staff'] as const;
+
+/** A copy's kind. */
+export type CompanyCopyKind = (typeof COMPANY_COPY_KINDS)[number];
+
 /** What a copy collects, one after the other. */
-export const COMPANY_COPY_STAGES = ['requests', 'people', 'hours', 'about'] as const;
+export const COMPANY_COPY_STAGES = ['requests', 'projects', 'people', 'hours', 'about'] as const;
 
 /** What a copy's next step collects. */
 export type CompanyCopyStage = (typeof COMPANY_COPY_STAGES)[number];
@@ -19,7 +28,7 @@ export type CompanyCopyStage = (typeof COMPANY_COPY_STAGES)[number];
 /** How many days a copy can be downloaded, from when it's ready. */
 export const COMPANY_COPY_DAYS = 7;
 
-/** How many copies of one company can be made in 24 hours. */
+/** How many copies of each kind of one company can be made in 24 hours. */
 export const COMPANY_COPIES_PER_DAY = 3;
 
 /** After how many hours a copy that still isn't ready counts as failed. */

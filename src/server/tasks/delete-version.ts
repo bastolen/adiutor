@@ -15,6 +15,7 @@ import type { Actor } from '../actor';
 import { recordEvent } from '../audit';
 import type { ServiceContext } from '../context';
 import { notFoundError, ServiceError } from '../errors';
+import { forgetProjectCopies } from '../forget-company-copies';
 import { changeTask, TASK_CHANGE_MOMENT, taskToChange } from './change';
 
 /**
@@ -45,28 +46,40 @@ export default async function deleteTaskTextVersion(
   }
   await assertMayDeleteForGood(ctx, actor);
 
-  await changeTask(ctx, actor, access, 'project:delete', async (tx, { task, project }) => {
-    const ofTask = and(eq(taskTextVersion.id, version.data), eq(taskTextVersion.taskId, task.id));
-    const [found] = await tx
-      .select({ deletedAt: taskTextVersion.deletedAt })
-      .from(taskTextVersion)
-      .where(ofTask);
-    if (!found) {
-      throw notFoundError();
-    }
-    if (found.deletedAt !== null) {
-      throw new ServiceError('conflict', 'errors.deletion.versionGone');
-    }
-    await tx.update(taskTextVersion).set({ body: '', deletedAt: TASK_CHANGE_MOMENT }).where(ofTask);
-    await recordEvent(
-      ctx,
-      {
-        action: 'text_version_deleted',
-        actorUserId: actor.id,
-        targetUserId: null,
-        details: { task: formatTaskNumber(project.key, task.number) },
-      },
-      tx,
-    );
-  });
+  await changeTask(
+    ctx,
+    actor,
+    access,
+    'project:delete',
+    async (tx, { task, project }) => {
+      const ofTask = and(eq(taskTextVersion.id, version.data), eq(taskTextVersion.taskId, task.id));
+      const [found] = await tx
+        .select({ deletedAt: taskTextVersion.deletedAt })
+        .from(taskTextVersion)
+        .where(ofTask);
+      if (!found) {
+        throw notFoundError();
+      }
+      if (found.deletedAt !== null) {
+        throw new ServiceError('conflict', 'errors.deletion.versionGone');
+      }
+      // A copy made before the edit has the text as it was (decision 0103).
+      await forgetProjectCopies(tx, project);
+      await tx
+        .update(taskTextVersion)
+        .set({ body: '', deletedAt: TASK_CHANGE_MOMENT })
+        .where(ofTask);
+      await recordEvent(
+        ctx,
+        {
+          action: 'text_version_deleted',
+          actorUserId: actor.id,
+          targetUserId: null,
+          details: { task: formatTaskNumber(project.key, task.number) },
+        },
+        tx,
+      );
+    },
+    { forgetsCopies: true },
+  );
 }
