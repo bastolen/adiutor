@@ -93,6 +93,23 @@ function daysAgo(days: number) {
 }
 
 /**
+ * The statement that deletes one chunk of a table's expired rows. The IDs are
+ * picked into an array first (an InitPlan, which runs once), never with
+ * `id in (select ... limit)`: when the table's statistics say it is empty
+ * (emptied, then refilled before the next analyze), Postgres plans that as a
+ * nested loop that runs the limited subquery again for every row, which took
+ * seconds instead of milliseconds for a full chunk.
+ *
+ * @param table - The table.
+ * @param id - Its ID column.
+ * @param expired - Which rows are past their time.
+ * @returns The SQL for it.
+ */
+export function chunkDeleteStatement(table: PgTable, id: AnyPgColumn, expired: SQL | undefined) {
+  return sql`delete from ${table} where ${id} = any(array(select ${id} from ${table} where ${expired} limit ${RETENTION_CHUNK_ROWS}))`;
+}
+
+/**
  * Deletes a table's rows that are past their time, a chunk at a time: one
  * chunk at least, so every table makes progress, and more until none are
  * left or the deadline has passed. The rest goes at the next run.
@@ -116,9 +133,7 @@ async function deleteInChunks(
   while (more) {
     // One chunk at a time on purpose: each is a short statement of its own.
     // eslint-disable-next-line no-await-in-loop -- See above.
-    const { rowCount } = await db.execute(
-      sql`delete from ${table} where ${id} in (select ${id} from ${table} where ${expired} limit ${RETENTION_CHUNK_ROWS})`,
-    );
+    const { rowCount } = await db.execute(chunkDeleteStatement(table, id, expired));
     deleted += rowCount ?? 0;
     more = rowCount === RETENTION_CHUNK_ROWS && Date.now() < deadline.getTime();
   }
