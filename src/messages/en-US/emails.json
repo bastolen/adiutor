@@ -454,7 +454,17 @@
       "planned": "The project {name} ({key}) will be deleted for good after {when}.",
       "goes": "Everything in it goes too: its tasks, their comments and files, and the time logged on them. That can’t be undone.",
       "cancel": "Until then, any staff Admin can cancel it in the project’s Settings. If you didn’t expect this, cancel it and check the audit log.",
-      "button": "Open the project’s Settings"
+      "button": "Open the project’s Settings",
+      "company": {
+        "subject": "{name} is going to be deleted for good",
+        "reason": "You’re receiving this because you’re a staff Admin on {staff}: staff Admins are told whenever another one plans to delete a company for good.",
+        "heading": "{name} is going to be deleted",
+        "plannedBy": "{by} planned to delete the company {name} for good. It will be deleted after {when}.",
+        "planned": "The company {name} will be deleted for good after {when}.",
+        "goes": "Everything at it goes too: its requests with their replies, notes and files, its reserved hours and who was at it. Time logged on its requests stays in the hours report. That can’t be undone.",
+        "cancel": "Until then, any staff Admin can cancel it in the company’s Settings. If you didn’t expect this, cancel it and check the audit log.",
+        "button": "Open the company’s Settings"
+      }
     },
     "companyCopyFinished": {
       "ready": {

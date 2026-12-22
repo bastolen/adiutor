@@ -101,6 +101,12 @@ export interface HoursReport {
   companies: Paged<ReportCompany & HoursRow>;
   /** The time on internal requests in the period, or `null` when there's none. */
   internal: HoursRow | null;
+  /**
+   * The time on the requests of companies deleted for good in the period
+   * (decision 0104), in one row, or `null` when there's none: it stays in
+   * the totals.
+   */
+  deletedCompanies: HoursRow | null;
   /** What each company with a bundle has left today, one page of them. */
   balances: Paged<HoursBalanceRow>;
   /** Whether the reader downloads the time and the bundles as CSV files (`hours:manage`). */
@@ -318,6 +324,8 @@ export async function getHoursReport(
       .select({
         companyId: companyOfTime,
         month: sql<string>`to_char(${requestTime.workedOn}, 'YYYY-MM')`,
+        // Time without a company that was a company's: its company was deleted for good.
+        ofDeletedCompany: sql<boolean>`coalesce(${requestTime.deletedFrom} = 'company' and ${requestTime.companyId} is null, false)`,
         logged: sql<number>`sum(${requestTime.roundedMinutes})::int`.mapWith(Number),
         counted:
           sql<number>`coalesce(sum(${requestTime.roundedMinutes}) filter (where ${requestTime.counts}), 0)::int`.mapWith(
@@ -333,7 +341,7 @@ export async function getHoursReport(
           lt(requestTime.workedOn, whole.until),
         ),
       )
-      .groupBy(sql`1, 2`),
+      .groupBy(sql`1, 2, 3`),
     ctx.db
       .select({
         companyId: hoursBundle.companyId,
@@ -389,7 +397,7 @@ export async function getHoursReport(
     }
   });
 
-  // Per company, in the period; the time on internal requests apart.
+  // Per company, in the period; the time on internal requests apart, and that of deleted companies.
   /**
    * Whether a row of a month falls in the period.
    *
@@ -400,8 +408,13 @@ export async function getHoursReport(
   const inPeriod = ({ month }: { month: string }) =>
     period.month === null || month === period.month;
   const periodTime = time.filter(inPeriod);
-  const internalTime = periodTime.filter(({ companyId }) => companyId === null);
+  const internalTime = periodTime.filter(
+    ({ companyId, ofDeletedCompany }) => companyId === null && !ofDeletedCompany,
+  );
   const internal = internalTime.length === 0 ? null : internalTime.reduce(addTime, emptyRow());
+  const deletedTime = periodTime.filter(({ ofDeletedCompany }) => ofDeletedCompany);
+  const deletedCompanies =
+    deletedTime.length === 0 ? null : deletedTime.reduce(addTime, emptyRow());
   const perCompany = new Map<string, HoursRow>();
   periodTime.forEach((row) => {
     if (row.companyId !== null) {
@@ -467,6 +480,7 @@ export async function getHoursReport(
     period,
     companies: slicePage(byName(companyRows, rank, companiesState.dir), companiesState),
     internal,
+    deletedCompanies,
     balances: slicePage(sortedBalances, balancesState),
     mayExport: readsReport(actor, 'hours:manage'),
   };

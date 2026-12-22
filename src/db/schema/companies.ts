@@ -34,6 +34,12 @@ export const company = pgTable(
     slug: text('slug').notNull().unique(),
     /** Set while the company is deactivated; its members then lose access. */
     deactivatedAt: timestampTz('deactivated_at'),
+    /**
+     * Set once the `planned-deletions` job has started deleting it for good
+     * (decision 0104): from then on it's "not found" for everyone, and it
+     * can't be cancelled.
+     */
+    deletionStartedAt: timestampTz('deletion_started_at'),
     createdBy: uuid('created_by').references(() => user.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
   },

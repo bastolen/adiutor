@@ -220,7 +220,8 @@ export async function loadActor(
       })
       .from(membership)
       .innerJoin(company, eq(company.id, membership.companyId))
-      .where(eq(membership.userId, userId)),
+      // A company whose deletion for good has started is nobody's any more (decision 0104).
+      .where(and(eq(membership.userId, userId), isNull(company.deletionStartedAt))),
     loadAvailableProviders(db),
   ]);
   const mfaState = mfaStates.get(userId);

@@ -87,6 +87,7 @@ describe('GET /admin/reports/hours/time', () => {
           counts: true,
           seen: true,
           description: '=HYPERLINK("adiutor.test")',
+          ofDeletedCompany: false,
         },
         {
           day: '2026-11-12',
@@ -100,6 +101,7 @@ describe('GET /admin/reports/hours/time', () => {
           counts: false,
           seen: false,
           description: 'Renewed it.',
+          ofDeletedCompany: false,
         },
         {
           day: '2026-11-13',
@@ -113,6 +115,21 @@ describe('GET /admin/reports/hours/time', () => {
           counts: true,
           seen: true,
           description: '',
+          ofDeletedCompany: false,
+        },
+        {
+          day: '2026-11-14',
+          company: null,
+          requestNumber: null,
+          requestTitle: null,
+          type: null,
+          worker: 'Sam Support',
+          typedMinutes: 15,
+          minutes: 15,
+          counts: true,
+          seen: false,
+          description: '',
+          ofDeletedCompany: true,
         },
       ],
     });
@@ -130,6 +147,8 @@ describe('GET /admin/reports/hours/time', () => {
       '"2026-11-12",,,"AD-4","Renew the certificate",,,45,45,"No","No","Renewed it."',
       // Time on a request deleted for good (decision 0099).
       '"2026-11-13","Adiutor Tests","adiutor-tests",,"A deleted request",,"Sam Support",30,30,"Yes","Yes",""',
+      // Time on a request of a company deleted for good (decision 0104).
+      '"2026-11-14","A deleted company",,,"A deleted request",,"Sam Support",15,15,"Yes","No",""',
       '',
     ]);
   });

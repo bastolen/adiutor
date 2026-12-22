@@ -43,8 +43,10 @@ interface ExportCompany {
 export interface TimeExportRow {
   /** The day it was worked, `YYYY-MM-DD`. */
   day: string;
-  /** The request's company, or `null` for an internal request. */
+  /** The request's company, or `null` for an internal request or a company that's gone. */
   company: ExportCompany | null;
+  /** Whether it was a company's that was deleted for good (decision 0104). */
+  ofDeletedCompany: boolean;
   /** The request's number; `null` once the request was deleted for good (decision 0099). */
   requestNumber: number | null;
   /** The request's title; `null` once it was deleted. */
@@ -120,6 +122,7 @@ export async function exportTime(
         counts: requestTime.counts,
         seen: sql<boolean>`coalesce(${seenByCompany(companyOfTime)}, false)`,
         description: requestTime.description,
+        ofDeletedCompany: sql<boolean>`coalesce(${requestTime.deletedFrom} = 'company' and ${requestTime.companyId} is null, false)`,
       })
       .from(requestTime)
       .leftJoin(request, eq(request.id, requestTime.requestId))

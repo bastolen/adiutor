@@ -151,7 +151,11 @@ A copy must never hold what was deleted for good ([decision 0099](decisions/0099
 - a request or an earlier version of its text (`eraseRequest`, `deleteRequestTextVersion`): that
   company's copies, and for a request also the staff's copies of every company whose requests link
   to it or whose history names it (`forgetStaffCopiesNaming`), since those name it by its number;
-- an account (`deleteUser`): every company's, since the person's name can be in any of them;
+- an account (`deleteUser`, or with its company's deletion): every company's, since the person's
+  name can be in any of them;
+- a company (`startCompanyDeletion`, see
+  [Deleting a company](companies-and-roles.md#deleting-a-company)): its copies, when the deletion
+  starts. From then on it's "not found", so no copy of it can be made;
 - a project, a task or an earlier version of a task's text (`startProjectDeletion`, `deleteTask`,
   `deleteTaskTextVersion`, through `forgetProjectCopies`): the copies of every company with access
   to the project now, any copy that holds a file under `projects/<key>/` (a company that lost its

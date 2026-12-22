@@ -344,6 +344,80 @@ export async function reactivateUser(
 }
 
 /**
+ * The address, language, zone and time format a deleted account had, for
+ * the security email that's sent once its deletion has committed
+ * (`sendAccountDeletedNotice`).
+ */
+export type ErasedAccount = Pick<
+  typeof user.$inferSelect,
+  'email' | 'locale' | 'timeZone' | 'timeFormat'
+>;
+
+/**
+ * Deletes an account whose row is locked `FOR UPDATE` in the transaction,
+ * as deleting one does (`deleteUser`), and as deleting a company does for
+ * the people who were only there (decision 0104): revokes what they sent
+ * and the open invitations to their address, takes them off the requests
+ * they're on, records `account_deleted`, throws every company's copy away,
+ * since their name can be in any of them, and deletes the row. The caller
+ * has checked that they're nobody's last Admin, and sends the security
+ * email once the transaction has committed.
+ *
+ * @param ctx - Service context.
+ * @param tx - The deletion's transaction, with the account's row locked `FOR UPDATE`.
+ * @param target - The account.
+ * @param target.id - Its ID.
+ * @param target.name - Its name, for the audit event.
+ * @param actorUserId - Who deleted it, or `null` for the job that deletes a company.
+ * @returns What the security email needs.
+ * @throws {ServiceError} `not_found` when it's gone.
+ */
+export async function eraseAccount(
+  ctx: ServiceContext,
+  tx: DatabaseTransaction,
+  target: { id: string; name: string | null },
+  actorUserId: string | null,
+): Promise<ErasedAccount> {
+  // Their address as it is now that the row is locked (a new statement): it can't change before
+  // the deletion commits, and the security email goes to it, in their language, zone and time
+  // format.
+  const [locked] = await tx
+    .select({
+      email: user.email,
+      locale: user.locale,
+      timeZone: user.timeZone,
+      timeFormat: user.timeFormat,
+    })
+    .from(user)
+    .where(eq(user.id, target.id));
+  if (!locked) {
+    throw notFoundError();
+  }
+  // Their invitations would otherwise keep working without an inviter.
+  await revokeInvitesWithoutManager(ctx, tx, target.id, { all: true });
+  // And those addressed to them would let a new account for the address join.
+  await revokeInvitationsTo(ctx, tx, locked.email, 'all');
+  // Before any request's row, as the deletion of a request takes it.
+  await lockCompanyCopies(tx);
+  // Off the requests they're on, before the row goes, so each request's history says so.
+  await unassignFrom(tx, target.id);
+  await recordEvent(
+    ctx,
+    {
+      action: 'account_deleted',
+      actorUserId,
+      targetUserId: null,
+      details: { email: locked.email, name: target.name },
+    },
+    tx,
+  );
+  // Their name can be in any company's copy, as someone there or on the staff.
+  await forgetCompanyCopies(tx, 'all');
+  await tx.delete(user).where(eq(user.id, target.id));
+  return locked;
+}
+
+/**
  * Deletes a user account permanently, with their memberships, sign-in
  * methods and sessions. Open invitations and links they sent are revoked
  * first (used ones stay in the history, without an inviter), and so are the
@@ -385,42 +459,7 @@ export async function deleteUser(
     }
     // Locks their row first, so nothing they create meanwhile escapes the revoke below.
     await assertNotSoleAdmin(tx, target.id, 'user');
-    // Their address as it is now that the row is locked (a new statement): it can't change
-    // before the deletion commits, and the security email goes to it, in their language, zone and time format.
-    const [locked] = await tx
-      .select({
-        email: user.email,
-        locale: user.locale,
-        timeZone: user.timeZone,
-        timeFormat: user.timeFormat,
-      })
-      .from(user)
-      .where(eq(user.id, target.id));
-    if (!locked) {
-      throw notFoundError();
-    }
-    // Their invitations would otherwise keep working without an inviter.
-    await revokeInvitesWithoutManager(ctx, tx, target.id, { all: true });
-    // And those addressed to them would let a new account for the address join.
-    await revokeInvitationsTo(ctx, tx, locked.email, 'all');
-    // Before any request's row, as the deletion of a request takes it.
-    await lockCompanyCopies(tx);
-    // Off the requests they're on, before the row goes, so each request's history says so.
-    await unassignFrom(tx, target.id);
-    await recordEvent(
-      ctx,
-      {
-        action: 'account_deleted',
-        actorUserId: actor.id,
-        targetUserId: null,
-        details: { email: locked.email, name: target.name },
-      },
-      tx,
-    );
-    // Their name can be in any company's copy, as someone there or on the staff.
-    await forgetCompanyCopies(tx, 'all');
-    await tx.delete(user).where(eq(user.id, target.id));
-    return locked;
+    return eraseAccount(ctx, tx, target, actor.id);
   });
   // Only once the deletion has committed: a refused one sends nothing. The account is gone, so its
   // language, zone and time format come along.

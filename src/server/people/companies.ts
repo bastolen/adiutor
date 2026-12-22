@@ -34,6 +34,7 @@ import { queueDeadlineSweep } from '../queue';
 import { assertInviteSenderLimit } from '../rate-limit';
 import containsPattern from '../search';
 import { tidyTaskPeople } from '../tasks';
+import { hasPlannedDeletion } from './company-deletion';
 import { createSentInvitation, visibleStatus } from './invitations';
 
 /**
@@ -69,7 +70,11 @@ export async function listCompanies(
   const state = resolveTableState(COMPANIES_TABLE, table);
   const term = search.trim();
   const pattern = containsPattern(term);
-  const where = term ? or(ilike(company.name, pattern), ilike(company.slug, pattern)) : undefined;
+  // A company whose deletion has started is "not found" for everyone (decision 0104).
+  const where = and(
+    isNull(company.deletionStartedAt),
+    term ? or(ilike(company.name, pattern), ilike(company.slug, pattern)) : undefined,
+  );
   const order =
     state.sort === 'added'
       ? orderTerms(state.dir, company.createdAt, company.id)
@@ -271,8 +276,9 @@ export async function updateCompany(
  * @param input - Which company and what to do.
  * @param input.companyId - The company.
  * @param input.active - `true` to reactivate, `false` to deactivate.
- * @throws {ServiceError} `conflict` when the company is already deactivated, or already active;
- *   `not_found` when it's gone.
+ * @throws {ServiceError} `conflict` when the company is already deactivated, or already active,
+ *   or is to be deleted (`errors.deletion.cancelFirst`); `not_found` when it's gone or being
+ *   deleted.
  */
 export async function setCompanyActive(
   ctx: ServiceContext,
@@ -284,7 +290,10 @@ export async function setCompanyActive(
   assertPermission(access.permissions, 'company:deactivate');
   await ctx.db.transaction(async (tx) => {
     const [locked] = await tx
-      .select({ deactivatedAt: company.deactivatedAt })
+      .select({
+        deactivatedAt: company.deactivatedAt,
+        deletionStartedAt: company.deletionStartedAt,
+      })
       .from(company)
       .where(eq(company.id, access.company.id))
       .for('no key update');
@@ -296,6 +305,14 @@ export async function setCompanyActive(
         'conflict',
         input.active ? 'errors.companies.alreadyActive' : 'errors.companies.alreadyDeactivated',
       );
+    }
+    // A company that's to be deleted stays deactivated until the deletion is cancelled
+    // (decision 0104); one whose deletion has started is gone already.
+    if (locked.deletionStartedAt !== null) {
+      throw notFoundError();
+    }
+    if (input.active && (await hasPlannedDeletion(tx, access.company.id))) {
+      throw new ServiceError('conflict', 'errors.deletion.cancelFirst');
     }
     const admins = await tx
       .select({ userId: membership.userId })

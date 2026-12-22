@@ -35,6 +35,8 @@ export interface SeedNames {
     gamma: SeedCompanyNames;
     /** Just added: no members yet. */
     delta: SeedCompanyNames;
+    /** Deactivated, and its deletion is planned. */
+    epsilon: SeedCompanyNames;
   };
 }
 
@@ -48,6 +50,7 @@ export const TEST_SEED_NAMES: SeedNames = {
     beta: { name: 'Adiutor Tests Beta', slug: 'adiutor-tests-beta' },
     gamma: { name: 'Adiutor Tests Gamma', slug: 'adiutor-tests-gamma' },
     delta: { name: 'Adiutor Tests Delta', slug: 'adiutor-tests-delta' },
+    epsilon: { name: 'Adiutor Tests Epsilon', slug: 'adiutor-tests-epsilon' },
   },
 };
 
@@ -61,6 +64,7 @@ export const DOCS_SEED_NAMES: SeedNames = {
     beta: { name: 'Adiutor Beta', slug: 'adiutor-beta' },
     gamma: { name: 'Adiutor Gamma', slug: 'adiutor-gamma' },
     delta: { name: 'Adiutor Delta', slug: 'adiutor-delta' },
+    epsilon: { name: 'Adiutor Epsilon', slug: 'adiutor-epsilon' },
   },
 };
 

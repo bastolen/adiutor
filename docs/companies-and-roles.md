@@ -23,6 +23,7 @@ and screens for company users talk about their company by name and about **reque
 | ----------------------------------------- | :---: | :-----: | :-----: | :-----: |
 | Manage staff (`staff:manage`)             |   ✓   |    –    |    –    |    –    |
 | Add / edit / (de)activate companies       |   ✓   |    ✓    |    –    |    –    |
+| Delete a company (`company:delete`)       |   ✓   |    –    |    –    |    –    |
 | Manage any company's users                |   ✓   |    ✓    |    –    |    –    |
 | Manage every project (`projects:manage`)  |   ✓   |    ✓    |    –    |    –    |
 | Delete for good (`requests:delete`)       |   ✓   |    –    |    –    |    –    |
@@ -363,6 +364,54 @@ companies' people) follow its tasks.
   the background (`startInBackground` in `src/server/background.ts`, which says why not with Next's
   `after`), so pages never wait for it. It's shown in the Activity column of the Users, Staff and
   Members tables, and on the user detail page.
+
+## Deleting a company
+
+Staff Admins (`company:delete`) delete a company for good in two steps, with a wait between them
+([decision 0104](decisions/0104-deleting-a-company.md)). It works like
+[deleting a project](projects.md#deleting-a-project), never while signed in as someone, with a
+limit of 60 deletions an hour (see [Deleting for good](security-measures.md#deleting-for-good)).
+
+1. **Deactivate it**, on its Settings tab. Only a deactivated company can be deleted.
+2. **Plan it.** The **Delete company** card on the Settings tab has **Delete for good…**, which asks
+   for the company's name (in any case) and for the second step from the last 15 minutes. A box,
+   off by default, also deletes the accounts of the people who are only at this company
+   (`countAccountsOnlyAt` counts them; with nobody, there's no box). It's `planCompanyDeletion`
+   (`src/server/people/company-deletion.ts`): it stores a `planned_deletion` row due
+   `DELETION_WAIT_DAYS` (14) days later, records `company_deletion_planned`, and queues the
+   `deletion-planned` email to the other staff Admins (see [Email](email.md)). Nobody at the company
+   is told.
+3. **Wait 14 days.** A notice on the company's pages says when it goes, to those who may deactivate
+   a company (staff Admins and Managers). Any staff Admin can cancel it there (**Cancel the
+   deletion**, `cancelCompanyDeletion`), with no second step, which leaves the company deactivated.
+   Until then it can't be reactivated (`errors.deletion.cancelFirst`).
+4. **Deletion.** The hourly `planned-deletions` job (see [Jobs](jobs.md)) starts it once it's due
+   and stores `company.deletion_started_at`. From then on the company and its requests are "not
+   found" for everyone, the staff too, nothing can cancel it, and every copy of its data is thrown
+   away. It deletes the requests a few at a time, each as [deleting one
+   request](requests.md#deleting-a-request) does but without an audit event of its own, then the
+   accounts, when that was chosen, then the company, recording `company_deleted`.
+
+**The accounts.** The job decides who goes again for each account, with the person's row locked:
+someone who is on the staff or at another company by then stays. Each account is deleted as deleting
+one does (see [Staff screens](#staff-screens)), and the address it had gets the same
+`account_deleted` security email.
+
+**What goes:** the requests with their replies, notes and files, the bundles of reserved hours,
+the memberships, invitations and invite links, the company's SLA and its access to projects.
+
+**What stays:**
+
+- The time logged on its requests, without a request or a company, so the hours report's totals
+  don't move (see [Logged time](hours.md#when-a-request-is-deleted)).
+- The projects it had access to.
+- Its audit events, which keep its name (`audit_event.company_name`) and can be found by it. They
+  are deleted after a year, like every event.
+- The request numbers of the deleted requests are never given again.
+- What was already sent or saved elsewhere: emails, mails in the support mailbox, delivered
+  webhooks, downloaded copies and the operator's backups.
+
+A big company may take more than one hourly run to delete.
 
 ## Accounts and invitations
 

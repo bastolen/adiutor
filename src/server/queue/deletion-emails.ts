@@ -1,8 +1,9 @@
 /**
  * @file The queued email that tells a staff Admin that another one planned
- * to delete a project for good (`deletion-planned`), one job per staff Admin
+ * to delete a project or a company for good (`deletion-planned`, decisions
+ * 0100 and 0104), one job per staff Admin
  * (`tellStaffAdminsOfPlannedDeletion` in
- * `src/server/projects/deletion-notice.ts`). Its payload holds IDs only;
+ * `src/server/planned-deletion-notice.ts`). Its payload holds IDs only;
  * names, addresses and the date are read when it's sent.
  */
 import { z } from 'zod';

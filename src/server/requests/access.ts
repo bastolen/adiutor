@@ -82,13 +82,16 @@ export function requestScope(actor: Actor): RequestScope {
 /**
  * The condition that keeps a query on `request`, left-joined with `company`
  * (an internal request has none), to the requests a scope sees.
+ * A company's requests are left out for everyone once its deletion has
+ * started (decision 0104).
  *
  * @param scope - The actor's scope.
- * @returns The condition; `undefined` for the staff, who see everything, internal requests too.
+ * @returns The condition; for the staff every request, internal ones too, but those of a company
+ *   being deleted.
  */
 export function visibleRequests(scope: RequestScope): SQL | undefined {
   if (scope.everyCompany) {
-    return undefined;
+    return isNull(company.deletionStartedAt);
   }
   if (scope.memberOf.length === 0) {
     return sql`false`;
@@ -99,6 +102,7 @@ export function visibleRequests(scope: RequestScope): SQL | undefined {
     isNotNull(request.companyId),
     inArray(request.companyId, scope.memberOf),
     scope.deactivatedToo ? undefined : isNull(company.deactivatedAt),
+    isNull(company.deletionStartedAt),
   );
 }
 

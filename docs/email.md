@@ -59,14 +59,16 @@ One file per email in `src/emails/`:
   the company's Hours tab, and a footer that says why they get it and links to the account's choice
   (the `hours-notice` jobs the hourly `reserved-hours` job queues; see
   [Emails about reserved hours](hours.md#emails-about-reserved-hours))
-- `deletion-planned.tsx` for the other staff Admins when one of them plans to delete a project for
-  good ([decision 0100](decisions/0100-deleting-a-project-waits-14-days.md)): the project's name
-  and key, who planned it by name, when it's due in the recipient's own time zone, that everything
-  in it goes too, how to cancel it, and a link to the project's Settings, where any staff Admin can.
+- `deletion-planned.tsx` for the other staff Admins when one of them plans to delete a project
+  ([decision 0100](decisions/0100-deleting-a-project-waits-14-days.md)) or a company
+  ([decision 0104](decisions/0104-deleting-a-company.md)) for good: the project's name and key, or
+  the company's name, who planned it by name, when it's due in the recipient's own time zone, what
+  goes with it, how to cancel it, and a link to its Settings, where any staff Admin can.
   Nobody else is emailed, it can't be paused, and it's read again when it's sent: nothing for
   someone who is no longer an active staff Admin, or once the deletion was cancelled or has started
   (the `deletion-planned` jobs, queued in the transaction that plans it; see
-  [Deleting a project](projects.md#deleting-a-project))
+  [Deleting a project](projects.md#deleting-a-project) and
+  [Deleting a company](companies-and-roles.md#deleting-a-company))
 - `company-copy-finished.tsx` for whoever asked for a copy of a company's data
   ([decision 0102](decisions/0102-a-copy-is-read-as-the-company.md)): that it's ready and until when it
   can be downloaded, in the recipient's own time zone and clock, or that it couldn't be made (the staff's

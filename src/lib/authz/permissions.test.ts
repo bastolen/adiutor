@@ -101,6 +101,8 @@ describe('staff in companies they are not members of', () => {
         // The staff's copy, with what only the staff see, is for staff Admins alone (decision 0103).
         'company:copy-staff',
         'company:deactivate',
+        // Deleting a company for good is for staff Admins alone (decision 0104).
+        'company:delete',
         'company:update',
         'company:view',
         // The company's reserved hours (decision 0068).

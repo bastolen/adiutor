@@ -43,6 +43,9 @@ import plannedDeletions from './planned-deletions';
 
 const { ctx, db, storage } = setupTestContext();
 
+/** What the job counts of companies, when it deletes none (`company-deletion.int.test.ts`). */
+const NO_COMPANIES = { deletedCompanies: 0, deletedRequests: 0, deletedAccounts: 0 };
+
 /** What's written everywhere in the project that's deleted, to look for afterwards. */
 const SECRET = 'swordfish';
 
@@ -98,7 +101,7 @@ describe('planned-deletions', () => {
     const other = await storeProject(db);
     const otherTask = await storeTask(db, other.id);
 
-    expect(await run()).toEqual({ deletedProjects: 1, deletedTasks: 2 });
+    expect(await run()).toEqual({ deletedProjects: 1, deletedTasks: 2, ...NO_COMPANIES });
 
     expect(await tablesWith(db, SECRET)).toEqual([]);
     expect(await tablesWith(db, doomed.id)).toEqual([]);
@@ -119,7 +122,7 @@ describe('planned-deletions', () => {
     await expect(
       createProject(ctx, admin, { key: doomed.key, name: 'Again', description: '' }),
     ).rejects.toMatchObject({ code: 'invalid', key: 'errors.projects.keyTaken' });
-    expect(await run()).toEqual({ deletedProjects: 0, deletedTasks: 0 });
+    expect(await run()).toEqual({ deletedProjects: 0, deletedTasks: 0, ...NO_COMPANIES });
   });
 
   it('never lets the request prefix become a deleted project’s key', async () => {
@@ -135,9 +138,9 @@ describe('planned-deletions', () => {
     const later = await plannedProject(new Date(Date.now() + 60_000));
     const due = await plannedProject(minutesAgo(1));
     await saveSettings(db, { 'projects.enabled': false });
-    expect(await run()).toEqual({ deletedProjects: 0, deletedTasks: 0 });
+    expect(await run()).toEqual({ deletedProjects: 0, deletedTasks: 0, ...NO_COMPANIES });
     await turnOnProjects(db);
-    expect(await run()).toEqual({ deletedProjects: 1, deletedTasks: 0 });
+    expect(await run()).toEqual({ deletedProjects: 1, deletedTasks: 0, ...NO_COMPANIES });
     const left = await db
       .select({ id: project.id, startedAt: project.deletionStartedAt })
       .from(project);
@@ -152,14 +155,14 @@ describe('planned-deletions', () => {
       // eslint-disable-next-line no-await-in-loop -- each takes the project's next number
       await storeTask(db, halfway.id);
     }
-    expect(await run(0)).toEqual({ deletedProjects: 0, deletedTasks: 0 });
+    expect(await run(0)).toEqual({ deletedProjects: 0, deletedTasks: 0, ...NO_COMPANIES });
     // An earlier run started it, and was stopped.
     await db
       .update(project)
       .set({ deletionStartedAt: minutesAgo(1) })
       .where(eq(project.id, halfway.id));
 
-    expect(await run()).toEqual({ deletedProjects: 2, deletedTasks: 27 });
+    expect(await run()).toEqual({ deletedProjects: 2, deletedTasks: 27, ...NO_COMPANIES });
     // The one that was started goes first.
     const events = await auditEvents(db, { action: 'project_deleted' });
     expect(events.map(({ details }) => details)).toEqual([
@@ -184,7 +187,7 @@ describe('planned-deletions', () => {
       const { summary, failure } = await plannedDeletions.run(ctx, {
         deadline: new Date(Date.now() + 60_000),
       });
-      expect(summary).toEqual({ deletedProjects: 1, deletedTasks: 0 });
+      expect(summary).toEqual({ deletedProjects: 1, deletedTasks: 0, ...NO_COMPANIES });
       expect(failure).toContain("couldn't be deleted: 1");
       expect(logged).toHaveBeenCalledWith(expect.stringContaining(stuck.id), expect.anything());
     } finally {
@@ -194,6 +197,6 @@ describe('planned-deletions', () => {
     expect(await db.select({ id: project.id }).from(project)).toEqual([{ id: stuck.id }]);
     expect(other.id).not.toBe(stuck.id);
 
-    expect(await run()).toEqual({ deletedProjects: 1, deletedTasks: 1 });
+    expect(await run()).toEqual({ deletedProjects: 1, deletedTasks: 1, ...NO_COMPANIES });
   });
 });

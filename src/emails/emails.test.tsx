@@ -977,7 +977,7 @@ describe('a project that’s going to be deleted', () => {
     const url = `${appUrl}/projects/WEB/settings`;
     const props = {
       ...english,
-      project: { key: 'WEB', name: 'New website' },
+      target: { kind: 'project', key: 'WEB', name: 'New website' },
       dueAt: new Date('2027-01-04T13:00:00Z'),
       timeZone: 'UTC',
       timeFormat: '24h',
@@ -993,6 +993,31 @@ describe('a project that’s going to be deleted', () => {
 
     const unnamed = await deletionPlannedEmail('alex@adiutor.test', { ...props, byName: null });
     expect(unnamed.text).toContain('The project New website (WEB) will be deleted for good after');
+  });
+});
+
+describe('a company that’s going to be deleted', () => {
+  it('names the company, says what goes with it, and links to its Settings', async () => {
+    const url = `${appUrl}/companies/adiutor-tests/settings`;
+    const props = {
+      ...english,
+      target: { kind: 'company', name: 'Adiutor Tests' },
+      dueAt: new Date('2027-01-04T13:00:00Z'),
+      timeZone: 'UTC',
+      timeFormat: '24h',
+      byName: 'Jane Admin',
+      url,
+    } as const;
+    const email = await deletionPlannedEmail('alex@adiutor.test', props);
+    expect(email.subject).toBe('Adiutor Tests is going to be deleted for good');
+    expect(email.text).toContain('Jane Admin planned to delete the company Adiutor Tests');
+    expect(email.text).toContain('Jan 4, 2027, 13:00 UTC');
+    expect(email.text).toContain('its requests');
+    expect(email.text).toContain('any staff Admin can cancel it');
+    expectBasics(email, url);
+
+    const unnamed = await deletionPlannedEmail('alex@adiutor.test', { ...props, byName: null });
+    expect(unnamed.text).toContain('The company Adiutor Tests will be deleted for good after');
   });
 });
 
@@ -2511,7 +2536,29 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
         appUrl,
         locale,
         brand,
-        project: { key: 'WEB', name: 'New website' },
+        target: { kind: 'project', key: 'WEB', name: 'New website' },
+        dueAt: new Date('2027-01-04T13:00:00Z'),
+        timeZone: 'UTC',
+        timeFormat: '24h',
+        byName: 'Jane Admin',
+        url,
+      });
+      return { email, url };
+    },
+    /**
+     * The "a company is going to be deleted" email.
+     *
+     * @param locale - The language.
+     * @param brand - The brand, if any.
+     * @returns The email and its main link.
+     */
+    'a company deletion planned': async (locale, brand) => {
+      const url = `${appUrl}/companies/adiutor-tests/settings`;
+      const email = await deletionPlannedEmail('alex@adiutor.test', {
+        appUrl,
+        locale,
+        brand,
+        target: { kind: 'company', name: 'Adiutor Tests' },
         dueAt: new Date('2027-01-04T13:00:00Z'),
         timeZone: 'UTC',
         timeFormat: '24h',

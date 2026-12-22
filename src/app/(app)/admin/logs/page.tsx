@@ -101,12 +101,15 @@ function Involved({ event, requestPrefix }: { event: AuditEntry; requestPrefix: 
       </span>,
     );
   }
-  if (company) {
+  if (company?.id) {
     parts.push(
       <TextLink key="company" href={`/companies/${company.id}`}>
         {company.name}
       </TextLink>,
     );
+  } else if (company) {
+    // A company deleted for good keeps its name in the log, without a page to link to.
+    parts.push(<span key="company">{company.name}</span>);
   } else if (event.details.staff === true) {
     parts.push(<span key="staff">{t('staff')}</span>);
   }

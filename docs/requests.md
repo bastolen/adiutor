@@ -714,7 +714,8 @@ saved on the page).
 Why it works this way is in [decision 0099](decisions/0099-permanent-deletion.md). A request, or
 an earlier version of one of its texts, that must be gone (a password someone typed and edited
 out, or a company's request to have its data deleted) is deleted for good: there is no bin to take
-it back from.
+it back from. Deleting a company for good deletes its requests the same way, a few at a time and
+without an audit event each ([Deleting a company](companies-and-roles.md#deleting-a-company)).
 
 - **Who:** staff Admins only (`requests:delete`, in a company's requests and in internal ones),
   never while signed in as someone, with their second step from the last 15 minutes

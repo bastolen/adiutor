@@ -454,7 +454,17 @@
       "planned": "Het project {name} ({key}) wordt definitief verwijderd na {when}.",
       "goes": "Alles erin verdwijnt ook: de taken, hun opmerkingen en bestanden, en de tijd die erop is geregistreerd. Dat kan niet ongedaan worden gemaakt.",
       "cancel": "Tot die tijd kan elke beheerder van de medewerkers het annuleren in de instellingen van het project. Had je dit niet verwacht, annuleer het dan en controleer de auditlog.",
-      "button": "Projectinstellingen openen"
+      "button": "Projectinstellingen openen",
+      "company": {
+        "subject": "{name} wordt definitief verwijderd",
+        "reason": "Je ontvangt dit omdat je beheerder van de medewerkers bent op {staff}: beheerders horen het altijd wanneer een ander plant om een bedrijf definitief te verwijderen.",
+        "heading": "{name} wordt verwijderd",
+        "plannedBy": "{by} heeft gepland om het bedrijf {name} definitief te verwijderen. Het wordt verwijderd na {when}.",
+        "planned": "Het bedrijf {name} wordt definitief verwijderd na {when}.",
+        "goes": "Alles van het bedrijf gaat mee: de aanvragen met hun antwoorden, notities en bestanden, de gereserveerde uren en wie er bij hoorde. Tijd die op de aanvragen is geschreven, blijft in het urenrapport. Dat kan niet ongedaan worden gemaakt.",
+        "cancel": "Tot die tijd kan elke beheerder van de medewerkers het annuleren in de instellingen van het bedrijf. Had je dit niet verwacht? Annuleer het dan en bekijk het auditlog.",
+        "button": "Instellingen van het bedrijf openen"
+      }
     },
     "companyCopyFinished": {
       "ready": {

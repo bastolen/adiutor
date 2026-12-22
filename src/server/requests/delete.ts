@@ -103,6 +103,38 @@ export async function eraseRequest(
 }
 
 /**
+ * Deletes the next few requests of a company that's being deleted for good
+ * (decision 0104), oldest first, each as {@link eraseRequest} deletes one.
+ * No audit event per request: the company's deletion records one for all.
+ * The caller holds the company's row, which says its deletion has started.
+ *
+ * @param tx - The transaction of this few, after the company's row.
+ * @param companyId - The company.
+ * @param limit - How many at most.
+ * @returns How many it deleted; `0` once the company has none left.
+ */
+export async function eraseNextRequestsOf(
+  tx: DatabaseTransaction,
+  companyId: string,
+  limit: number,
+): Promise<number> {
+  // Before any request's row (step 6 of "Lock order"), as deleting one request takes it.
+  await lockCompanyCopies(tx);
+  const locked = await tx
+    .select({ id: request.id, companyId: request.companyId })
+    .from(request)
+    .where(eq(request.companyId, companyId))
+    .orderBy(asc(request.id))
+    .limit(limit)
+    .for('update');
+  for (const row of locked) {
+    // eslint-disable-next-line no-await-in-loop -- one query at a time in a transaction
+    await eraseRequest(tx, row);
+  }
+  return locked.length;
+}
+
+/**
  * Deletes a request for good, whatever its status and also at a deactivated
  * company, whose data is what someone may ask to have deleted. Nobody is
  * emailed and no webhook hears of it. Its number is never used again.

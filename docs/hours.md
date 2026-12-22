@@ -150,6 +150,11 @@ usage and months and the hours report are the same before and after.
   request", without a number or a link; the file leaves the number's cell empty and its type and
   description empty. Time from a deleted internal request still never counts, and nobody at a
   company sees it. The staff can't correct or remove such an entry anymore.
+- **When the company is deleted too** ([decision 0104](decisions/0104-deleting-a-company.md), see
+  [Deleting a company](companies-and-roles.md#deleting-a-company)): `company_id` is emptied, so the
+  entry has no request and no company. The hours report counts it in its own row, **Deleted
+  companies**, and the CSV file of time names its company "A deleted company", so the report's
+  totals don't move. The company's bundles go with it.
 - **In the code:** every query of time joins its request with a left join and takes the company
   from `companyOfTime` (`coalesce` of the request's company and `request_time.company_id`), or
   filters with `timeOfCompany`, in `src/server/hours/company-time.ts`; `seenByCompany` takes it
@@ -219,7 +224,8 @@ Every change, the first too, leaves the bundle as it then is in `hours_bundle_ve
 `changed` or `removed`; `BUNDLE_CHANGES`), with who made it, and an audit event
 (`hours_bundle_added`, `hours_bundle_changed`, `hours_bundle_removed`, with the company, and what
 the bundle was and became). A change that changes nothing leaves nothing. A removed bundle keeps its
-row (`removed_at`), stays in the list marked **Removed**, and counts for nothing. A change or
+row (`removed_at`), stays in the list marked **Removed**, and counts for nothing. Deleting the company
+for good is the one thing that deletes its bundles, the removed ones too. A change or
 removal sends the version the page showed (the change's dialog the one it opened with,
 `keptFields`), and is refused when the bundle was changed or removed meanwhile (`conflict`,
 `errors.hours.bundleChanged`); the page is then refreshed, and in the dialog the refusal says to
@@ -296,7 +302,8 @@ for nothing, and time counts as it's rounded, so logged time is always counted p
   for no time.
 - **By company** (card `hours-companies`, table `HOURS_COMPANIES_TABLE`): the same per company with
   any in the 12 months, by name ignoring case, each linking to its Hours tab, and the time on
-  internal requests in the table's foot (it never counts). Its **Month** menu (`?month=`, one of the
+  internal requests in the table's foot (it never counts), with the time of companies deleted for
+  good in one row below it, **Deleted companies**. Its **Month** menu (`?month=`, one of the
   report's months; any other counts as none) narrows it, and the file of time, to one month.
 - **Reserved hours left** (card `hours-balances`, table `HOURS_BALANCES_TABLE`): every company with
   a bundle that isn't removed, with what it has left today (`hoursBalance`), **Low** or **Used up**
@@ -322,7 +329,8 @@ begin a cell: a spreadsheet never reads someone's text as a formula. Numbers sta
 
 - **The time** (`/admin/reports/hours/time`, `?month=` as the Month menu has it): every entry that
   isn't removed in the 12 months or the month, the oldest day first: the day, the company and its
-  URL name (none for an internal request), the request's number and title, its type, who worked it
+  URL name (none for an internal request; "A deleted company" and no URL name for one deleted for
+  good), the request's number and title, its type, who worked it
   (none once their account is deleted), the minutes as typed and as counted, whether it counts,
   whether the company sees it (as its own views decide, `seenByCompany`: it counts or is shown to
   the company, and was worked from its first bundle's first day on; never on an internal request),

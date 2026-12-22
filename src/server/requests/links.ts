@@ -8,7 +8,7 @@
  * either request's last activity, like a tag. The webhooks that chose links
  * hear of it (decision 0046).
  */
-import { and, asc, count, eq, or } from 'drizzle-orm';
+import { and, asc, count, eq, isNull, or } from 'drizzle-orm';
 
 import type { DatabaseOrTransaction, DatabaseTransaction } from '@/db';
 import { company, request, requestEntry, requestLink } from '@/db/schema';
@@ -76,7 +76,13 @@ export async function linkedRequests(
       ),
     )
     .leftJoin(company, eq(company.id, request.companyId))
-    .where(or(eq(requestLink.requestId, requestId), eq(requestLink.otherRequestId, requestId)))
+    .where(
+      and(
+        or(eq(requestLink.requestId, requestId), eq(requestLink.otherRequestId, requestId)),
+        // A request of a company whose deletion has started is gone for everyone (decision 0104).
+        isNull(company.deletionStartedAt),
+      ),
+    )
     .orderBy(asc(request.number));
 }
 

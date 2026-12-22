@@ -1,7 +1,7 @@
 /**
  * @file Email telling the other staff Admins that one of them planned to
- * delete a project for good (decision 0100): what goes, when, and that any
- * staff Admin can cancel it until then.
+ * delete a project (decision 0100) or a company (decision 0104) for good:
+ * what goes, when, and that any staff Admin can cancel it until then.
  */
 import EmailButton from '@/components/email/email-button';
 import EmailLayout from '@/components/email/email-layout';
@@ -15,12 +15,16 @@ import translator from '@/lib/i18n/translator';
 import { type EmailBaseProps, PREVIEW_BASE } from './base-props';
 import renderEmail from './render';
 
+/** What's to be deleted: a project, by its key and name, or a company, by its name. */
+export type DeletionTarget =
+  { kind: 'project'; key: string; name: string } | { kind: 'company'; name: string };
+
 /**
  * Props for {@link DeletionPlannedEmail}.
  */
 export interface DeletionPlannedEmailProps extends EmailBaseProps {
-  /** The project that's to be deleted. */
-  project: { key: string; name: string };
+  /** What's to be deleted. */
+  target: DeletionTarget;
   /** When it's due (shown in the recipient's language and zone, naming the zone). */
   dueAt: Date;
   /** The recipient's time zone, e.g. `Europe/Amsterdam`. */
@@ -29,32 +33,48 @@ export interface DeletionPlannedEmailProps extends EmailBaseProps {
   timeFormat: DefaultTimeFormat;
   /** The staff Admin who planned it (name or email), if their account still exists. */
   byName: string | null;
-  /** Link to the project's Settings, where it can be cancelled. */
+  /** Link to the project's or the company's Settings, where it can be cancelled. */
   url: string;
 }
 
 /**
- * The subject, which names the project by its key and name.
+ * The messages for what's to be deleted: a company's have a namespace of
+ * their own, since every sentence says something else.
+ *
+ * @param locale - The recipient's language.
+ * @param target - What's to be deleted.
+ * @returns The translator.
+ */
+function messagesFor(locale: DeletionPlannedEmailProps['locale'], target: DeletionTarget) {
+  return translator(
+    locale,
+    target.kind === 'company' ? 'emails.deletionPlanned.company' : 'emails.deletionPlanned',
+  );
+}
+
+/**
+ * The subject, which names the project by its key and name, or the company
+ * by its name.
  *
  * @param props - The email's props.
  * @param props.locale - The recipient's language.
- * @param props.project - The project.
+ * @param props.target - What's to be deleted.
  * @returns The subject, in the recipient's language.
  */
 function subjectOf({
   locale,
-  project,
-}: Pick<DeletionPlannedEmailProps, 'locale' | 'project'>): string {
-  return translator(locale, 'emails.deletionPlanned')('subject', project);
+  target,
+}: Pick<DeletionPlannedEmailProps, 'locale' | 'target'>): string {
+  return messagesFor(locale, target)('subject', target);
 }
 
 /**
- * Says who planned to delete which project and when it's due, what goes with
- * it, and that it can still be cancelled, and links to where.
+ * Says who planned to delete which project or company and when it's due,
+ * what goes with it, and that it can still be cancelled, and links to where.
  */
 export default function DeletionPlannedEmail({
   appUrl,
-  project,
+  target,
   dueAt,
   timeZone,
   timeFormat,
@@ -64,23 +84,23 @@ export default function DeletionPlannedEmail({
   logoSrc = undefined,
   brand = undefined,
 }: DeletionPlannedEmailProps) {
-  const t = translator(locale, 'emails.deletionPlanned');
+  const t = messagesFor(locale, target);
   const colours = emailColours(brand);
   const when = formatDateTime(dueAt, locale, timeZone, timeFormat);
   return (
     <EmailLayout
-      preview={subjectOf({ locale, project })}
+      preview={subjectOf({ locale, target })}
       appUrl={appUrl}
       locale={locale}
       logoSrc={logoSrc}
       brand={brand}
       reason={t('reason', { staff: emailName(brand) })}
     >
-      <EmailHeading colours={colours}>{t('heading', project)}</EmailHeading>
+      <EmailHeading colours={colours}>{t('heading', target)}</EmailHeading>
       <EmailParagraph colours={colours}>
         {byName
-          ? t('plannedBy', { ...project, by: byName, when })
-          : t('planned', { ...project, when })}
+          ? t('plannedBy', { ...target, by: byName, when })
+          : t('planned', { ...target, when })}
       </EmailParagraph>
       <EmailParagraph colours={colours}>{t('goes')}</EmailParagraph>
       <EmailParagraph colours={colours}>{t('cancel')}</EmailParagraph>
@@ -94,7 +114,7 @@ export default function DeletionPlannedEmail({
 /** Example data for the template preview (`pnpm email:dev`). */
 DeletionPlannedEmail.PreviewProps = {
   ...PREVIEW_BASE,
-  project: { key: 'WEB', name: 'New website' },
+  target: { kind: 'project', key: 'WEB', name: 'New website' },
   dueAt: new Date('2027-01-04T13:00:00Z'),
   timeZone: 'Europe/Amsterdam',
   timeFormat: '24h',
