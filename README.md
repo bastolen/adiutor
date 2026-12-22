@@ -124,7 +124,8 @@ solution the company approves. Your staff see every company's requests; each com
   Watcher), and the staff have roles of their own. There's no public sign-up. See
   [Companies, users and roles](docs/companies-and-roles.md).
 - **A copy of a company's data.** A company's Admins and the staff Admins take everything the company
-  put into Adiutor out as a ZIP: requests with conversations and files, people and hours. See
+  put into Adiutor out as a ZIP: requests with conversations and files, projects with their tasks,
+  people and hours. Staff Admins can also take a copy with what only the staff see. See
   [A copy of a company's data](docs/company-copy.md).
 - **Sign-in.** Email and password, passkeys, email links, and GitHub or Google accounts. See
   [Sign-in and accounts](docs/authentication.md).

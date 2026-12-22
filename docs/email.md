@@ -69,7 +69,8 @@ One file per email in `src/emails/`:
   [Deleting a project](projects.md#deleting-a-project))
 - `company-copy-finished.tsx` for whoever asked for a copy of a company's data
   ([decision 0102](decisions/0102-a-copy-is-read-as-the-company.md)): that it's ready and until when it
-  can be downloaded, in the recipient's own time zone and clock, or that it couldn't be made, and a link
+  can be downloaded, in the recipient's own time zone and clock, or that it couldn't be made (the staff's
+  copy has its own subject and a warning not to pass it on), and a link
   to the company's Data tab, never to the file. It's read again when it's sent: nothing once the copy
   is gone, or for someone who is deactivated or may no longer take a copy (the `company-copy-finished`
   job, queued in the transaction that finishes the copy; see [A copy of a company's data](company-copy.md))

@@ -23,7 +23,11 @@ import { noteDeletedFiles } from '../attachments';
 import { recordEvent } from '../audit';
 import type { ServiceContext } from '../context';
 import { notFoundError, ServiceError } from '../errors';
-import { forgetCompanyCopies, lockCompanyCopies } from '../forget-company-copies';
+import {
+  forgetCompanyCopies,
+  forgetStaffCopiesNaming,
+  lockCompanyCopies,
+} from '../forget-company-copies';
 import getRequestPrefix from '../people/request-prefix';
 import { getRequestAccess } from './access';
 import forgetKeptAnswers from './kept-answers';
@@ -86,6 +90,8 @@ export async function eraseRequest(
   if (locked.companyId !== null) {
     await forgetCompanyCopies(tx, locked.companyId);
   }
+  // The staff's copies of other companies may name it by its number (decision 0103).
+  await forgetStaffCopiesNaming(tx, locked.id);
   await keepTime(tx, locked);
   await noteDeletedFiles(tx, { requestId: locked.id });
   await tx.delete(heldMail).where(eq(heldMail.raisedRequestId, locked.id));

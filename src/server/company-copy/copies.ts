@@ -1,13 +1,19 @@
 /**
  * @file Asking for a copy of a company's data, and the list of its copies on
- * the Data tab (decision 0102): for the company's Admins and the staff
- * Admins (`company:copy`), never while signed in as someone.
+ * the Data tab (decision 0102): the company's copy for its Admins and the
+ * staff Admins (`company:copy`), the staff's copy for the staff Admins alone
+ * (`company:copy-staff`, decision 0103), never while signed in as someone.
  */
-import { and, count, desc, eq, gt, ne, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gt, inArray, ne, sql } from 'drizzle-orm';
 
 import { companyCopy, user } from '@/db/schema';
 import { needsRecentConfirmation } from '@/lib/authz/mfa';
-import { COMPANY_COPIES_PER_DAY, type CompanyCopyState } from '@/lib/company-copy';
+import type { Permission } from '@/lib/authz/permissions';
+import {
+  COMPANY_COPIES_PER_DAY,
+  type CompanyCopyKind,
+  type CompanyCopyState,
+} from '@/lib/company-copy';
 import { visibleName } from '@/lib/display-name';
 
 import {
@@ -24,10 +30,22 @@ import { lockCompanyCopies } from '../forget-company-copies';
 import { companyCopyJob, queueJob } from '../queue';
 import recipientLocale from '../recipient-locale';
 
+/**
+ * The permission a kind of copy needs, to make it, see it or download it.
+ *
+ * @param kind - The kind.
+ * @returns `company:copy` for the company's, `company:copy-staff` for the staff's.
+ */
+export function copyPermission(kind: CompanyCopyKind): Permission {
+  return kind === 'staff' ? 'company:copy-staff' : 'company:copy';
+}
+
 /** A copy on the Data tab. */
 export interface CompanyCopyView {
   /** Its ID, for its address. */
   id: string;
+  /** Whose copy it is. */
+  kind: CompanyCopyKind;
   /** Whether it's being made, ready, or failed. */
   state: CompanyCopyState;
   /** Who asked for it, by name; `null` when their account has none. */
@@ -38,6 +56,8 @@ export interface CompanyCopyView {
   endsAt: Date | null;
   /** How many requests it holds. */
   requests: number;
+  /** How many tasks it holds. */
+  tasks: number;
   /** How many parts it comes in. */
   parts: number;
   /** How many bytes it holds, before the ZIP makes them smaller. */
@@ -45,8 +65,9 @@ export interface CompanyCopyView {
 }
 
 /**
- * Lists a company's copies, the latest first. There are only ever a few:
- * they're kept for 7 days, and at most 3 are made in one.
+ * Lists a company's copies the reader may see, the latest first: the
+ * staff's copies only with `company:copy-staff`. There are only ever a few:
+ * they're kept for 7 days, and at most 3 of each kind are made in one.
  *
  * @param ctx - Service context.
  * @param actor - The acting user; needs `company:copy`.
@@ -62,14 +83,19 @@ export async function listCompanyCopies(
 ): Promise<CompanyCopyView[]> {
   const access = await getCompanyAccess(ctx.db, actor, input.company);
   assertPermission(access.permissions, 'company:copy');
+  const kinds: CompanyCopyKind[] = access.permissions.has('company:copy-staff')
+    ? ['company', 'staff']
+    : ['company'];
   const rows = await ctx.db
     .select({
       id: companyCopy.id,
+      kind: companyCopy.kind,
       state: companyCopy.state,
       askedBy: user.name,
       createdAt: companyCopy.createdAt,
       endsAt: companyCopy.endsAt,
       requests: companyCopy.requests,
+      tasks: companyCopy.tasks,
       parts: companyCopy.parts,
       size: companyCopy.size,
     })
@@ -78,6 +104,7 @@ export async function listCompanyCopies(
     .where(
       and(
         eq(companyCopy.companyId, access.company.id),
+        inArray(companyCopy.kind, kinds),
         // One that's over can't be downloaded any more, also before the daily job deletes it.
         sql`(${companyCopy.endsAt} is null or ${companyCopy.endsAt} > now())`,
       ),
@@ -92,23 +119,26 @@ export async function listCompanyCopies(
  * asked gets an email when it's ready.
  *
  * @param ctx - Service context.
- * @param actor - The acting user; needs `company:copy`, and a confirmation with their second step
- *   from the last 15 minutes.
- * @param input - The company.
+ * @param actor - The acting user; needs the kind's permission ({@link copyPermission}), and a
+ *   confirmation with their second step from the last 15 minutes.
+ * @param input - The company and the kind.
  * @param input.company - Its ID or URL name.
+ * @param input.kind - Whose copy: the company's (the default), or the staff's.
  * @throws {ServiceError} `signed_in_as` while signed in as someone, `not_found`, `forbidden`,
- *   `confirmation_required`, `conflict` while one is being made
- *   (`errors.companyCopy.alreadyMaking`), `rate_limited` after `COMPANY_COPIES_PER_DAY` in 24
- *   hours (`errors.companyCopy.tooMany`).
+ *   `confirmation_required`, `conflict` while one of the kind is being made
+ *   (`errors.companyCopy.alreadyMaking`), `rate_limited` after `COMPANY_COPIES_PER_DAY` of the
+ *   kind in 24 hours (`errors.companyCopy.tooMany`).
  */
 export async function startCompanyCopy(
   ctx: ServiceContext,
   actor: Actor,
-  input: { company: string },
+  input: { company: string; kind?: CompanyCopyKind },
 ): Promise<void> {
   assertNotSignedInAs(actor);
+  const { kind = 'company' } = input;
+  const permission = copyPermission(kind);
   const access = await getCompanyAccess(ctx.db, actor, input.company);
-  assertPermission(access.permissions, 'company:copy');
+  assertPermission(access.permissions, permission);
   if (needsRecentConfirmation(actor)) {
     throw new ServiceError('confirmation_required', 'errors.companyCopy.confirmationRequired');
   }
@@ -119,13 +149,19 @@ export async function startCompanyCopy(
     .where(eq(user.id, actor.id));
   const locale = await recipientLocale(ctx, asker?.locale);
   await ctx.db.transaction(async (tx) => {
-    await assertStillManages(tx, actor, companyId, 'company:copy');
+    await assertStillManages(tx, actor, companyId, permission);
     // Taken by every deletion for good too, so a copy never starts while one is under way.
     await lockCompanyCopies(tx);
     const [making] = await tx
       .select({ id: companyCopy.id })
       .from(companyCopy)
-      .where(and(eq(companyCopy.companyId, companyId), eq(companyCopy.state, 'making')));
+      .where(
+        and(
+          eq(companyCopy.companyId, companyId),
+          eq(companyCopy.kind, kind),
+          eq(companyCopy.state, 'making'),
+        ),
+      );
     if (making) {
       throw new ServiceError('conflict', 'errors.companyCopy.alreadyMaking');
     }
@@ -137,6 +173,7 @@ export async function startCompanyCopy(
       .where(
         and(
           eq(companyCopy.companyId, companyId),
+          eq(companyCopy.kind, kind),
           ne(companyCopy.state, 'failed'),
           gt(companyCopy.createdAt, sql`now() - interval '24 hours'`),
         ),
@@ -148,14 +185,20 @@ export async function startCompanyCopy(
     }
     const [started] = await tx
       .insert(companyCopy)
-      .values({ companyId, requestedBy: actor.id, locale })
+      .values({ companyId, kind, requestedBy: actor.id, locale })
       .returning({ id: companyCopy.id });
     if (started) {
       await queueJob(tx, companyCopyJob, { copyId: started.id });
     }
     await recordEvent(
       ctx,
-      { action: 'company_copy_made', actorUserId: actor.id, targetUserId: null, companyId },
+      {
+        action: 'company_copy_made',
+        actorUserId: actor.id,
+        targetUserId: null,
+        companyId,
+        details: { kind },
+      },
       tx,
     );
   });

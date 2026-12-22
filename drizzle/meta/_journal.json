@@ -512,6 +512,13 @@
       "when": 1797868912576,
       "tag": "0072_company_copies",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797940564918,
+      "tag": "0073_company_copy_kinds",
+      "breakpoints": true
     }
   ]
 }

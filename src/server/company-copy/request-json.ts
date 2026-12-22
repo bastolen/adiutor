@@ -25,18 +25,60 @@ export function jsonFile(value: unknown): string {
 }
 
 /**
+ * A request's logged time as its reader sees it.
+ *
+ * @param time - The request's time view, or `null` while reserved hours are off.
+ * @returns What the copy holds of it.
+ */
+function timeOf(time: RequestDetail['time']) {
+  if (time === null) {
+    return null;
+  }
+  if (time.audience === 'company') {
+    return {
+      countedMinutes: time.countedMinutes,
+      entries: time.entries.map((entry) => ({
+        id: entry.id,
+        day: entry.day,
+        worker: personOf(entry.worker),
+        minutes: entry.minutes,
+        counts: entry.counts,
+        description: entry.description,
+      })),
+    };
+  }
+  return {
+    countedMinutes: time.countedMinutes,
+    totalMinutes: time.totalMinutes,
+    entries: time.entries.map((entry) => ({
+      id: entry.id,
+      day: entry.day,
+      worker: personOf(entry.worker),
+      minutes: entry.minutes,
+      roundedMinutes: entry.roundedMinutes,
+      counts: entry.counts,
+      shown: entry.shown,
+      description: entry.description,
+    })),
+  };
+}
+
+/**
  * Turns a request into its files in the copy: `request.json`, and each
  * attached file under its own name.
  *
  * @param context - Where links point, and the numbers' prefix.
  * @param request - The request, as the copy's reader gets it.
  * @param entries - Its whole conversation, the oldest first.
+ * @param companyId - The company the copy is of: a link to a request of another company, or an
+ *   internal one, which only the staff's copy has, names its number alone (decision 0103).
  * @returns The entries for the ZIP.
  */
 export default function requestEntries(
   context: PresentContext,
   request: RequestDetail,
   entries: readonly RequestEntryView[],
+  companyId: string,
 ): NewEntry[] {
   const folder = `requests/${formatRequestNumber(context.prefix, request.number)}`;
   const names = zipNames(request.files.map(({ name }) => name));
@@ -58,9 +100,28 @@ export default function requestEntries(
       .filter((file) => file.entryId === entryId)
       .map(({ name, size, path }) => ({ name, size, path }));
 
+  /**
+   * Whether a request an entry names isn't this company's: only the staff's reader learns its
+   * company, and the company's reader is named only requests of its own.
+   *
+   * @param related - The request the entry names.
+   * @param related.companyId - Its company, when the reader learns it.
+   * @returns Whether to name it by its number alone.
+   */
+  const outside = (related: { companyId?: string | null }) =>
+    related.companyId !== undefined && related.companyId !== companyId;
   const { time } = request;
   const json = {
-    ...requestOf(context, request),
+    ...requestOf(context, { ...request, links: null }),
+    // Only in the staff's copy: another company's or an internal request by its number alone.
+    ...(request.links !== null && {
+      links: request.links.map((link) => {
+        const reference = formatRequestNumber(context.prefix, link.number);
+        return link.companyId === companyId
+          ? { number: link.number, reference, title: link.title, status: link.status }
+          : { number: link.number, reference };
+      }),
+    }),
     reopenedAt: request.reopenedAt?.toISOString() ?? null,
     files: filesOf(null),
     sla: request.deadlines.slaName,
@@ -72,22 +133,23 @@ export default function requestEntries(
       remainingSeconds: deadline.remainingSeconds,
       decidedAt: deadline.decidedAt?.toISOString() ?? null,
     })),
-    // Only the company's view of the time: the staff's never reaches this reader.
-    time:
-      time?.audience === 'company'
-        ? {
-            countedMinutes: time.countedMinutes,
-            entries: time.entries.map((entry) => ({
-              id: entry.id,
-              day: entry.day,
-              worker: personOf(entry.worker),
-              minutes: entry.minutes,
-              counts: entry.counts,
-              description: entry.description,
-            })),
-          }
-        : null,
-    entries: entries.map((entry) => ({ ...entryOf(context, entry), files: filesOf(entry.id) })),
+    // The view of the time its reader has: the company's, or for the staff's copy the staff's,
+    // without earlier versions of an entry. Every entry is also in `time.csv`.
+    time: timeOf(time),
+    entries: entries.map((entry) => ({
+      ...entryOf(context, {
+        ...entry,
+        related: entry.related && outside(entry.related) ? null : entry.related,
+      }),
+      ...(entry.related &&
+        outside(entry.related) && {
+          related: {
+            number: entry.related.number,
+            reference: formatRequestNumber(context.prefix, entry.related.number),
+          },
+        }),
+      files: filesOf(entry.id),
+    })),
   };
   return [
     { path: `${folder}/request.json`, content: jsonFile(json) },

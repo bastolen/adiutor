@@ -74,7 +74,7 @@ The folders of the repository and what belongs in each. Back to the [documentati
     one.
   - `src/server/company-copy/`: copies of one company's data (a folder module, see
     [A copy of a company's data](company-copy.md)): asking for one (`copies.ts`), making it a step
-    at a time (`make.ts`, `collect.ts`), who it's read as (`reader.ts`) and downloading a part
+    at a time (`make.ts`, `collect.ts`, `collect-projects.ts`), who it's read as (`reader.ts`) and downloading a part
     (`download.ts`). `src/server/forget-company-copies.ts` throws copies away for the deletions for
     good and imports no other module, so each of them can call it.
   - `src/server/attachments/`: attached files, whatever text they're on (a folder module, see

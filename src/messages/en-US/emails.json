@@ -459,18 +459,22 @@
     "companyCopyFinished": {
       "ready": {
         "subject": "The copy of {company}’s data is ready",
-        "heading": "The copy of {company}’s data is ready",
         "body": "The copy you asked for can be downloaded until {when}. After that it’s deleted.",
         "careful": "It holds conversations, files and people’s names and email addresses, so keep it somewhere safe.",
         "button": "Go to the copy"
       },
       "failed": {
         "subject": "The copy of {company}’s data couldn’t be made",
-        "heading": "The copy of {company}’s data couldn’t be made",
         "body": "Something went wrong while making the copy you asked for. You can try again.",
         "button": "Try again"
       },
-      "reason": "You get this email because you asked {staff} for this copy."
+      "reason": "You get this email because you asked {staff} for this copy.",
+      "staff": {
+        "readySubject": "The staff’s copy of {company}’s data is ready",
+        "failedSubject": "The staff’s copy of {company}’s data couldn’t be made",
+        "careful": "It holds everything the staff see about this company, internal notes included, so keep it somewhere safe and don’t pass it on to the company.",
+        "reason": "You get this email because you asked for this copy."
+      }
     }
   }
 }

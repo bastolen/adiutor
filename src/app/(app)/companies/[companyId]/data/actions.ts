@@ -22,7 +22,8 @@ import refreshOnConflict from '../../../refresh-on-conflict';
  * confirmation, it sends them to confirm it's them first.
  *
  * @param _previous - The previous result (unused).
- * @param formData - Fields `company` (its URL name) and `returnTo`.
+ * @param formData - Fields `company` (its URL name), `returnTo` and `kind`: `staff` for the
+ *   staff's copy, anything else or nothing for the company's.
  * @returns A confirmation, or why it failed.
  */
 export default async function makeCopyAction(
@@ -32,10 +33,12 @@ export default async function makeCopyAction(
   return runAction(async () => {
     const actor = await getActor();
     const company = field(formData, 'company');
+    // Only a staff Admin is offered the choice; the service checks the kind's permission.
+    const kind = field(formData, 'kind') === 'staff' ? 'staff' : 'company';
     await confirmFirstIfNeeded(
       formData,
       `/companies/${encodeURIComponent(company)}/data#company-copies`,
-      () => refreshOnConflict(startCompanyCopy(appContext, actor, { company })),
+      () => refreshOnConflict(startCompanyCopy(appContext, actor, { company, kind })),
     );
     refresh();
     const t = await getTranslations('companies.data');

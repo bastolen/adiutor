@@ -19,6 +19,7 @@ import { noteDeletedFiles } from '../attachments';
 import { recordEvent } from '../audit';
 import type { ServiceContext } from '../context';
 import { ServiceError } from '../errors';
+import { forgetProjectCopies } from '../forget-company-copies';
 import { changeTask, taskToChange } from './change';
 
 /**
@@ -109,7 +110,9 @@ export default async function deleteTask(
     actor,
     access,
     'project:delete',
-    async (tx, { task: locked }) => {
+    async (tx, { task: locked, project }) => {
+      // Before anything is deleted: no copy keeps the task (decision 0103).
+      await forgetProjectCopies(tx, project);
       await eraseTasks(tx, [locked.id]);
       await recordEvent(
         ctx,
@@ -122,7 +125,7 @@ export default async function deleteTask(
         tx,
       );
     },
-    { projectLock: 'no key update' },
+    { projectLock: 'no key update', forgetsCopies: true },
   );
   return { project: key, reference };
 }

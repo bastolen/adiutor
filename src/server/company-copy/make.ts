@@ -5,7 +5,7 @@
  * runs twice stores nothing twice, and one that was stopped is done again
  * from where the last one ended.
  */
-import { and, eq, inArray, lt, notExists, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, lt, notExists, or, sql } from 'drizzle-orm';
 
 import type { DatabaseTransaction } from '@/db';
 import { company, companyCopy, companyCopyEntry, queuedJob } from '@/db/schema';
@@ -52,12 +52,14 @@ export default async function makeCompanyCopy(
   if (!found) {
     return false;
   }
-  const { stage, cursor } = found.copy;
+  const { stage, cursor, projectKey, kind } = found.copy;
   const collected = await collect(ctx, stage, {
-    reader: copyReader(found.company.id),
+    kind,
+    reader: copyReader(found.company.id, kind),
     company: found.company,
     askedAt: found.copy.createdAt,
     after: cursor,
+    projectKey,
     locale: found.copy.locale,
     staffName: await getStaffName(ctx.db),
     context: {
@@ -78,6 +80,9 @@ export default async function makeCompanyCopy(
           eq(companyCopy.state, 'making'),
           eq(companyCopy.stage, stage),
           eq(companyCopy.cursor, cursor),
+          projectKey === null
+            ? isNull(companyCopy.projectKey)
+            : eq(companyCopy.projectKey, projectKey),
         ),
       )
       .for('update');
@@ -101,8 +106,13 @@ export default async function makeCompanyCopy(
       .set({
         ...so,
         requests: locked.requests + collected.requests,
+        tasks: locked.tasks + (collected.tasks ?? 0),
         ...(collected.next
-          ? { stage: collected.next.stage, cursor: collected.next.after }
+          ? {
+              stage: collected.next.stage,
+              cursor: collected.next.after,
+              projectKey: collected.next.projectKey ?? null,
+            }
           : { state: 'ready' as const, finishedAt: sql`now()`, endsAt: ENDS_AT }),
       })
       .where(eq(companyCopy.id, copyId));

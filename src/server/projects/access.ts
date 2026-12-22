@@ -5,7 +5,7 @@
  * stored as a grant. A project someone may not see is "not found" to them,
  * like a company, and so is every project while projects are off.
  */
-import { and, asc, eq, inArray, isNull, type SQL, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import type { DatabaseOrTransaction, DatabaseTransaction } from '@/db';
@@ -25,6 +25,7 @@ import { projectKeySchema } from '@/lib/validation';
 import { assertNotSignedInAs, getGlobalPermissions } from '../access';
 import type { Actor } from '../actor';
 import { forbiddenError, notFoundError, ServiceError } from '../errors';
+import { lockCompanyCopies } from '../forget-company-copies';
 import { assertProjectsOn } from './setting';
 
 /** A project as its row holds it. */
@@ -60,17 +61,21 @@ function keyNamedBy(keyRef: string): string | null {
 /**
  * The companies given access to a project that someone is at, each with
  * their role there and the company's level, leaving out deactivated
- * companies (whose members lose access).
+ * companies (whose members lose access). The one exception is the reader of
+ * a copy of a company's data (decisions 0102 and 0103), who still reads the
+ * projects of the company it's made for while that's deactivated.
  *
  * @param db - The database, or the change's transaction.
  * @param projectId - The project.
  * @param memberships - Their role per company ID.
+ * @param readsForCopyOf - For the reader of a copy, the company it's made for.
  * @returns Their roles at the project's active companies.
  */
 async function readerCompanies(
   db: DatabaseOrTransaction,
   projectId: string,
   memberships: Readonly<Record<string, CompanyRole>>,
+  readsForCopyOf: string | undefined,
 ): Promise<ReaderCompany[]> {
   const companyIds = Object.keys(memberships);
   if (companyIds.length === 0) {
@@ -84,7 +89,9 @@ async function readerCompanies(
       and(
         eq(projectCompany.projectId, projectId),
         inArray(projectCompany.companyId, companyIds),
-        isNull(company.deactivatedAt),
+        readsForCopyOf === undefined
+          ? isNull(company.deactivatedAt)
+          : or(isNull(company.deactivatedAt), eq(company.id, readsForCopyOf)),
       ),
     );
   return rows.flatMap(({ companyId, level }) => {
@@ -124,6 +131,8 @@ async function isMember(
  * @param person.id - Their user ID.
  * @param person.platformRole - Their staff role, or `null`.
  * @param person.memberships - Their role per company ID.
+ * @param person.readsForCopyOf - For the reader of a copy of a company's data, the company it's
+ *   made for, whose projects it still reads while that's deactivated.
  * @returns The facts {@link getProjectPermissions} works from.
  */
 export async function projectReaderOf(
@@ -133,11 +142,12 @@ export async function projectReaderOf(
     id: string;
     platformRole: PlatformRole | null;
     memberships: Readonly<Record<string, CompanyRole>>;
+    readsForCopyOf?: string;
   },
 ): Promise<ProjectReader> {
   // One after the other: a transaction runs one query at a time.
   const member = person.platformRole === null ? false : await isMember(db, found.id, person.id);
-  const companies = await readerCompanies(db, found.id, person.memberships);
+  const companies = await readerCompanies(db, found.id, person.memberships, person.readsForCopyOf);
   return {
     platformRole: person.platformRole,
     member,
@@ -247,6 +257,20 @@ function assertProjectPermission(
 }
 
 /**
+ * The condition that a company joined in a query still lets its people in:
+ * it's active, or it's the company a copy's reader is made for (decisions 0102
+ * and 0103), which still reads it while it's deactivated.
+ *
+ * @param actor - The reader.
+ * @returns The condition on `company`.
+ */
+function activeOrCopied(actor: Pick<Actor, 'readsForCopyOf'>): SQL {
+  return actor.readsForCopyOf === undefined
+    ? sql`${company.deactivatedAt} is null`
+    : sql`(${company.deactivatedAt} is null or ${company.id} = ${actor.readsForCopyOf})`;
+}
+
+/**
  * The condition that keeps the projects someone may see, for lists: every
  * project for the staff who manage projects, otherwise the ones they're a
  * staff member of and the ones an active company of theirs has access to.
@@ -268,7 +292,7 @@ export function visibleProjects(actor: Actor): SQL {
   const companyIds = Object.keys(actor.memberships);
   if (companyIds.length > 0) {
     ways.push(
-      sql`exists (select 1 from ${projectCompany} inner join ${company} on ${company.id} = ${projectCompany.companyId} where ${projectCompany.projectId} = ${project.id} and ${company.deactivatedAt} is null and ${inArray(projectCompany.companyId, companyIds)})`,
+      sql`exists (select 1 from ${projectCompany} inner join ${company} on ${company.id} = ${projectCompany.companyId} where ${projectCompany.projectId} = ${project.id} and ${activeOrCopied(actor)} and ${inArray(projectCompany.companyId, companyIds)})`,
     );
   }
   return ways.length === 0
@@ -404,6 +428,12 @@ interface LockOptions {
    * row `FOR NO KEY UPDATE`.
    */
   projectLock?: 'no key update' | 'share';
+  /**
+   * Whether the change deletes something for good, so the lock of the copies
+   * of companies' data (`lockCompanyCopies`) is taken before the project's
+   * row, as step 6 of "Lock order" has it (decision 0103).
+   */
+  forgetsCopies?: boolean;
 }
 
 /**
@@ -415,7 +445,9 @@ interface LockOptions {
  *
  * 1. the actor's `user` row, with `alsoLock`'s, in ID order, `FOR SHARE`;
  * 2. with `throughCompanies`, the actor's `membership` rows `FOR SHARE`, in ID order;
- * 3. the `project` row `FOR NO KEY UPDATE`, or `FOR SHARE` for a change to one of its tasks
+ * 3. with `forgetsCopies`, the `company-copies` advisory lock (`lockCompanyCopies`, step 6 of
+ *    "Lock order"), for a deletion for good;
+ * 4. the `project` row `FOR NO KEY UPDATE`, or `FOR SHARE` for a change to one of its tasks
  *    (`projectLock`), before the task's own row.
  *
  * Every change to who's in a project (its members, its companies, its lead)
@@ -432,6 +464,8 @@ interface LockOptions {
  * @param options.alsoLock - Other users to lock with the actor.
  * @param options.throughCompanies - Lock and count the actor's memberships too.
  * @param options.projectLock - How the project's row is locked.
+ * @param options.forgetsCopies - Take the lock of the copies of companies' data before the
+ *   project's row: the change deletes something for good and calls `forgetProjectCopies`.
  * @returns The locked project, the actor's permissions and the locked users.
  * @throws {ServiceError} `forbidden` when the actor is gone, deactivated or without the
  *   permission by now, `invalid` (`errors.projects.archived`) when only its being archived stands
@@ -442,7 +476,12 @@ export async function lockProjectForChange(
   actor: Pick<Actor, 'id'>,
   projectId: string,
   permission: ProjectPermission,
-  { alsoLock = [], throughCompanies = false, projectLock = 'no key update' }: LockOptions = {},
+  {
+    alsoLock = [],
+    throughCompanies = false,
+    projectLock = 'no key update',
+    forgetsCopies = false,
+  }: LockOptions = {},
 ): Promise<LockedProject> {
   const rows = await tx
     .select({ id: user.id, platformRole: user.platformRole, deactivatedAt: user.deactivatedAt })
@@ -474,6 +513,9 @@ export async function lockProjectForChange(
     });
   }
 
+  if (forgetsCopies) {
+    await lockCompanyCopies(tx);
+  }
   const [found] = await tx.select().from(project).where(eq(project.id, projectId)).for(projectLock);
   if (!found || found.deletionStartedAt !== null) {
     throw notFoundError();

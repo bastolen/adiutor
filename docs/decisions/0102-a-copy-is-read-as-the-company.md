@@ -1,6 +1,6 @@
 # 0102. A copy of a company's data is read as the company
 
-- **Status:** Accepted
+- **Status:** Accepted; projects in every copy and a second copy for the staff since [0103](0103-the-staffs-copy.md)
 - **Date:** 2026-12-21
 
 ## Context

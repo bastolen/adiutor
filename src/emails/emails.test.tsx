@@ -1031,6 +1031,23 @@ describe('a copy of a company’s data', () => {
     expect(email.text).not.toContain('downloaded until');
     expectBasics(email, url);
   });
+
+  it('says when it’s the staff’s copy, and not to pass it on', async () => {
+    const email = await companyCopyFinishedEmail('alex@adiutor.test', {
+      ...props,
+      ready: true,
+      forStaff: true,
+    });
+    expect(email.subject).toBe('The staff’s copy of Adiutor Tests’s data is ready');
+    expect(email.text).toContain('don’t pass it on to the company');
+    expectBasics(email, url);
+    const failed = await companyCopyFinishedEmail('alex@adiutor.test', {
+      ...props,
+      ready: false,
+      forStaff: true,
+    });
+    expect(failed.subject).toBe('The staff’s copy of Adiutor Tests’s data couldn’t be made');
+  });
 });
 
 describe('requests raised by email', () => {
@@ -2540,6 +2557,29 @@ const EVERY_TEMPLATE: Record<string, (locale: Locale, brand?: EmailBrand) => Pro
         brand,
         company: 'Adiutor Tests',
         ready: false,
+        endsAt: new Date('2027-01-04T13:00:00Z'),
+        timeZone: 'UTC',
+        timeFormat: '24h',
+        url,
+      });
+      return { email, url };
+    },
+    /**
+     * The "the staff's copy of a company's data is ready" email.
+     *
+     * @param locale - The language.
+     * @param brand - The brand, if any.
+     * @returns The email and its main link.
+     */
+    'a staff copy that is ready': async (locale, brand) => {
+      const url = `${appUrl}/companies/adiutor/data`;
+      const email = await companyCopyFinishedEmail('alex@adiutor.test', {
+        appUrl,
+        locale,
+        brand,
+        company: 'Adiutor Tests',
+        ready: true,
+        forStaff: true,
         endsAt: new Date('2027-01-04T13:00:00Z'),
         timeZone: 'UTC',
         timeFormat: '24h',

@@ -1896,6 +1896,33 @@ function listOperations(): Operation[] {
         (w: World) => startCompanyCopy(ctx, w.actor, { company: w[which].id }),
       ],
       [
+        `make a staff copy (${which})`,
+        (w: World) => startCompanyCopy(ctx, w.actor, { company: w[which].id, kind: 'staff' }),
+      ],
+      [
+        `download a staff copy (${which})`,
+        async (w: World) => {
+          const copy = firstRow(
+            await db
+              .insert(companyCopy)
+              .values({
+                companyId: w[which].id,
+                kind: 'staff',
+                state: 'ready',
+                finishedAt: new Date(),
+                endsAt: new Date(Date.now() + 60_000),
+              })
+              .returning({ id: companyCopy.id }),
+            'the copy',
+          );
+          return openCompanyCopy(ctx, w.actor, {
+            company: w[which].id,
+            copy: copy.id,
+            part: '1',
+          });
+        },
+      ],
+      [
         `download a company copy (${which})`,
         async (w: World) => {
           const copy = firstRow(
@@ -3246,6 +3273,11 @@ const EXPECTED: Record<string, string> = {
   'make a company copy (other)': 'NNNFFFA',
   'download a company copy (own)': 'FFAFFFA',
   'download a company copy (other)': 'NNNFFFA',
+  // The staff's copy (decision 0103) is for staff Admins only; a company's Admin can't find one.
+  'make a staff copy (own)': 'FFFFFFA',
+  'make a staff copy (other)': 'NNNFFFA',
+  'download a staff copy (own)': 'FFNFFFA',
+  'download a staff copy (other)': 'NNNFFFA',
   'list company time (own)': 'FFAAAAA',
   'list company time (other)': 'NNNAAAA',
   // Every staff role reads the hours report on Reports, which no company's Admin gets; its files

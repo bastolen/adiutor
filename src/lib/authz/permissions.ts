@@ -27,6 +27,11 @@ export const PERMISSIONS = [
   'company:deactivate',
   /** Make and download a copy of a company's data (decision 0102): its Admins and staff Admins. */
   'company:copy',
+  /**
+   * Make and download the staff's copy of a company's data, with what only the staff see
+   * (decision 0103): staff Admins only.
+   */
+  'company:copy-staff',
   /** See every user account (the Users page and user details). */
   'users:view',
   /** Register user accounts (without companies or a staff role), who get a welcome email. */
@@ -163,6 +168,7 @@ const STAFF_IN_COMPANY: Record<PlatformRole, Permission[]> = {
     'company:update',
     'company:deactivate',
     'company:copy',
+    'company:copy-staff',
     'members:view',
     'members:manage',
     ...STAFF_REQUEST_WORK,

@@ -1162,10 +1162,11 @@ async function attachSamples(names: SeedNames): Promise<void> {
 }
 
 /**
- * Makes a copy of Alpha's data (decision 0102), as its Admin would have asked
- * for it and the `company-copy` job makes it, step by step. Its steps queue
- * the next one and the email; those are taken out again, so the first tick
- * has nothing to do for it. Made after the sample files, which it holds.
+ * Makes the two copies of Alpha's data (decisions 0102 and 0103), its own and
+ * the staff's, as its Admin and the staff Admin `admin` would have asked for
+ * them and the `company-copy` job makes them, step by step. Their steps queue the next one and the email;
+ * those are taken out again, so the first tick has nothing to do for them.
+ * Made after the sample files, which they hold.
  *
  * @param names - The names of the seeded data.
  */
@@ -1175,17 +1176,26 @@ async function seedCompanyCopy(names: SeedNames): Promise<void> {
     .from(schema.membership)
     .innerJoin(schema.user, eq(schema.user.id, schema.membership.userId))
     .where(eq(schema.user.email, seedAddress(names, 'alpha.admin')));
-  const { id } = firstRow(
-    await db
-      .insert(schema.companyCopy)
-      .values(defined(asked, 'Alpha’s Admin'))
-      .returning({ id: schema.companyCopy.id }),
-    'the copy',
-  );
-  let going = true;
-  while (going) {
-    // eslint-disable-next-line no-await-in-loop -- Each step goes on where the last one stopped.
-    going = await makeCompanyCopy({ db, sendEmail, baseUrl: appUrl }, id);
+  const { companyId } = defined(asked, 'Alpha’s Admin');
+  const [staffAdmin] = await db
+    .select({ requestedBy: schema.user.id })
+    .from(schema.user)
+    .where(eq(schema.user.email, seedAddress(names, 'admin')));
+  const copies = [
+    { kind: 'company' as const, ...defined(asked, 'Alpha’s Admin') },
+    { kind: 'staff' as const, companyId, ...defined(staffAdmin, 'the staff Admin') },
+  ];
+  for (const values of copies) {
+    const { id } = firstRow(
+      // eslint-disable-next-line no-await-in-loop -- One copy after the other.
+      await db.insert(schema.companyCopy).values(values).returning({ id: schema.companyCopy.id }),
+      'the copy',
+    );
+    let going = true;
+    while (going) {
+      // eslint-disable-next-line no-await-in-loop -- Each step goes on where the last one stopped.
+      going = await makeCompanyCopy({ db, sendEmail, baseUrl: appUrl }, id);
+    }
   }
   await db
     .delete(schema.queuedJob)

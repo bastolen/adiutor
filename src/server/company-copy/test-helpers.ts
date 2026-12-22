@@ -7,6 +7,7 @@ import { eq } from 'drizzle-orm';
 import { vi } from 'vitest';
 
 import { companyCopy } from '@/db/schema';
+import type { CompanyCopyKind } from '@/lib/company-copy';
 import { defined } from '@/lib/defined';
 
 import { unzipped } from '../../../tests/files/zips';
@@ -87,10 +88,11 @@ export async function runJobs(): Promise<void> {
  *
  * @param actor - Who asks.
  * @param companyId - The company.
+ * @param kind - Whose copy.
  * @returns The copy's row.
  */
-export async function madeCopy(actor: Actor, companyId: string) {
-  await startCompanyCopy(ctx, actor, { company: companyId });
+export async function madeCopy(actor: Actor, companyId: string, kind: CompanyCopyKind = 'company') {
+  await startCompanyCopy(ctx, actor, { company: companyId, kind });
   await runJobs();
   return defined(await latestCopy(companyId), 'the copy');
 }

@@ -70,6 +70,7 @@ export {
   planProjectDeletion,
   startProjectDeletion,
 } from './deletion';
+export { default as companyProjectKeys } from './copy';
 export { deletionPlannedEmailFor } from './deletion-notice';
 export {
   archiveProject,

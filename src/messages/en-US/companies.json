@@ -97,7 +97,7 @@
     "data": {
       "title": "Data",
       "cardTitle": "Copy of {company}’s data",
-      "cardDescription": "One ZIP file with every request, its conversation and files, the people at the company and its hours. A copy can be downloaded for {days, plural, one {# day} other {# days}}, then it’s deleted.",
+      "cardDescription": "One ZIP file with every request, its conversation and files, every project with its tasks, the people at the company and its hours. A copy can be downloaded for {days, plural, one {# day} other {# days}}, then it’s deleted.",
       "make": "Make a copy",
       "started": "The copy is being made. You’ll get an email when it’s ready.",
       "careful": "A copy holds conversations, files and people’s names and email addresses, so keep it somewhere safe. It’s deleted sooner when something in it is deleted for good.",
@@ -112,10 +112,26 @@
       "askedBySomeone": "Asked for by someone without a name",
       "making": "Whoever asked for it gets an email when it’s ready.",
       "failed": "Something went wrong while making it. You can make another.",
-      "ready": "{requests, plural, =0 {No requests} one {# request} other {# requests}}, {size} before it’s compressed. Available until {until}.",
+      "ready": "{requests, plural, =0 {No requests} one {# request} other {# requests}} and {tasks, plural, =0 {no tasks} one {# task} other {# tasks}}, {size} before it’s compressed. Available until {until}.",
       "download": "{parts, plural, one {Download} other {Download part {part} of #}}",
       "downloadWhich": "{parts, plural, one {Download the copy of {time}} other {Download part {part} of # of the copy of {time}}}",
       "refused": "{reason, select, signedInAs {You can’t download a copy while you’re signed in as someone.} tooMany {You’ve downloaded a lot in a short time. Try again in an hour.} storage {The files can’t be reached right now. Try again later.} other {That copy isn’t there any more. Make a new one.}}",
+      "dialog": {
+        "title": "Make a copy of {company}’s data",
+        "description": "It’s made in the background, and you get an email when it’s ready.",
+        "kind": "Who the copy is for",
+        "beingMade": "One is being made now. Whoever asked for it gets an email when it’s ready."
+      },
+      "kind": {
+        "company": {
+          "label": "For the company",
+          "description": "What the company’s Admins can download too."
+        },
+        "staff": {
+          "label": "For the staff",
+          "description": "Everything the staff see about the company, internal notes included. It’s never shown to the company."
+        }
+      },
       "file": {
         "number": "Number",
         "title": "Title",
@@ -138,7 +154,16 @@
         "description": "What was done",
         "deletedRequest": "A deleted request",
         "yes": "Yes",
-        "no": "No"
+        "no": "No",
+        "project": "Project",
+        "priority": "Priority",
+        "milestone": "Milestone",
+        "labels": "Labels",
+        "dueOn": "Due",
+        "createdAt": "Created (UTC)",
+        "estimate": "Estimate (minutes)",
+        "logged": "Logged (minutes)",
+        "deactivated": "Deactivated"
       }
     },
     "members": {

@@ -19,7 +19,11 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
-import { COMPANY_COPY_STAGES, COMPANY_COPY_STATES } from '../../lib/company-copy';
+import {
+  COMPANY_COPY_KINDS,
+  COMPANY_COPY_STAGES,
+  COMPANY_COPY_STATES,
+} from '../../lib/company-copy';
 import { DEFAULT_LOCALE, LOCALES } from '../../lib/i18n/locales';
 import { user } from './auth';
 import { createdAt, id, oneOf, timestampTz } from './columns';
@@ -41,16 +45,28 @@ export const companyCopy = pgTable(
       .references(() => company.id, { onDelete: 'cascade' }),
     /** Who asked for it, while their account exists. */
     requestedBy: uuid('requested_by').references(() => user.id, { onDelete: 'set null' }),
+    /** Whose copy it is: the company's, or the staff's (decision 0103). */
+    kind: text('kind', { enum: COMPANY_COPY_KINDS }).default('company').notNull(),
     /** Whether it's being made, ready to download, or failed. */
     state: text('state', { enum: COMPANY_COPY_STATES }).default('making').notNull(),
     /** The language of its lists: its asker's when they asked, so all of it is in one. */
     locale: text('locale', { enum: LOCALES }).default(DEFAULT_LOCALE).notNull(),
     /** What the next step collects. */
     stage: text('stage', { enum: COMPANY_COPY_STAGES }).default('requests').notNull(),
-    /** The number of the request the next step goes on after. */
+    /**
+     * The number the next step goes on after: a request's, or in the `projects`
+     * stage a task's in the project `projectKey` names.
+     */
     cursor: integer('cursor').default(0).notNull(),
+    /**
+     * In the `projects` stage, the key of the project the next step works on;
+     * `null` to start with the first.
+     */
+    projectKey: text('project_key'),
     /** How many requests it holds so far. */
     requests: integer('requests').default(0).notNull(),
+    /** How many tasks it holds so far. */
+    tasks: integer('tasks').default(0).notNull(),
     /** How many parts its ZIP comes in, so far. */
     parts: integer('parts').default(1).notNull(),
     /** How many bytes the last part holds so far. */
@@ -68,11 +84,12 @@ export const companyCopy = pgTable(
     index('company_copy_requested_by_idx').on(table.requestedBy),
     /** The hourly clean-up looks for what's over. */
     index('company_copy_ends_at_idx').on(table.endsAt),
-    /** A company has at most one copy being made. */
+    /** A company has at most one copy of each kind being made. */
     uniqueIndex('company_copy_making_idx')
-      .on(table.companyId)
+      .on(table.companyId, table.kind)
       .where(sql`${table.state} = 'making'`),
     oneOf('company_copy_state_valid', table.state, COMPANY_COPY_STATES),
+    oneOf('company_copy_kind_valid', table.kind, COMPANY_COPY_KINDS),
     oneOf('company_copy_locale_valid', table.locale, LOCALES),
     oneOf('company_copy_stage_valid', table.stage, COMPANY_COPY_STAGES),
     check(

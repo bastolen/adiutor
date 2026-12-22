@@ -27,6 +27,7 @@ and screens for company users talk about their company by name and about **reque
 | Manage every project (`projects:manage`)  |   ✓   |    ✓    |    –    |    –    |
 | Delete for good (`requests:delete`)       |   ✓   |    –    |    –    |    –    |
 | Copy a company's data (`company:copy`)    |   ✓   |    –    |    –    |    –    |
+| The staff's copy (`company:copy-staff`)   |   ✓   |    –    |    –    |    –    |
 | View all companies and their users        |   ✓   |    ✓    |    ✓    |    ✓    |
 | View all users (`/admin/users`)           |   ✓   |    ✓    |    ✓    |    ✓    |
 | Work on every company's requests          |   ✓   |    ✓    |    –    |    ✓    |
@@ -178,7 +179,8 @@ companies' people) follow its tasks.
   for its people once it has one; see [SLAs](slas.md#a-companys-sla)), **Members** (`members:view`)
   **Data** (`company:copy`: the company's Admins and the staff Admins, who also see it for a
   deactivated company), and **Settings** (`company:update`); one tab alone shows no tabs. Data makes
-  and downloads a copy of the company's data, as a ZIP, with a second step each time (see
+  and downloads a copy of the company's data, as a ZIP, with a second step each time; staff Admins
+  (`company:copy-staff`) also the staff's copy, with what only the staff see (see
   [A copy of a company's data](company-copy.md)).
 - **Company addresses:** a company's pages are at `/companies/<URL name>` (its `slug`, e.g.
   `/companies/adiutor/members`), and its ID works there too (`getCompanyAccess` takes either; a
