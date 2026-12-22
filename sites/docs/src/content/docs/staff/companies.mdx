@@ -64,6 +64,7 @@ A company's page shows its name, a **Deactivated** badge when it is, and your ro
 - **SLA**, for every staff role: the company's SLA, its times and its report. See [A company's SLA](#a-companys-sla).
 - **Hours**, for every staff role while logging time is on: the hours reserved for the company, what's left of them, and all the time logged on its requests. The company's Admins get it too once it has a bundle, with what the company sees. See [Reserved hours](/staff/reserved-hours/).
 - **Members**, for every staff role.
+- **Data**, for staff Admins (and the company's Admins): a copy of the company's data as a ZIP file. See [Data tab](#data-tab).
 - **Settings**, for staff Admins and Managers.
 
 **New request** raises a request for the company: see [Raising a request for someone](/staff/raising-for-someone/). Finance can't raise requests, and nobody can on a deactivated company.
@@ -100,9 +101,13 @@ Roles and removing people work as they do for a company's Admins: see [Your comp
 - Giving someone the company's Admin role needs you to confirm it's you first, as above.
 - To add someone who already has an account without an invitation, use the **Companies** tab on their page under **Users**. See [Users](/staff/users/#companies).
 
+## Data tab
+
+On the **Data** tab, staff Admins make and download a copy of everything a company has put into Adiutor, either the company's copy or the staff's copy. See [A copy of your company's data](/using/company-copy/).
+
 ## Settings
 
-The **Settings** tab has two cards: **Details**, with a row for the **Name** and one for the **URL name**, and **Danger zone**.
+The **Settings** tab has two cards: **Details**, with a row for the **Name** and one for the **URL name**, and **Danger zone**. On a deactivated company whose deletion isn't planned, staff Admins also see **Delete company**.
 
 <GuideScreenshot
   light={companySettingsLight}
@@ -122,9 +127,9 @@ In the **Danger zone**, press **Deactivate company**, then **Deactivate** in the
 
 On a deactivated company, press **Reactivate company**, then **Reactivate**: "Company reactivated." Its people get access again. Its Admins need a strong second step again, so their sessions without one end.
 
-:::caution
-Companies can't be deleted. Deactivate one instead.
-:::
+### Deleting a company
+
+Staff Admins can delete a deactivated company for good. In the **Delete company** card, **Delete for good…** plans it for 14 days later, and any staff Admin can cancel it until then. See [Delete a company](/staff/deleting-for-good/#delete-a-company).
 
 ## Example
 
@@ -145,16 +150,20 @@ Morgan Manager adds Adiutor Delta: they fill in the name, keep the suggested URL
 | See the **Settings** tab           | Yes   | Yes     | No      | No      |
 | Change the name and URL name       | Yes   | Yes     | No      | No      |
 | Deactivate and reactivate          | Yes   | Yes     | No      | No      |
+| Delete a company, or cancel that   | Yes   | No      | No      | No      |
+| Make and download copies           | Yes   | No      | No      | No      |
 
 ## Good to know
 
 - A page you may not open shows "Page not found", not an error.
 - Adding a company, its invitation, changes to its details, and deactivating and reactivating it are recorded in the audit log: see [Logs](/staff/logs/).
+- Planning, cancelling and finishing a company's deletion, and making and downloading a copy of its data, are recorded in the audit log.
 - A company's people see the company with their own role, never **Staff access**.
 - Changing a company's SLA is recorded in the audit log as "Changed a company’s SLA", with the SLA it had and the one it got.
 
 ## Related
 
+- [Deleting for good](/staff/deleting-for-good/)
 - [Users](/staff/users/)
 - [Invitations and invite links](/staff/invitations/)
 - [Your company](/using/your-company/)

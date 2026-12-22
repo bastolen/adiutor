@@ -52,6 +52,8 @@ The role labels and the short descriptions the app shows when you choose a role:
 | Register a company                                                                 | Yes   | Yes     | No      | No      |
 | Change a company's name and details                                                | Yes   | Yes     | No      | No      |
 | Deactivate and reactivate a company                                                | Yes   | Yes     | No      | No      |
+| Delete a deactivated company for good, or cancel that                              | Yes   | No      | No      | No      |
+| Make and download a copy of a company's data, the company's or the staff's         | Yes   | No      | No      | No      |
 | Invite people to a company, make its invite links, change roles, remove members    | Yes   | Yes     | No      | No      |
 | Add an existing user to a company directly                                         | Yes   | Yes     | No      | No      |
 | Join a company with an invite link, or accept the invitation a link sends          | Yes   | Yes     | No      | No      |
@@ -103,6 +105,8 @@ These apply to every company's requests, and to internal requests except where [
 | Log time for a colleague                                                                                             | Yes   | Yes     | No      | No      |
 | Correct or remove a colleague's logged time                                                                          | Yes   | Yes     | No      | No      |
 | Approve or deny a solution                                                                                           | No    | No      | No      | No      |
+| Delete a request for good                                                                                            | Yes   | No      | No      | No      |
+| Delete an earlier version of a text for good                                                                         | Yes   | No      | No      | No      |
 
 The staff never approve their own solution: that's the company's. Finance reads everything about requests and changes nothing. A Finance member who is also a Client of a company takes part in that company's requests as the company, with a Client's abilities. See [Statuses](/reference/statuses/) for what each role may do to a request's status.
 
@@ -147,6 +151,7 @@ These apply in the company where the person has the role, while it's active. Not
 | See the company's **Hours** tab, with what's left of its reserved hours                       | Yes   | No     | No      |
 | See the company's Members page, invite people, make invite links, change roles, remove people | Yes   | No     | No      |
 | Step down to a lower role, or leave the company (another Admin must remain)                   | Yes   | No     | No      |
+| Make and download a copy of the company's data                                                | Yes   | No     | No      |
 | Change the company's name or details, or deactivate it                                        | No    | No     | No      |
 | See a request's priority or its internal notes                                                | No    | No     | No      |
 
@@ -164,7 +169,7 @@ Admins of a company manage its people, as [Your company](/using/your-company/) d
 | Create projects, and see and manage every project without being in it  | Yes   | Yes     | No      | No      |
 | Set up a project: its name, lead, staff members, companies, archiving  | Yes   | Yes     | No      | No      |
 | Edit a project's description, milestones and labels                    | Yes   | Yes     | No      | No      |
-| Delete a task or an archived project for good, or cancel that          | Yes   | No      | No      | No      |
+| Delete tasks, projects and earlier versions for good, or cancel that   | Yes   | No      | No      | No      |
 | See a project they are a staff member of                               | Yes   | Yes     | Yes     | Yes     |
 | Create, change, assign and comment on tasks, and log time, as a member | Yes   | Yes     | No      | Yes     |
 | Read and comment on its tasks, and follow them, as a member            | Yes   | Yes     | Yes     | Yes     |
@@ -215,7 +220,7 @@ Until a required account meets this, every page except the account pages sends t
 - **Finance and Support can't use invite links.** They can't join with one, or accept the invitation a link sends them, so a shared link is never a way into a company for them. An invitation someone sends them by email still works, and staff Admins and Managers can add them to a company directly.
 - **A new staff Admin is announced.** When someone becomes a staff Admin, by a role change, an invitation, an invite link or a reactivation, every other staff Admin gets an email: "Morgan Manager is now a staff Admin on Adiutor".
 
-[Invitations](/staff/invitations/), [Users](/staff/users/) and [Companies](/staff/companies/) describe the screens.
+[Invitations](/staff/invitations/), [Users](/staff/users/) and [Companies](/staff/companies/) describe the screens. [Deleting for good](/staff/deleting-for-good/) and [A copy of your company's data](/using/company-copy/) describe those two.
 
 ## Internal requests
 

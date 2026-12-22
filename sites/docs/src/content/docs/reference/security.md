@@ -89,9 +89,28 @@ See [Sign-ins by staff](/using/account-security/#sign-ins-by-staff) and, for sta
 
 Adiutor emails you when your password, two-step verification, backup codes, passkeys or connected accounts change, when a staff Admin resets your two-step verification or signs you out everywhere, when your account is deactivated, reactivated or deleted, when your role changes or you're removed from a company, when a staff member signs in as you, and when sign-in is paused after too many wrong attempts. They are sent within a few minutes. The device and IP address appear only for changes you made yourself, never for something someone else did, since the address might be theirs. See [The security emails](/using/account-security/#the-security-emails).
 
+## Deleting for good
+
+Some things must be able to disappear, such as a password someone typed in a request. See [Deleting for good](/staff/deleting-for-good/).
+
+- **Who:** only staff Admins, and never while signed in as someone.
+- **A second step each time:** every deletion needs their second step from the last 15 minutes. A company or a project also waits 14 days, and any staff Admin can cancel it until then. At most 60 deletions an hour per person.
+- **What goes:** a request, task, project or company with its files, or one earlier version of a text. Time logged on requests stays, without saying what it was for.
+- **What can't be taken back:** emails already sent, mails in the support mailbox, delivered webhooks, downloaded copies and the operator's backups still hold what was deleted.
+
+## Copies of a company's data
+
+A company's Admins and the staff Admins can download everything a company has put into Adiutor as one ZIP file. See [A copy of your company's data](/using/company-copy/).
+
+- **Who:** an Admin of the company, while it's active, and staff Admins. Never while signed in as someone, and never through the API or a link in an email.
+- **A second step each time:** making a copy and every download need their second step from the last 15 minutes.
+- **Read as the company:** the company's copy holds what the company sees on its own pages, and nothing only the staff see, such as internal notes, priorities, tags or staff email addresses.
+- **The staff's copy** holds what the staff see about the company, and only staff Admins can make or download it.
+- **Kept 7 days**, then deleted, and sooner when something in it is deleted for good.
+
 ## The audit log
 
-Adiutor keeps a record of security-relevant events: sign-ins and failed sign-ins, changes to passwords, passkeys and two-step verification, sessions ended, accounts created, deactivated and deleted, role changes, invitations and invite links, company changes, changes to webhooks, and staff signing in as users. Each entry says who, whom, which company, the IP address and the browser. It's kept for a year.
+Adiutor keeps a record of security-relevant events: sign-ins and failed sign-ins, changes to passwords, passkeys and two-step verification, sessions ended, accounts created, deactivated and deleted, role changes, invitations and invite links, company changes, changes to webhooks, and staff signing in as users. Deletions for good and copies of a company's data are in it too. Each entry says who, whom, which company, the IP address and the browser. It's kept for a year. A deleted company's name stays on its events.
 
 - **Staff with access to the logs** (staff Admins and Managers) see all of it under **Logs**. Only they see another person's IP address and browser, not even someone's colleagues.
 - **You** see your own recent activity on the **Activity** tab.

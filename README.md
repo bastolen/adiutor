@@ -127,6 +127,11 @@ solution the company approves. Your staff see every company's requests; each com
   put into Adiutor out as a ZIP: requests with conversations and files, projects with their tasks,
   people and hours. Staff Admins can also take a copy with what only the staff see. See
   [A copy of a company's data](docs/company-copy.md).
+- **Deleting for good.** Staff Admins delete a request or a task once they've typed its number,
+  and an earlier version of a text, at once. An archived project or a deactivated company waits 14
+  days, in which any staff Admin can cancel its deletion. See
+  [Deleting a request](docs/requests.md#deleting-a-request) and
+  [Deleting a company](docs/companies-and-roles.md#deleting-a-company).
 - **Sign-in.** Email and password, passkeys, email links, and GitHub or Google accounts. See
   [Sign-in and accounts](docs/authentication.md).
 - **Multi-factor authentication.** Authenticator apps, passkeys, email codes and backup codes,

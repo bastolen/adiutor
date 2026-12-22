@@ -1,0 +1,143 @@
+---
+title: "A copy of your company's data"
+description: "For your company's Admins and the staff Admins: making a ZIP of a company's data on its Data tab, downloading it, and what's in it."
+sidebar:
+  order: 10.5
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import companyDataStaffDark from '../../../assets/screens/staff/company-data-staff-dark.png';
+import companyDataStaffLight from '../../../assets/screens/staff/company-data-staff-light.png';
+import companyDataDark from '../../../assets/screens/using/company-data-dark.png';
+import companyDataLight from '../../../assets/screens/using/company-data-light.png';
+
+This page is for your company's Admins, who can take a copy of your company's data as one ZIP file. Staff Admins can do the same for any company, and can also make [the staff's copy](#the-staffs-copy).
+
+## The Data tab
+
+Open your company's page and choose the **Data** tab. Its card, such as **Copy of Adiutor Alpha’s data**, says what a copy holds: "One ZIP file with every request, its conversation and files, every project with its tasks, the people at the company and its hours. A copy can be downloaded for 7 days, then it’s deleted."
+
+Below that are the copies made in the last 7 days, the newest first. Each shows when it was asked for and by whom, such as "Asked for by Avery Alpha", and where it stands. A badge marks one that is being made or failed:
+
+- **Being made**, with "Whoever asked for it gets an email when it’s ready."
+- **Failed**, with "Something went wrong while making it. You can make another."
+
+A ready copy has no badge. It says how much it holds and until when, such as "81 requests and 18 tasks, 826 kB before it’s compressed. Available until Dec 29, 2026, 15:33.", with a **Download** link.
+
+Without any, the card says **No copies yet**.
+
+<GuideScreenshot
+  light={companyDataLight}
+  dark={companyDataDark}
+  alt="Adiutor Alpha's Data tab as its Admin sees it: the Make a copy button and one ready copy with its Download link."
+/>
+
+## Make a copy
+
+<Steps>
+
+1. On the **Data** tab, press **Make a copy**.
+2. If it asks you to confirm it's you, do so with your second step, then press **Make a copy** again.
+3. You see "The copy is being made. You’ll get an email when it’s ready."
+
+</Steps>
+
+The copy is made in the background, so you can leave the page. When it's ready you get an email, "The copy of Adiutor Alpha’s data is ready". Its **Go to the copy** button opens the **Data** tab, never the file itself. If it couldn't be made, the email says so, with a **Try again** button.
+
+- One copy of your company is made at a time. While one is being made, **Make a copy** is off.
+- At most 3 copies can be made in 24 hours: "At most 3 copies can be made in 24 hours. Try again tomorrow." A failed copy doesn't count, and neither does one that was deleted because something in it was deleted for good.
+
+## Download a copy
+
+Press **Download** on a ready copy. A large copy comes in parts, each with its own link, such as **Download part 1 of 2**. Download every part and unpack them into one folder.
+
+- Each download needs you to have confirmed it's you with your second step in the last 15 minutes. If you haven't, you're asked to, and come back to the **Data** tab to press the link again.
+- You can download at most 60 parts in an hour: "You’ve downloaded a lot in a short time. Try again in an hour."
+- "That copy isn’t there any more. Make a new one." means it was deleted.
+- "The files can’t be reached right now. Try again later." means the files couldn't be read. A download that stops halfway isn't a whole copy, so start it again.
+
+The file is named after your company and the day the copy was asked for, such as `adiutor-alpha-2026-12-22.zip`. A part is at most 1 GB, or 200 MB when Adiutor is hosted on Vercel. A single file that's larger gets a part of its own.
+
+## What's in the copy
+
+A copy holds what your company's people see in Adiutor:
+
+- **`requests.csv`:** a list of your requests, with number, title, type, status, who raised it, who it's assigned to, when it was raised, its last activity and how many files it has.
+- **`requests/`:** a folder per request, with `request.json` (the whole conversation, deadlines and the logged time your company sees) and its files.
+- **`projects/` and `tasks.csv`:** every project your company has access to, archived ones too, with all their tasks, comments, history and files. There are none while projects are turned off.
+- **`people.json` and `people.csv`:** the people at your company, with name, email address, role and when they joined.
+- **`hours.json` and `time.csv`:** your company's reserved hours and the time you see. They're there only if hours are reserved for your company and the staff are logging time.
+- **`about.json`:** which company it is, when the copy was asked for and finished, and which Adiutor it came from.
+
+The lists are in the language of whoever asked for the copy, and the times in the files are in UTC.
+
+A file that was removed from its text after the copy was made is left out of the download. If a file can't be found any more, it's left out too, and `left-out.txt` lists it. In a copy of several parts, each part has its own list, such as `left-out-2.txt`.
+
+## What's never in it
+
+Your company's copy never holds what your company doesn't see:
+
+- internal notes, priorities and tags;
+- links between requests;
+- the fields only the staff fill in;
+- earlier versions of texts;
+- the email addresses of the staff, who show by name only.
+
+A request that was deleted for good isn't in it either. Logged time that stayed after its request was deleted is in it, without the request's number or title.
+
+## The staff's copy
+
+Staff Admins open the **Data** tab of any company, also a deactivated one. Pressing **Make a copy** opens **Make a copy of Adiutor Alpha’s data**, where you choose **Who the copy is for**:
+
+- **For the company:** "What the company’s Admins can download too."
+- **For the staff:** "Everything the staff see about the company, internal notes included. It’s never shown to the company."
+
+Then press **Make a copy**. A kind that's being made can't be chosen. The limits count for each kind by itself: one at a time, and 3 in 24 hours.
+
+Staff Admins see both kinds, and the staff's copies are marked **For the staff**. Your company's Admins see only the company's copies, including ones a staff Admin made.
+
+<GuideScreenshot
+  light={companyDataStaffLight}
+  dark={companyDataStaffDark}
+  alt="Adiutor Alpha's Data tab as a staff Admin sees it: a copy for the company and one marked For the staff, each with a Download link."
+/>
+
+The staff's copy holds everything in the company's copy, and also:
+
+- internal notes, priorities, tags, the staff's fields and the links between requests;
+- all logged time with the staff's details, and the staff's view of the reserved hours, with the notes on bundles;
+- when someone did something while signed in as someone;
+- `staff.json` and `staff.csv`: the staff by name, staff role and whether they're deactivated, without email addresses.
+
+It holds only this company's requests and the projects it has access to. A link to another company's request, or to an internal one, gives its number only. Earlier versions of texts aren't in it. The file is named such as `adiutor-alpha-staff-2026-12-22.zip`.
+
+The email about it is called "The staff’s copy of Adiutor Alpha’s data is ready". Don't pass this copy on to the company.
+
+## Example
+
+Avery Alpha, Adiutor Alpha's Admin, wants to keep the company's requests. Avery opens **Data**, presses **Make a copy** and confirms it's them. When the email arrives, they press **Go to the copy**, then **Download**, and confirm again if more than 15 minutes have passed. Later Alex Admin, a staff Admin, makes a copy **For the staff** on the same tab. Avery doesn't see that one.
+
+## Who can do this
+
+|                                 | Staff Admin | Company Admin | Everyone else |
+| ------------------------------- | ----------- | ------------- | ------------- |
+| Make and download the company's | Yes         | Yes           | No            |
+| Make and download the staff's   | Yes         | No            | No            |
+
+Nobody can make or download a copy while signed in as someone. The **Download** links aren't shown then, and a download link opened anyway says "You can’t download a copy while you’re signed in as someone." A company's Admin can do this for their own company only, while it's active: once it's deactivated, only staff Admins can make or download a copy.
+
+## Good to know
+
+- A copy holds conversations, files and people's names and email addresses, so keep it somewhere safe.
+- A copy can be downloaded for 7 days from when it's ready, then it's deleted.
+- It's deleted sooner when something in it is deleted for good: a request, an earlier version of a text, a project, a task or an account. A new copy can be made straight away.
+- A copy shows things as they were when it was made. Later changes aren't in it.
+- Deleting a company deletes its copies, so download yours first. See [Delete a company](/staff/deleting-for-good/#delete-a-company) and [What can't be taken back](/staff/deleting-for-good/#what-cant-be-taken-back).
+
+## Related
+
+- [Your company](/using/your-company/)
+- [Account security](/using/account-security/)
+- [Reserved hours](/using/reserved-hours/)
+- [Deleting for good](/staff/deleting-for-good/)
