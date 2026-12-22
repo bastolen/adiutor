@@ -1,0 +1,188 @@
+---
+title: 'Deleting for good'
+description: "What staff Admins can delete for good, such as a request, an earlier version of a text or a company, when it happens, and what can't be taken back."
+sidebar:
+  order: 10.5
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import deleteRequestDark from '../../../assets/screens/staff/delete-request-dark.png';
+import deleteRequestLight from '../../../assets/screens/staff/delete-request-light.png';
+import deleteCompanyDark from '../../../assets/screens/staff/delete-company-dark.png';
+import deleteCompanyLight from '../../../assets/screens/staff/delete-company-light.png';
+import deletionNoticeDark from '../../../assets/screens/staff/company-deletion-notice-dark.png';
+import deletionNoticeLight from '../../../assets/screens/staff/company-deletion-notice-light.png';
+
+This page is for staff Admins, who can delete things for good: a password someone typed in a request, or a company that asks for its data to be gone. There is no bin, so what is deleted can't be brought back.
+
+## What can be deleted
+
+| What                         | When it goes  |
+| ---------------------------- | ------------- |
+| A request                    | At once       |
+| An earlier version of a text | At once       |
+| A task                       | At once       |
+| An archived project          | After 14 days |
+| A deactivated company        | After 14 days |
+
+While a project or a company waits for its 14 days, any staff Admin can cancel the deletion. Deleting a person's account is described under [Users](/staff/users/#manage).
+
+## Before you delete
+
+- **Check that deleting is what you want.** A request can be cancelled, a project archived and a company deactivated, and all three keep everything.
+- **Confirm it's you.** Deleting a request, an earlier version or a task, and planning the deletion of a project or a company, need your second step from the last 15 minutes. If it's longer ago, you [confirm it's you](/using/account-security/#confirm-its-you) first and then come back.
+- **Sign in as yourself.** Nothing can be deleted while you're signed in as a user.
+- **Keep a copy if one is needed.** For a company, [make a copy of its data](/using/company-copy/#make-a-copy) **For the company** and download it first. Its own Admins can't once it's deactivated, so give them that copy, never the staff's, which holds what only the staff see.
+- You can delete at most 60 times an hour.
+
+## Delete a request
+
+A request can be deleted in any status, also an [internal request](/staff/internal-requests/) and a request of a deactivated company.
+
+<Steps>
+
+1. Open the request.
+2. At the bottom of **Details**, press **Delete request…**
+3. Read what the dialog says. It is titled, for example, "Delete AD-6 for good?"
+4. Type the request's number in **This request's number**, with or without the prefix.
+5. Press **Delete for good**.
+
+</Steps>
+
+<GuideScreenshot
+  light={deleteRequestLight}
+  dark={deleteRequestDark}
+  alt="The dialog that deletes a request for good: what goes with it, the field This request's number and the Delete for good button."
+/>
+
+You see "Request deleted." and the list of requests. The request is gone at once. Nobody is emailed and webhooks aren't told.
+
+**What goes:** the description, replies, internal notes, files, history and earlier versions of its texts, with the people on it, its tags, fields and links. A request that was merged into it stays cancelled.
+
+**What stays:**
+
+- The time logged on it, without saying what it was for. It stays in the [hours report](/staff/reports/) and in any balance of reserved hours it counts in, and shows as "A deleted request".
+- Its number, which is never used again.
+- A task made from it keeps the title and description it was given. Change those on the task itself, and delete the earlier version there.
+
+## Delete an earlier version
+
+When a text is edited, the text it replaces is kept, and the staff can read it. Delete an earlier version when it holds something that must be gone, such as a password that has since been edited out. This works for a request's description, replies and internal notes, and for a task's description and comments.
+
+<Steps>
+
+1. If the text still says what must go, edit it first. A text can only be edited while its request or task is open, and a reply, note or comment only by whoever wrote it: reopen the request or task, or ask whoever wrote it.
+2. Press **Edited** at the text to open **Earlier versions**.
+3. Press **Delete** next to the version.
+4. In "Delete this earlier version for good?", press **Delete for good**.
+
+</Steps>
+
+You see "Earlier version deleted." What the text said then is gone. The text as it is now stays, and so does who changed it and when: the version shows "This version was deleted."
+
+**Earlier versions** lists the newest 20 versions of a text, and says how many older ones aren't shown. An older version can't be deleted on its own: delete the request or task if it must go.
+
+## Delete a task or a project
+
+- **A task** goes at once. **Delete task…** at the end of its Details card asks for the task's number. Its comments, files and logged time go too, and its subtasks stay. See [Deleting a task](/projects/tasks/#deleting-a-task).
+- **A project** must be archived first. **Delete project…** on its **Settings** tab plans it for 14 days later. See [Deleting a project](/projects/setting-up-a-project/#deleting-a-project).
+
+## Delete a company
+
+First [deactivate the company](/staff/companies/#deactivating-a-company). Only a deactivated company can be deleted.
+
+<Steps>
+
+1. Open the company's **Settings** tab.
+2. In the **Delete company** card, press **Delete for good…**
+3. Read the dialog. It is titled, for example, "Delete Adiutor Gamma for good?"
+4. Decide about [the accounts of its people](#the-accounts-of-its-people).
+5. Type the company's name in **This company's name**. Capitals don't matter.
+6. Press **Plan the deletion**.
+
+</Steps>
+
+<GuideScreenshot
+  light={deleteCompanyLight}
+  dark={deleteCompanyDark}
+  alt="The dialog that plans the deletion of Adiutor Gamma, with the field This company's name and the Plan the deletion button."
+/>
+
+You see a message such as "Adiutor Gamma will be deleted after" followed by the date and time, 14 days later. The other staff Admins get an email about it. Nobody at the company is told.
+
+### The accounts of its people
+
+People who are at this company and no other, and aren't on the staff, can have their account deleted with it. Tick the box that says how many there are, such as "Also delete the accounts of the 2 people who are only at this company". It is off unless you tick it. When nobody is only at the company, the dialog says "Nobody is only at this company, so no accounts are deleted."
+
+Who goes is decided again when the company is deleted: someone who joined another company or the staff by then keeps their account. Each person whose account is deleted gets the email that says so.
+
+### While it's planned
+
+A notice on the company's pages says when it goes, such as "This company will be deleted for good after Jan 3, 2027, 15:33, with its requests." Staff Admins and Managers see it.
+
+<GuideScreenshot
+  light={deletionNoticeLight}
+  dark={deletionNoticeDark}
+  alt="The notice on Adiutor Epsilon that says when the company will be deleted for good, with the Cancel the deletion button."
+/>
+
+- Any staff Admin can press **Cancel the deletion**, without a second step. You see "Deletion cancelled. The company stays deactivated."
+- The company can't be reactivated while its deletion is planned.
+- Managers see the notice too, but can't cancel it.
+
+### Once it's deleted
+
+An hourly [background job](/self-hosting/background-jobs/) starts it after the 14 days. From that moment the company and its requests are "not found" for everyone, the staff too, and it can't be cancelled. A large company can take more than one run.
+
+**What goes:** its requests with their replies, notes and files, its reserved hours, who was at it, its invitations and invite links, its SLA and its access to projects, and every copy of its data.
+
+**What stays:**
+
+- The time logged on its requests. The hours report shows it under "Deleted companies", and the time CSV as "A deleted company".
+- The projects it had access to.
+- Its events in the [audit log](/staff/logs/), which keep its name, until they are a year old.
+
+## What can't be taken back
+
+Deleting can't be undone, and it doesn't reach what left Adiutor before:
+
+- emails that were already sent;
+- mails in the support mailbox;
+- news a webhook already received;
+- copies of a company's data that were downloaded;
+- the operator's [backups](/self-hosting/upgrading/#backups).
+
+A task made from a request keeps its title and description, as described above.
+
+## Example
+
+Casey Client at Adiutor Alpha typed a password in the description of a request, and then edited it out. Alex Admin opens the request, presses **Edited** under the description, presses **Delete** next to the version with the password and then **Delete for good**. The description as it is now stays.
+
+Later Adiutor Gamma, which is deactivated, asks for its data to be gone. Alex makes a copy of its data **For the company**, downloads it and gives it to the company, then plans the deletion from its **Settings** tab. Morgan Manager sees the notice on the company's pages. If the company changes its mind within the 14 days, a staff Admin presses **Cancel the deletion**.
+
+## Who can do this
+
+|                                             | Admin | Manager | Finance | Support |
+| ------------------------------------------- | ----- | ------- | ------- | ------- |
+| Delete a request or an earlier version      | Yes   | No      | No      | No      |
+| Delete a task, or plan a project's deletion | Yes   | No      | No      | No      |
+| Plan or cancel a company's deletion         | Yes   | No      | No      | No      |
+
+Companies can't delete anything for good. They ask the staff.
+
+## Good to know
+
+- Deleting something for good also deletes the [copies of a company's data](/using/company-copy/) that could hold it: for a request, that company's copies and the staff's copies of companies whose requests link to it or were merged with it; for an earlier version of a request's text, that company's copies; for a task, a project or an earlier version of a task's text, the copies of the companies with access to the project; for an account, every company's copies. A new copy can be made at once.
+- The [audit log](/staff/logs/) says who deleted what and when: a request by its number, a task by its reference, a project by its key and a company by its name. It never holds a title.
+- Past reports on requests count the requests there are, so their numbers for an earlier month can go down. The hours stay.
+- A project's key and the numbers of deleted requests and tasks are never used again.
+
+## Related
+
+- [Companies](/staff/companies/)
+- [Handling a request](/staff/handling-a-request/)
+- [Tasks](/projects/tasks/)
+- [Setting up a project](/projects/setting-up-a-project/)
+- [A copy of your company's data](/using/company-copy/)
+- [How Adiutor protects your data](/reference/security/#deleting-for-good)

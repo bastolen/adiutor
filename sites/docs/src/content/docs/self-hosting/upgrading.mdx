@@ -174,7 +174,7 @@ Back up two things, at the same time, and keep them together. The commands are f
 
 Copy the database first and the files right after it. A file attached in between is then only extra in the copy. Only a file that's deleted in between is missing from it. For two copies of exactly the same moment, as before an upgrade, stop Adiutor while you make them: `docker compose stop app jobs` first and `docker compose up -d` after, with `docker compose run --rm -T --no-deps app` in place of `docker compose exec -T app` in the line with `tar`.
 
-Both copies hold what people wrote and attached, so keep them where only you can read them, and not only on the server itself.
+Both copies hold what people wrote and attached, so keep them where only you can read them, and not only on the server itself. [Deleting something for good](/staff/deleting-for-good/) doesn't reach the backups made before it.
 
 Restore both together, as in [Rolling back](#rolling-back). That also works on a new server with the same `compose.yaml` and `.env`: start the database with `docker compose up -d db`, wait until `docker compose ps` shows it as healthy, then follow the same steps. The `.env` file belongs in the backup too, kept apart from the copies: without its `BETTER_AUTH_SECRET`, what Adiutor encrypted, such as the mail server's password and people's authenticator apps, can't be read any more.
 
