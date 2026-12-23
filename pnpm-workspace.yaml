@@ -34,6 +34,12 @@ overrides:
   # same with glob 14. Goes away with its next release, which Renovate will propose: its main branch
   # already uses tinyglobby instead of glob.
   '@lingual/i18n-check>glob': ^14.0.6
+  # domutils <= 4.0.2 has six advisories (GHSA-42h4-gpjh-8xhf and five more) and its 3.x line has no
+  # fix. htmlparser2 10, which mailparser pins and html-to-text asks for in their latest releases,
+  # wants ^3.2.2. Both only parse with it (htmlparser2 merely re-exports domutils), so 4.1 is safe
+  # there. Goes away once html-to-text and mailparser use htmlparser2 11 or later, which Renovate
+  # will propose.
+  'htmlparser2>domutils': ^4.1.0
 
 # ssh2's optional cpu-features, which only picks the order of its ciphers: unbuilt (as nothing is
 # built here), its entry file requires a native file that isn't there, which keeps Next's
