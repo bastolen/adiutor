@@ -11,7 +11,7 @@
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { type ReactNode, Suspense } from 'react';
 
 import { securityLink } from '@/components/auth/security-links';
@@ -26,7 +26,7 @@ import { PageSkeleton } from '@/components/ui/skeleton';
 import { personalDataShown } from '@/lib/authz/impersonation';
 import displayName from '@/lib/display-name';
 import ClientMessages from '@/lib/i18n/client-messages';
-import { PROVIDER_LABELS } from '@/lib/sign-in/oauth-providers';
+import { isPictureProvider, PROVIDER_LABELS, providerList } from '@/lib/sign-in/oauth-providers';
 import appContext from '@/server/app-context';
 import { getActor } from '@/server/authz';
 import { ownPictureChoices } from '@/server/people/pictures';
@@ -54,12 +54,13 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 async function AccountSettings({ searchParams }: { searchParams: Promise<AccountParams> }) {
   const actor = await getActor({ allowMissingMfa: true });
-  const [params, picture, t, tAuth, tActions] = await Promise.all([
+  const [params, picture, t, tAuth, tActions, locale] = await Promise.all([
     searchParams,
     ownPictureChoices(appContext, actor),
     getTranslations('account'),
     getTranslations('auth'),
     getTranslations('common.actions'),
+    getLocale(),
   ]);
   const message = accountMessage(t, tAuth, params);
   const shownOption = picture.choices.find(({ providerId }) => providerId === picture.shown);
@@ -71,8 +72,15 @@ async function AccountSettings({ searchParams }: { searchParams: Promise<Account
       })
     : t('profile.pictureInitials');
   let pictureNote: ReactNode;
+  const pictureProviders = actor.availableProviders.filter(isPictureProvider);
   if (picture.choices.length === 0) {
-    pictureNote = t.rich('profile.pictureConnect', { link: securityLink });
+    // Nothing to connect while no provider with pictures is on.
+    pictureNote =
+      pictureProviders.length > 0 &&
+      t.rich('profile.pictureConnect', {
+        providers: providerList(pictureProviders, locale),
+        link: securityLink,
+      });
   } else if (picture.source === null) {
     pictureNote = t('profile.pictureDefault', {
       shown: picture.shown === 'initials' ? 'initials' : 'picture',
