@@ -176,7 +176,7 @@ export async function updateSetting<K extends SettingKey>(
   if (before === null) {
     return null;
   }
-  const value = settingValue(key, change(before as NonNullable<SettingValue<K>>));
+  const value = settingValue(key, change(before));
   await tx.update(setting).set({ value }).where(eq(setting.key, key));
   return before;
 }

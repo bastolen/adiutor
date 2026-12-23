@@ -16,6 +16,7 @@ vi.mock('next/form', () => ({
    * @param props - The props the date range form passes.
    * @param props.children - The fields.
    * @param props.className - Classes.
+   * @param props.'aria-label' - The form's name.
    * @returns The form.
    */
   default: ({

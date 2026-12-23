@@ -96,10 +96,12 @@ test('a staff Admin adds a webhook, sees its secret once, and finds it listed by
   await expect(secret).toHaveValue(/^whsec_[A-Za-z0-9+/]{43}=$/);
   await expect(dialog.getByRole('status')).toContainText('Webhook added.');
   // No toast while the dialog is open: it would take the dialog's Escape.
-  await expect(toasts(page)).toHaveCount(0);
+  // Counted in their region, which stays there for screen readers, empty.
+  const shownToasts = toasts(page).getByRole('listitem');
+  await expect(shownToasts).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(toasts(page)).toContainText('Webhook added.');
+  await expect(shownToasts).toContainText('Webhook added.');
 
   const item = card.getByRole('listitem').filter({ hasText: 'E2E Procurement' });
   await expect(item).toContainText('On');

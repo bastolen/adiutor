@@ -11,7 +11,7 @@ This page is for the people who install and look after an Adiutor server. It cov
 
 ## What you need
 
-- **A host.** Docker, or a plain server with Node.js 26.13 or newer and pnpm 12.22.0, or Vercel. [Three ways to run it](#three-ways-to-run-it) compares them.
+- **A host.** Docker, or a plain server with Node.js 26.13 or newer and pnpm 12.30.1, or Vercel. [Three ways to run it](#three-ways-to-run-it) compares them.
 - **PostgreSQL 18.** The database is yours to run and back up: Adiutor holds none of its own. Each server process uses up to 10 connections at a time.
 - **An `https://` address** for Adiutor (`BETTER_AUTH_URL`). In production, Adiutor refuses to start with an `http://` address, except on the computer it runs on (`localhost`, `127.0.0.1`, `[::1]` or a `.localhost` name).
 - **A mail server (SMTP).** Sign-in links, invitations, security notices and the emails about requests all go through it. Without one, every email fails. See [Email](/self-hosting/email/).
@@ -27,7 +27,7 @@ Every feature works the same on all three. The settings, the commands and the wa
 | Way                                                  | Best for                                          | What it takes                                                                                                                                               |
 | ---------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Docker](/self-hosting/docker/)                      | Most servers. The way we recommend.               | One image with everything in it, and a Compose file that adds PostgreSQL and the jobs. You provide Docker and a reverse proxy.                              |
-| [A plain Node.js server](/self-hosting/node-server/) | A server you manage yourself, without containers. | Node.js 26.13 or newer, pnpm 12.22.0, a checkout of a release, a build, and a service manager such as systemd.                                              |
+| [A plain Node.js server](/self-hosting/node-server/) | A server you manage yourself, without containers. | Node.js 26.13 or newer, pnpm 12.30.1, a checkout of a release, a build, and a service manager such as systemd.                                              |
 | [Vercel](/self-hosting/vercel/)                      | No server to run.                                 | A database elsewhere, files only in S3 or over SFTP and at most 4 MB each, functions that stop after 60 seconds, and an external cron service for the jobs. |
 
 :::note

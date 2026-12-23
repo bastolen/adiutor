@@ -96,7 +96,9 @@ describe('recordAppError', () => {
         code: '22P02',
         query: 'select "id" from "user" where "id" = $1',
         // Where the query ran, from this test, without the message and its values.
-        stack: expect.stringContaining('\nat failedQuery (src/server/app-errors.int.test.ts:'),
+        stack: expect.stringContaining(
+          '\nat async failedQuery (src/server/app-errors.int.test.ts:',
+        ),
         userId: null,
       },
     ]);

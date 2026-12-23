@@ -25,6 +25,7 @@ vi.mock('next/form', () => ({
    * @param props.children - The fields.
    * @param props.role - The landmark role.
    * @param props.className - Classes.
+   * @param props.'aria-label' - The form's name.
    * @returns The form.
    */
   default: ({

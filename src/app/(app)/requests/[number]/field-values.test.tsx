@@ -146,7 +146,7 @@ describe('fieldLayout', () => {
     ['yes or no', { value: { kind: 'yes_no', value: true } }],
     ['one choice', { value: { kind: 'choice', value: ['api'] } }],
   ] as const)('puts %s beside its name', (_, field) => {
-    expect(fieldLayout(fieldOf(field as Partial<RequestFieldValueView>))).toBe('beside');
+    expect(fieldLayout(fieldOf(field))).toBe('beside');
   });
 
   it.each([
@@ -154,6 +154,6 @@ describe('fieldLayout', () => {
     ['a long text', { value: { kind: 'long_text', value: 'Short.' } }],
     ['several choices', { multiple: true, value: { kind: 'choice', value: ['api'] } }],
   ] as const)('puts %s below its name', (_, field) => {
-    expect(fieldLayout(fieldOf(field as Partial<RequestFieldValueView>))).toBe('below');
+    expect(fieldLayout(fieldOf(field))).toBe('below');
   });
 });
