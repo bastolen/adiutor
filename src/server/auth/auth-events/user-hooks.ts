@@ -52,7 +52,7 @@ export async function onPasswordReset(userId: string, headers?: Headers): Promis
 }
 
 /**
- * Before a user is changed: notes an email address that a GitHub or Google
+ * Before a user is changed: notes an email address that a GitHub, Google or Microsoft
  * sign-in verifies, for {@link afterUserUpdate}. The change itself only has
  * the changed fields, not the user.
  *

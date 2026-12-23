@@ -268,6 +268,7 @@
       "changedMeanwhile": "Het opgeslagen clientgeheim kan niet worden behouden: iemand wijzigde deze provider terwijl jij opsloeg. Probeer het opnieuw.",
       "check": {
         "refused": "De provider weigerde de client-ID of het clientgeheim. Controleer ze.",
+        "directory": "De provider kent geen app met deze client-ID in die map. Controleer beide ID’s.",
         "callback": "De provider kent het callbackadres van deze site niet. Voeg het daar toe en probeer het opnieuw.",
         "unreachable": "De provider was niet bereikbaar, dus de gegevens zijn niet gecontroleerd. Probeer het zo opnieuw.",
         "unexpected": "De provider gaf een onverwacht antwoord, dus de gegevens zijn niet gecontroleerd. Probeer het later opnieuw."

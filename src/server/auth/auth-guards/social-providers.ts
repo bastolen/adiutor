@@ -12,6 +12,7 @@ import { github, google } from 'better-auth/social-providers';
 import { db } from '@/db';
 
 import { openProviderCredentials } from '../providers';
+import microsoftProvider from './microsoft';
 import type { AuthGuardContext } from './paths';
 
 /** Better Auth's providers, as a request's context holds them. */
@@ -47,5 +48,6 @@ export async function socialProvidersFor(
   return [
     ...(credentials.github ? [github({ ...credentials.github, ...PROVIDER_OPTIONS })] : []),
     ...(credentials.google ? [google({ ...credentials.google, ...PROVIDER_OPTIONS })] : []),
+    ...(credentials.microsoft ? [microsoftProvider(credentials.microsoft, PROVIDER_OPTIONS)] : []),
   ] as SocialProviders;
 }

@@ -1,5 +1,5 @@
 /**
- * @file Signing in with GitHub and Google, as staff Admins set it up on the
+ * @file Signing in with GitHub, Google and Microsoft, as staff Admins set it up on the
  * General tab of Settings (decision 0096), unless the server's environment
  * does. A provider's credentials are tried with the provider before they're
  * saved, the client secret is encrypted (`sealSecret`) and never shown
@@ -14,8 +14,9 @@ import {
   type CredentialsByProvider,
   environmentCredentials,
   type ProviderCredentials,
+  type ProviderDirectory,
 } from '@/lib/sign-in/providers';
-import { signInProviderFormSchema } from '@/lib/validation';
+import { signInProviderFormSchema, signInProviderSchema } from '@/lib/validation';
 
 import {
   assertNotSignedInAs,
@@ -50,6 +51,11 @@ export interface SignInProviderSettings {
   source: 'environment' | 'settings';
   /** The client ID people sign in through, or `null` while its sign-in is off. */
   clientId: string | null;
+  /**
+   * The directory its app belongs to, for a provider that has them; `null`
+   * when there's none to show.
+   */
+  directory: ProviderDirectory | null;
   /** The address to register at the provider, where it sends people back to. */
   callbackUrl: string;
   /** Whether the saved client secret can't be decrypted, so nobody can sign in until it's given again. */
@@ -133,13 +139,14 @@ export async function getSignInProviderSettings(
   return Promise.all(
     OAUTH_PROVIDERS.map(async (provider) => {
       const chosen = environment[provider];
-      const kept = chosen ? null : saved[PROVIDER_SETTINGS[provider]];
+      const kept: ProviderCredentials | null = chosen ? null : saved[PROVIDER_SETTINGS[provider]];
       const clientId = (chosen ?? kept)?.clientId ?? null;
       const mayTurnOff = kept !== null;
       return {
         provider,
         source: chosen ? ('environment' as const) : ('settings' as const),
         clientId,
+        directory: (chosen ?? kept)?.directory ?? null,
         callbackUrl: callbackUrlOf(ctx, provider),
         secretUnreadable: kept !== null && (await openSaved(kept)) === undefined,
         losingMfa: mayTurnOff ? await countLosingMfa(ctx, actor, provider) : 0,
@@ -177,7 +184,8 @@ function assertMayChange(
  * Saves a provider's credentials, which turns its sign-in on, once the
  * provider has accepted them. Staff Admins only, with their second step from
  * the last 15 minutes, while the environment doesn't choose them. Recorded
- * in the audit log with the provider only, and told to every staff Admin.
+ * in the audit log with the provider, and whether it stopped
+ * being for one directory's accounts only, and told to every staff Admin.
  * The check takes seconds, so a saved secret is kept only while it's still
  * the one that was tried: a provider turned off meanwhile stays off, and a
  * newer secret isn't replaced by the old one.
@@ -203,7 +211,8 @@ export async function saveSignInProvider(
 ): Promise<void> {
   assertNotSignedInAs(actor);
   assertPermission(getGlobalPermissions(actor), 'staff:manage');
-  const { provider, clientId, clientSecret: typed } = signInProviderFormSchema.parse(input);
+  const { provider, clientSecret: typed, ...chosen } = signInProviderFormSchema.parse(input);
+  const { clientId } = chosen;
   assertMayChange(actor, provider, environment);
   await assertRateLimit(
     ctx,
@@ -222,18 +231,19 @@ export async function saveSignInProvider(
   if (clientSecret === undefined) {
     throw new ServiceError('invalid', 'errors.signInProviders.secretNeeded');
   }
-  const credentials: ProviderCredentials = { clientId, clientSecret };
+  const credentials: ProviderCredentials = { ...chosen, clientSecret };
   await checkBeforeSaving(
     checkedName(provider),
     () => check(provider, credentials, callbackUrlOf(ctx, provider)),
     providerCheckFailureOf,
     (failure) => `errors.signInProviders.check.${failure}`,
   );
-  const sealed = { clientId, clientSecret: await sealSecret(clientSecret) };
+  const sealed = { ...chosen, clientSecret: await sealSecret(clientSecret) };
   await ctx.db.transaction(async (tx) => {
     // Someone who stopped being a staff Admin during the check saves nothing.
     await assertStillManages(tx, actor, null, 'staff:manage');
-    const { [key]: before } = await writeSettings(tx, { [key]: sealed });
+    const replaced = await writeSettings(tx, { [key]: sealed });
+    const before: ProviderCredentials | null | undefined = replaced[key];
     const keptIsCurrent =
       before?.clientId === stored?.clientId && before?.clientSecret === stored?.clientSecret;
     if (!typed && !keptIsCurrent) {
@@ -244,7 +254,13 @@ export async function saveSignInProvider(
       {
         action: 'sign_in_provider_changed',
         actorUserId: actor.id,
-        details: { staff: true, providerId: provider },
+        details: {
+          staff: true,
+          providerId: provider,
+          // The change that lets in more people is told apart from a new secret.
+          ...(before?.directory?.only &&
+            !credentials.directory?.only && { openedToAnyDirectory: true }),
+        },
       },
       tx,
     );
@@ -283,7 +299,7 @@ export async function turnOffSignInProvider(
 ): Promise<void> {
   assertNotSignedInAs(actor);
   assertPermission(getGlobalPermissions(actor), 'staff:manage');
-  const chosen = signInProviderFormSchema.shape.provider.parse(provider);
+  const chosen = signInProviderSchema.parse(provider);
   assertMayChange(actor, chosen, environment);
   await withSignInChangeLock(ctx, actor.id, async () => {
     const mfa = await loadMfaContext(ctx.db, actor.id);

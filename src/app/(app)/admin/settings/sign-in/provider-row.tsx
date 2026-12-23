@@ -1,5 +1,5 @@
 /**
- * @file A provider's row in Settings' "Sign in with GitHub or Google" card
+ * @file A provider's row in Settings' "Sign-in providers" card
  * (decision 0096): whether its sign-in is on, with the dialog that sets it
  * up and Turn off, or, while the server's environment chooses its
  * credentials, the dialog that shows them. Its text comes from
@@ -15,6 +15,7 @@ import Badge from '@/components/ui/badge';
 import CopyField from '@/components/ui/copy-field';
 import { DescriptionList, DescriptionRow } from '@/components/ui/description-list';
 import GuideLink from '@/components/ui/guide-link';
+import RadioField from '@/components/ui/radio-field';
 import RowAction from '@/components/ui/row-action';
 import useSetByEnvironment from '@/components/ui/set-by-environment';
 import SettingDialog from '@/components/ui/setting-dialog';
@@ -23,7 +24,12 @@ import { OnOffBadge } from '@/components/ui/setting-switch';
 import SettingView from '@/components/ui/setting-view';
 import TextField from '@/components/ui/text-field';
 import { PROVIDER_FIELD_MAX_LENGTH } from '@/lib/input-rules';
-import { isMfaProvider, PROVIDER_LABELS } from '@/lib/sign-in/oauth-providers';
+import {
+  DIRECTORY_ACCOUNTS,
+  hasDirectories,
+  isMfaProvider,
+  PROVIDER_LABELS,
+} from '@/lib/sign-in/oauth-providers';
 import type { SignInProviderSettings } from '@/server/auth/provider-settings';
 
 import { saveSignInProviderAction, turnOffSignInProviderAction } from './actions';
@@ -47,6 +53,45 @@ function CallbackAddress({ settings }: ProviderProps) {
       value={settings.callbackUrl}
       description={t(`hints.${settings.provider}`)}
     />
+  );
+}
+
+/**
+ * The directory the app belongs to, and whether accounts of any directory
+ * may sign in or only that one's, for a provider that has them.
+ */
+function DirectoryFields({ settings }: ProviderProps) {
+  const t = useTranslations('admin.settings.signInProviders.directory');
+  const provider = PROVIDER_LABELS[settings.provider];
+  const { directory } = settings;
+  const chosen = directory?.only ? 'directory' : 'any';
+  return (
+    <>
+      <TextField
+        label={t('idLabel')}
+        name="directoryId"
+        autoComplete="off"
+        spellCheck={false}
+        maxLength={PROVIDER_FIELD_MAX_LENGTH}
+        defaultValue={directory?.id}
+        description={t('idHint', { provider })}
+        className="font-mono"
+        required
+      />
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-3 text-sm font-medium text-foreground">{t('legend')}</legend>
+        {DIRECTORY_ACCOUNTS.map((accounts) => (
+          <RadioField
+            key={accounts}
+            name="accounts"
+            value={accounts}
+            label={t(accounts, { provider })}
+            description={t(`${accounts}Hint`)}
+            defaultChecked={accounts === chosen}
+          />
+        ))}
+      </fieldset>
+    </>
   );
 }
 
@@ -82,6 +127,7 @@ function ProviderFields({ settings }: ProviderProps) {
         description={keepsSecret ? t('secretSaved') : t('secretHint')}
         required={!keepsSecret}
       />
+      {hasDirectories(settings.provider) && <DirectoryFields settings={settings} />}
       <p className="text-sm text-muted-foreground">
         {t('whoIsTold', { provider })} <GuideLink path="/self-hosting/sign-in-providers/" />
       </p>
@@ -108,6 +154,18 @@ function EnvironmentRow({ settings }: ProviderProps) {
             <DescriptionRow term={t('clientId')}>
               <span className="font-mono wrap-anywhere">{settings.clientId}</span>
             </DescriptionRow>
+            {settings.directory && (
+              <DescriptionRow term={t('directory.idLabel')}>
+                <span className="font-mono wrap-anywhere">{settings.directory.id}</span>
+              </DescriptionRow>
+            )}
+            {hasDirectories(settings.provider) && (
+              <DescriptionRow term={t('directory.legend')}>
+                {t(settings.directory?.only ? 'directory.directory' : 'directory.any', {
+                  provider: name,
+                })}
+              </DescriptionRow>
+            )}
           </DescriptionList>
         </div>
       </SettingView>

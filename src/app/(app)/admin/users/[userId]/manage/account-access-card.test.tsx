@@ -1,7 +1,7 @@
 /**
  * @file Tests for the "Account access" card on the Manage tab of a user's page: Reset is
  * disabled (and says why) when there's nothing to reset, its dialog mentions
- * GitHub and Google only when accounts are connected and offers to remove
+ * GitHub, Google and Microsoft only when accounts are connected and offers to remove
  * the passkeys, and the account can be deactivated or reactivated by its
  * state. A reset needs a recent confirmation, so without one Reset sends
  * the Admin to the step-up page instead of opening its dialog, and so does
@@ -94,17 +94,17 @@ describe('AccountAccessCard', () => {
     expect(screen.getByText(/^Nothing to reset:/)).toBeInTheDocument();
   });
 
-  it('mentions GitHub and Google in the reset dialog only when accounts are connected', async () => {
+  it('mentions GitHub, Google and Microsoft in the reset dialog only when accounts are connected', async () => {
     const user = userEvent.setup();
     renderCard({ connectedAccounts: 1 });
 
     await user.click(screen.getByRole('button', { name: 'Reset' }));
     expect(
       screen.getByRole('dialog', { name: 'Reset two-step verification for Ada Tester?' }),
-    ).toHaveTextContent('their connected GitHub and Google accounts are disconnected');
+    ).toHaveTextContent('their connected GitHub, Google and Microsoft accounts are disconnected');
   });
 
-  it('leaves GitHub and Google out of the reset dialog without connected accounts', async () => {
+  it('leaves GitHub, Google and Microsoft out of the reset dialog without connected accounts', async () => {
     const user = userEvent.setup();
     renderCard({ mfa: { ...PASSWORD_ONLY, twoFactorEnabled: true } });
 

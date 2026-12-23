@@ -47,7 +47,7 @@ const BASICS_DONE: SetupGuide = { steps: { basics: 'done' }, finishedAt: null };
  */
 async function admin(): Promise<Actor> {
   // `setupTestContext` puts them back before the next test.
-  Object.assign(environmentCredentials, { github: null, google: null });
+  Object.assign(environmentCredentials, { github: null, google: null, microsoft: null });
   await saveSettings(db, { 'setup.guide': BASICS_DONE });
   const actor = await staffActor(db, 'platform_admin', 'jane@adiutor.test');
   // As right after their first sign-in, which giving someone access needs.
@@ -93,6 +93,18 @@ const WAYS: [OptionalStepKey, string, (actor: Actor) => Promise<unknown>][] = [
     () =>
       saveSettings(db, {
         'sign_in.google': { clientId: 'client', clientSecret: 'not-encrypted' },
+      }),
+  ],
+  [
+    'email',
+    'a sign-in provider with a directory',
+    () =>
+      saveSettings(db, {
+        'sign_in.microsoft': {
+          clientId: 'client',
+          clientSecret: 'not-encrypted',
+          directory: { id: '00000000-aaaa-4bbb-8ccc-000000000001', only: false },
+        },
       }),
   ],
   ['branding', 'a colour', () => saveSettings(db, { 'brand.accent': '#0e5655' })],
@@ -233,7 +245,11 @@ describe('isSetupStepSet', () => {
   it("doesn't count what the server's environment sets", async () => {
     const actor = await admin();
     const provider = { clientId: 'client', clientSecret: 'secret' };
-    Object.assign(environmentCredentials, { github: provider, google: provider });
+    Object.assign(environmentCredentials, {
+      github: provider,
+      google: provider,
+      microsoft: provider,
+    });
     const before = { ...env };
     onTestFinished(() => {
       Object.keys(env).forEach((key) => Reflect.deleteProperty(env, key));

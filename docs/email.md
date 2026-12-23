@@ -187,7 +187,7 @@ choose a sentence that names nobody (`{by, select, none {…} other {…}}`): "Y
 Acme Support as Manager", "You were added to Beta on Acme Support as Client".
 
 `security-notice.tsx` is one template with a wording per kind (`SECURITY_NOTICE_KINDS`): a changed or
-added password, two-step verification, backup codes, passkeys and connected GitHub or Google accounts,
+added password, two-step verification, backup codes, passkeys and connected GitHub, Google or Microsoft accounts,
 an MFA reset, signing out everywhere, deactivating, reactivating and deleting an account, staff role
 changes, a changed company role and a removal from a company, the pauses after too many wrong
 passwords (`password_sign_in_paused`) or codes (`two_factor_locked`), a staff member signing in

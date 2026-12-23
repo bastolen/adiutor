@@ -28,7 +28,7 @@ let admin: Actor;
 
 beforeEach(async () => {
   // `setupTestContext` puts them back before the next test.
-  Object.assign(environmentCredentials, { github: null, google: null });
+  Object.assign(environmentCredentials, { github: null, google: null, microsoft: null });
   admin = await staffActor(db, 'platform_admin', 'jane@adiutor.test');
 });
 

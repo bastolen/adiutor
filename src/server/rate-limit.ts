@@ -204,7 +204,7 @@ export const RATE_LIMITS = {
   imapTestsPerUser: { limit: 20, windowSeconds: 60 * 60 },
   /**
    * Sign-in providers' credentials tried on the General tab of Settings, per
-   * staff Admin: each try asks GitHub or Google whether they're right.
+   * staff Admin: each try asks GitHub, Google or Microsoft whether they're right.
    */
   providerChecksPerUser: { limit: 20, windowSeconds: 60 * 60 },
   /**

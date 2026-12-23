@@ -1,5 +1,5 @@
 /**
- * @file Tells the staff Admins that signing in with GitHub or Google was set
+ * @file Tells the staff Admins that signing in with GitHub, Google or Microsoft was set
  * up, changed or turned off in Settings (decision 0096): it decides how
  * people get in, and turning GitHub off ends the second step it gave, so a
  * change made with a stolen session gets noticed. Every active staff Admin

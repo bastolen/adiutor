@@ -1,7 +1,7 @@
 /**
  * @file Layout of the setup's steps after the first, for the signed-in Admin:
  * adds the toasts the signed-in app reports results with, and what the app's
- * own layout says after coming back from GitHub or Google. The first step has
+ * own layout says after coming back from GitHub, Google or Microsoft. The first step has
  * none of it, like the other signed-out pages.
  */
 import type { ReactNode } from 'react';

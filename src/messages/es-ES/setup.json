@@ -37,8 +37,8 @@
       "email": {
         "name": "Correo e inicio de sesión",
         "pageTitle": "Correo e inicio de sesión · Configuración inicial",
-        "intro": "Sin un servidor de correo nadie recibe una invitación ni un enlace para iniciar sesión. Iniciar sesión con GitHub o Google es un extra.",
-        "summary": "El servidor de correo, y el inicio de sesión con GitHub o Google."
+        "intro": "Sin un servidor de correo nadie recibe una invitación ni un enlace para iniciar sesión. Iniciar sesión con GitHub, Google o Microsoft es un extra.",
+        "summary": "El servidor de correo, y el inicio de sesión con GitHub, Google o Microsoft."
       },
       "branding": {
         "name": "Marca",
@@ -128,7 +128,7 @@
     },
     "otherAddress": {
       "title": "Esta no es la dirección del servidor",
-      "description": "Has abierto esta página en {opened}, pero el servidor está configurado con {origin}. Las llaves de acceso y el inicio de sesión con GitHub o Google solo funcionan allí.",
+      "description": "Has abierto esta página en {opened}, pero el servidor está configurado con {origin}. Las llaves de acceso y el inicio de sesión con GitHub, Google o Microsoft solo funcionan allí.",
       "action": "Abrir {origin}"
     },
     "checks": {
@@ -154,8 +154,8 @@
         "name": "Dirección",
         "secure": "Se llega a {staff} en {origin}, con una conexión segura.",
         "local": "{staff} está en {origin}, a la que solo llega este ordenador.",
-        "insecure": "La dirección es {origin}, sin una conexión segura. Las llaves de acceso y el inicio de sesión con GitHub o Google necesitan https.",
-        "other": "Has abierto esta página en {opened}, pero el servidor está configurado con {origin}. Los enlaces de los correos llevan allí, y las llaves de acceso y el inicio de sesión con GitHub o Google solo funcionan allí."
+        "insecure": "La dirección es {origin}, sin una conexión segura. Las llaves de acceso y el inicio de sesión con GitHub, Google o Microsoft necesitan https.",
+        "other": "Has abierto esta página en {opened}, pero el servidor está configurado con {origin}. Los enlaces de los correos llevan allí, y las llaves de acceso y el inicio de sesión con GitHub, Google o Microsoft solo funcionan allí."
       },
       "jobs": {
         "name": "Tareas en segundo plano",

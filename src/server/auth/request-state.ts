@@ -173,7 +173,7 @@ export function takeRequestState<K extends keyof AuthRequestState>(
  */
 interface DatabaseHookState {
   /**
-   * Set before a user update when a GitHub or Google sign-in marks the email
+   * Set before a user update when a GitHub, Google or Microsoft sign-in marks the email
    * address verified, for the update's after hook (`afterUserUpdate`).
    */
   verifyingEmailAtProviderSignIn?: boolean;

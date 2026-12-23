@@ -22,7 +22,7 @@ export const SETUP_STEPS = [
   { key: 'security', group: 'required', path: '/setup/security' },
   /** The name users see, the languages, the time zone and the time format. */
   { key: 'basics', group: 'required', path: '/setup/basics' },
-  /** The mail server, incoming mail, and signing in with GitHub and Google. */
+  /** The mail server, incoming mail, and signing in with GitHub, Google and Microsoft. */
   { key: 'email', group: 'optional', path: '/setup/email' },
   /** The logo, the icon, the brand colours, and light and dark mode. */
   { key: 'branding', group: 'optional', path: '/setup/branding' },

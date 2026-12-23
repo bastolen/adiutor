@@ -357,6 +357,7 @@ type AuditEventDescription =
   | 'impersonationSessionEnded'
   | 'inviteLinkClaimUndone'
   | 'memberJoinedKept'
+  | 'signInProviderOpened'
   | 'webhookTurnedOffFailing'
   | 'webhookTurnedOffGone'
   | 'webhookTurnedOffUnreadable';
@@ -409,7 +410,8 @@ export type AuditEventMessageKey = `actions.${AuditAction}` | `events.${AuditEve
  * what a wrong current password was typed for, why a sign-in as a user
  * ended, an invite link that became usable again because its email couldn't
  * be sent, an invitation used by someone who was in already and kept their
- * role, a webhook Adiutor turned off itself). The caller translates the
+ * role, a webhook Adiutor turned off itself, sign-in with a provider that
+ * stopped being for one directory's accounts only). The caller translates the
  * key in the reader's language, `getTranslations('audit')`.
  *
  * @param action - What happened.
@@ -456,6 +458,10 @@ export function describeAuditEvent(
   // Someone who was in already used an invitation or invite link: nothing was given (`join`).
   if (action === 'member_joined' && details.kept === true) {
     return 'events.memberJoinedKept';
+  }
+  // From only one directory's accounts to anyone's (`saveSignInProvider`).
+  if (action === 'sign_in_provider_changed' && details.openedToAnyDirectory === true) {
+    return 'events.signInProviderOpened';
   }
   return `actions.${action}`;
 }

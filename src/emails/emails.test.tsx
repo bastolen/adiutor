@@ -1566,7 +1566,7 @@ describe('security notices', () => {
     expectBasics(email, `${appUrl}/account/security`);
   });
 
-  it('says that a reset of two-step verification also disconnected GitHub and Google', async () => {
+  it('says that a reset of two-step verification also disconnected GitHub, Google and Microsoft', async () => {
     const email = await securityNoticeEmail('jane@adiutor.test', {
       ...english,
       timeZone: 'UTC',
@@ -1577,7 +1577,7 @@ describe('security notices', () => {
 
     expect(email.subject).toBe('Your two-step verification for Adiutor was reset');
     expect(email.text).toContain(
-      'Any GitHub or Google accounts connected to your account were disconnected',
+      'Any GitHub, Google or Microsoft accounts connected to your account were disconnected',
     );
     expect(email.text).toContain('you were signed out everywhere');
     // Only an administrator resets it, and it leaves the password as the only thing in the way.

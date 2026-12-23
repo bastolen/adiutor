@@ -82,7 +82,7 @@ import {
   TAG_KEY_PATTERN,
   TAG_TONES,
 } from './requests';
-import { OAUTH_PROVIDERS } from './sign-in/oauth-providers';
+import { DIRECTORY_ACCOUNTS, hasDirectories, OAUTH_PROVIDERS } from './sign-in/oauth-providers';
 import { businessHoursProblem, minutesOfClockTime, SLA_COUNTINGS, WEEKDAYS } from './slas';
 import { DEFAULT_SMTP_PORTS, SMTP_FIELD_MAX_LENGTH, SMTP_SECURITIES } from './smtp';
 import {
@@ -1645,21 +1645,66 @@ function providerText(message: ValidationMessageKey) {
     .regex(/^[\x21-\x7e]*$/, { error: message });
 }
 
+/** A sign-in provider, as a form sends it. */
+export const signInProviderSchema = z.enum(OAUTH_PROVIDERS, {
+  error: 'validation.signInProvider.provider' satisfies ValidationMessageKey,
+});
+
+/**
+ * The directory of a provider that has them (`hasDirectories`), as the form
+ * sends it. Its ID goes into the provider's address, so it's a GUID only.
+ */
+const directoryFormSchema = z.object({
+  id: z
+    .string({ error: 'validation.signInProvider.directoryId' satisfies ValidationMessageKey })
+    .trim()
+    .toLowerCase()
+    .pipe(
+      z.guid({ error: 'validation.signInProvider.directoryId' satisfies ValidationMessageKey }),
+    ),
+  accounts: z.enum(DIRECTORY_ACCOUNTS, {
+    error: 'validation.signInProvider.accounts' satisfies ValidationMessageKey,
+  }),
+});
+
 /**
  * The form of a sign-in provider on the General tab of Settings. The client
  * secret is `undefined` when it was left empty (to keep the saved one,
- * `secretToSave`).
+ * `secretToSave`). The directory is only asked for, and only kept, for a
+ * provider that has them.
  */
-export const signInProviderFormSchema = z.object({
-  provider: z.enum(OAUTH_PROVIDERS, {
-    error: 'validation.signInProvider.provider' satisfies ValidationMessageKey,
-  }),
-  clientId: providerText('validation.signInProvider.clientId').min(1, {
-    error: 'validation.signInProvider.clientId' satisfies ValidationMessageKey,
-  }),
-  clientSecret: providerText('validation.signInProvider.clientSecret').transform((value) =>
-    value === '' ? undefined : value,
-  ),
+export const signInProviderFormSchema = z
+  .object({
+    provider: signInProviderSchema,
+    clientId: providerText('validation.signInProvider.clientId').min(1, {
+      error: 'validation.signInProvider.clientId' satisfies ValidationMessageKey,
+    }),
+    clientSecret: providerText('validation.signInProvider.clientSecret').transform((value) =>
+      value === '' ? undefined : value,
+    ),
+    directoryId: z.string().optional(),
+    accounts: z.string().optional(),
+  })
+  .transform(({ directoryId, accounts, ...credentials }, ctx) => {
+    if (!hasDirectories(credentials.provider)) {
+      return credentials;
+    }
+    const directory = directoryFormSchema.safeParse({ id: directoryId, accounts });
+    if (!directory.success) {
+      directory.error.issues.forEach(({ message }) => ctx.addIssue({ code: 'custom', message }));
+      return z.NEVER;
+    }
+    const { id, accounts: whose } = directory.data;
+    return { ...credentials, directory: { id, only: whose === 'directory' } };
+  });
+
+/** The fields {@link storedSignInProviderSchema} and {@link storedDirectoryProviderSchema} share. */
+const storedCredentialsSchema = z.object({
+  clientId: z.string().min(1).max(PROVIDER_FIELD_MAX_LENGTH),
+  clientSecret: z
+    .string()
+    .min(1)
+    .max(4 * PROVIDER_FIELD_MAX_LENGTH),
 });
 
 /**
@@ -1667,14 +1712,11 @@ export const signInProviderFormSchema = z.object({
  * client secret encrypted (`sealSecret` in `src/server/`), so that field
  * holds the encrypted text and may be longer.
  */
-export const storedSignInProviderSchema = z
-  .object({
-    clientId: z.string().min(1).max(PROVIDER_FIELD_MAX_LENGTH),
-    clientSecret: z
-      .string()
-      .min(1)
-      .max(4 * PROVIDER_FIELD_MAX_LENGTH),
-  })
+export const storedSignInProviderSchema = storedCredentialsSchema.nullable();
+
+/** The same for a provider that has directories (`sign_in.microsoft`). */
+export const storedDirectoryProviderSchema = storedCredentialsSchema
+  .extend({ directory: z.object({ id: z.guid(), only: z.boolean() }) })
   .nullable();
 
 /**

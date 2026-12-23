@@ -29,6 +29,7 @@ import {
   requestTypeSchema,
   staffNameSchema,
   storedImapSchema,
+  storedDirectoryProviderSchema,
   storedSignInProviderSchema,
   storedSmtpSchema,
   storedStorageSchema,
@@ -271,6 +272,15 @@ export const SETTINGS = {
   'sign_in.github': defineSetting(storedSignInProviderSchema, null as ProviderCredentials | null),
   /** The same for Google (`GOOGLE_CLIENT_ID` with `GOOGLE_CLIENT_SECRET`). */
   'sign_in.google': defineSetting(storedSignInProviderSchema, null as ProviderCredentials | null),
+  /**
+   * The same for Microsoft (`MICROSOFT_CLIENT_ID` with
+   * `MICROSOFT_CLIENT_SECRET`), with the directory its app belongs to and
+   * whether only that one's accounts may sign in (decision 0105).
+   */
+  'sign_in.microsoft': defineSetting(
+    storedDirectoryProviderSchema,
+    null as ProviderCredentials | null,
+  ),
 } as const;
 
 /** The key of a setting, e.g. `staff.name`. */

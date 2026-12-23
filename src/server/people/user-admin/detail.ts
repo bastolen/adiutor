@@ -71,7 +71,7 @@ export interface UserDetail {
     required: boolean;
   };
   /**
-   * How many GitHub or Google accounts are connected to theirs, confirmed or
+   * How many GitHub, Google or Microsoft accounts are connected to theirs, confirmed or
    * not (`mfa.providerAccounts` leaves out the unconfirmed ones). An Admin's
    * MFA reset disconnects them all (`resetUserMfa`).
    */

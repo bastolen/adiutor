@@ -9,7 +9,7 @@
  * second step from the last 15 minutes; starting a change without one sends
  * them to the step-up page first (`RecentConfirmationProvider`), which comes
  * back to the card they started in (its anchor, e.g. `#passkeys`), as does
- * connecting GitHub or Google (`#connected-accounts`, where the card says how
+ * connecting GitHub, Google or Microsoft (`#connected-accounts`, where the card says how
  * it went). A staff member signed in as the user sees it read-only, with a
  * note, and the passkeys' and provider accounts' names only when they're a
  * staff Admin (`personalDataShown`, which `getSecurityOverview` applies).
@@ -64,7 +64,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * Loads the user's security settings and shows them.
  *
  * @param props - Component props.
- * @param props.searchParams - Query parameters: set after connecting GitHub or Google
+ * @param props.searchParams - Query parameters: set after connecting GitHub, Google or Microsoft
  *   (`AccountParams`).
  */
 async function Security({ searchParams }: { searchParams: Promise<SearchParams> }) {
@@ -118,7 +118,7 @@ async function Security({ searchParams }: { searchParams: Promise<SearchParams> 
   // Why deactivating is refused while the user is the last Admin of something.
   const soleAdmin = soleAdminError('self', lastAdminOf);
 
-  // After connecting GitHub or Google, the Connected accounts card says how it went.
+  // After connecting GitHub, Google or Microsoft, the Connected accounts card says how it went.
   const showsConnectedAccounts = signInProviders.length > 0;
 
   return (

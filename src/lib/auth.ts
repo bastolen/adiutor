@@ -9,7 +9,7 @@
  * There's no public sign-up. Accounts are created by accepting an
  * invitation or invite link, by staff registering someone (Add user), or for
  * staff's first Admin by first-run setup (`/setup` or `pnpm setup:platform`).
- * Existing users can then also sign in with GitHub or Google (matched on
+ * Existing users can then also sign in with GitHub, Google or Microsoft (matched on
  * email).
  *
  * This file (and the files it imports) doesn't import `server-only`, because
@@ -358,7 +358,7 @@ export const auth = betterAuth({
     user: {
       update: {
         /**
-         * Notes an email address verified by signing in with GitHub or Google
+         * Notes an email address verified by signing in with GitHub, Google or Microsoft
          * (see `beforeUserUpdate`).
          *
          * @param data - The changed fields.
@@ -456,7 +456,7 @@ export const auth = betterAuth({
      * Runs before every Better Auth request; see `beforeAuthRequest`. For
      * the endpoints that label a new authenticator entry or passkey, it then
      * sets the label as that request's app name (`signInAppNameFor`,
-     * decision 0050), and for those that use GitHub or Google, the providers
+     * decision 0050), and for those that use GitHub, Google or Microsoft, the providers
      * that are on now with their credentials (`socialProvidersFor`, decision
      * 0096; `socialProviders` isn't configured here, where a change in
      * Settings would need a restart). Both go on the request's own
@@ -722,7 +722,7 @@ export const auth = betterAuth({
     },
   },
 
-  /** Connecting and disconnecting GitHub/Google from the account page. */
+  /** Connecting and disconnecting GitHub, Google or Microsoft from the account page. */
   account: {
     /**
      * Automatic linking at sign-in is on, and trusts the provider's verified
@@ -731,13 +731,13 @@ export const auth = betterAuth({
      */
     accountLinking: {
       /**
-       * A signed-in user may connect a GitHub or Google account with another
+       * A signed-in user may connect a GitHub, Google or Microsoft account with another
        * email address. Automatic linking at sign-in still requires the same
        * address, verified by the provider.
        */
       allowDifferentEmails: true,
       /**
-       * Signing in with GitHub or Google also links to an account whose own
+       * Signing in with GitHub, Google or Microsoft also links to an account whose own
        * address isn't verified yet (registered by staff, welcome link not
        * used); Better Auth then marks it verified, since the provider
        * verified it. There's no public sign-up, so nobody else can have set
@@ -793,7 +793,7 @@ export const auth = betterAuth({
 
   /**
    * Email verification, only when the user asks for it on the account page.
-   * (Signing in with GitHub or Google whose verified address matches also
+   * (Signing in with GitHub, Google or Microsoft whose verified address matches also
    * verifies it.) Verifying only marks the address as verified; it doesn't
    * sign anyone in.
    */
@@ -844,9 +844,9 @@ export const auth = betterAuth({
      * app (with backup codes) or sent by email. Users turn it on from the
      * Security page. Repeated wrong codes at sign-in lock the account for 15
      * minutes; `src/server/auth/auth-guards/` limits codes on the step-up page
-     * and decides where email codes are accepted. After a magic link,
-     * GitHub/Google or a passkey, users with MFA confirm on the step-up page
-     * instead (`getActor`).
+     * and decides where email codes are accepted. After a magic link, a
+     * passkey, or GitHub, Google or Microsoft, users with MFA confirm on the
+     * step-up page instead (`getActor`).
      */
     twoFactor({
       // No issuer: authenticator entries take the request's app name, which names the staff

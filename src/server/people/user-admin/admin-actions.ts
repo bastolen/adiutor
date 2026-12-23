@@ -1,6 +1,6 @@
 /**
  * @file What a staff Admin does to someone else's account: reset two-step
- * verification (which also disconnects GitHub and Google accounts), sign out
+ * verification (which also disconnects GitHub, Google and Microsoft accounts), sign out
  * everywhere, deactivate, reactivate and delete.
  *
  * Every change is recorded in the audit log, emails the user, and refuses
@@ -92,7 +92,7 @@ async function loadTarget(
 
 /**
  * Turns off a user's two-step verification (for a lost phone), optionally
- * removing their passkeys too, and disconnects their GitHub and Google
+ * removing their passkeys too, and disconnects their GitHub, Google and Microsoft
  * accounts, confirmed or not: one connected by someone who once verified the
  * user's address at the provider may be the account's only second step, which
  * nothing else could remove (see "Automatic linking" in

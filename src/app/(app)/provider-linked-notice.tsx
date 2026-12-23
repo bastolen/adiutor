@@ -1,5 +1,5 @@
 /**
- * @file Says that a GitHub or Google account was just connected to the user's
+ * @file Says that a GitHub, Google or Microsoft account was just connected to the user's
  * account because they signed in with it (Better Auth matched its verified
  * email), naming the account when its name is known, and the staff. Shown on
  * the pages after that sign-in until dismissed, from a short-lived cookie set

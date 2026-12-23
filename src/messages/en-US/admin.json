@@ -178,11 +178,11 @@
         "description": "Each change is recorded in the audit log, and the user gets an email.",
         "reset": {
           "title": "Reset two-step verification",
-          "descriptionAvailable": "For a lost phone, or a GitHub or Google account that isn’t theirs: turns off two-step verification and disconnects GitHub and Google, so they can sign in and set it up again.",
-          "descriptionNone": "Nothing to reset: they have no two-step verification, passkeys or connected GitHub or Google accounts.",
+          "descriptionAvailable": "For a lost phone, or a GitHub, Google or Microsoft account that isn’t theirs: turns off two-step verification and disconnects GitHub, Google and Microsoft, so they can sign in and set it up again.",
+          "descriptionNone": "Nothing to reset: they have no two-step verification, passkeys or connected GitHub, Google or Microsoft accounts.",
           "label": "Reset",
           "dialogTitle": "Reset two-step verification for {name}?",
-          "dialogDescriptionWithAccounts": "Their authenticator app and backup codes stop working, their connected GitHub and Google accounts are disconnected, and they're signed out everywhere. If their role requires it, they're asked to set up MFA again at their next sign-in.",
+          "dialogDescriptionWithAccounts": "Their authenticator app and backup codes stop working, their connected GitHub, Google and Microsoft accounts are disconnected, and they're signed out everywhere. If their role requires it, they're asked to set up MFA again at their next sign-in.",
           "dialogDescription": "Their authenticator app and backup codes stop working, and they're signed out everywhere. If their role requires it, they're asked to set up MFA again at their next sign-in.",
           "confirmLabel": "Reset two-step verification",
           "removePasskeys": "{count, plural, one {Also remove their passkey} other {Also remove their # passkeys}}",
@@ -1102,8 +1102,8 @@
       },
       "signInProviders": {
         "card": {
-          "title": "Sign in with GitHub or Google",
-          "description": "Let people who have an account here also sign in with GitHub or Google. It connects by itself when the email address is the same."
+          "title": "Sign-in providers",
+          "description": "Let people who have an account here also sign in with GitHub, Google or Microsoft. It connects by itself when the email address is the same and the provider has verified it."
         },
         "clientIdNote": "Client ID {clientId}",
         "needsSecret": "Needs its secret",
@@ -1115,11 +1115,21 @@
           "label": "Callback address",
           "hints": {
             "github": "Enter this at GitHub as the authorization callback URL.",
-            "google": "Enter this at Google as an authorized redirect URI."
+            "google": "Enter this at Google as an authorized redirect URI.",
+            "microsoft": "Enter this at Microsoft as a redirect URI of the type Web."
           }
         },
         "clientId": "Client ID",
         "clientSecret": "Client secret",
+        "directory": {
+          "idLabel": "Directory (tenant) ID",
+          "idHint": "The one directory your own app is registered in, next to the client ID on the app’s page at {provider}. Companies never need to give theirs.",
+          "legend": "Who can sign in",
+          "any": "Anyone with a {provider} account",
+          "anyHint": "Work, school and personal accounts from any directory, all through this one app.",
+          "directory": "Only accounts in this directory",
+          "directoryHint": "For when everyone who uses it has an account there."
+        },
         "secretHint": "Kept encrypted, and never shown again.",
         "secretSaved": "A client secret is saved. Leave this empty to keep it while the client ID stays the same.",
         "whoIsTold": "Saving tries the client ID and secret at {provider} first, then tells every staff Admin, you included.",

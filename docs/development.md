@@ -123,7 +123,7 @@ and so are a socket's folder (`?host=/cloudsql/…`), a list of hosts and a URL 
 The seeded accounts all use `@adiutor.test` addresses, which can't receive mail from GitHub or
 Google. To sign in with your own provider account, add `--admin-mail` with its verified address:
 `pnpm db:seed --yes --admin-mail you@adiutor.dev` also creates a staff Admin with that address and
-no password. Sign in as it with an email link (it arrives in Mailpit) or with GitHub or Google. It
+no password. Sign in as it with an email link (it arrives in Mailpit) or with GitHub, Google or Microsoft. It
 starts without MFA, so unless your GitHub account has two-factor authentication on, the Security
 page asks you to set it up, as for any staff Admin.
 

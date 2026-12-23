@@ -27,7 +27,7 @@ The linters and formatters, the JSDoc rule, the editor setup and the Git hooks. 
     it makes later `cookies()` and `headers()` reads in that render fail once the response closes, so
     background work uses `startInBackground` (`src/server/background.ts`);
   - `test` and `expect` imported from `@playwright/test` in a spec, instead of `e2e/support/test.ts`;
-  - a provider ID (`'github'`, `'google'`) outside the files that declare the providers;
+  - a provider ID (`'github'`, `'google'`, `'microsoft'`) outside the files that declare the providers;
   - a role compared with a string (`role === 'admin'`) in a page or component;
   - a transaction (`tx`) inside `Promise.all`, `allSettled`, `any` or `race`: a transaction runs one
     query at a time (see `src/db/` in [Project structure](project-structure.md));

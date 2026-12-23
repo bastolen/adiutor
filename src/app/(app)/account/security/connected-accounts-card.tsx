@@ -1,6 +1,6 @@
 /**
  * @file The connected accounts card on the Security page: signing in with
- * the configured OAuth providers (e.g. GitHub and Google), each connected
+ * the configured OAuth providers (e.g. GitHub, Google and Microsoft), each connected
  * account named the way its owner knows it (a GitHub username, a Google
  * email address).
  */

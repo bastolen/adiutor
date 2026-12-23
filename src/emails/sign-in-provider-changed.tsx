@@ -1,6 +1,6 @@
 /**
  * @file Email telling each staff Admin, the one who made the change too,
- * that signing in with GitHub or Google was set up, changed or turned off in
+ * that signing in with GitHub, Google or Microsoft was set up, changed or turned off in
  * Settings: it decides how people get in, and turning GitHub off ends the
  * second step it gave, so a change nobody recognises gets noticed.
  */

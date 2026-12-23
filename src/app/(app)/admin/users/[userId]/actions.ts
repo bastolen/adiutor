@@ -36,7 +36,7 @@ import confirmFirstIfNeeded from '../../../_people/confirm-grant';
 
 /**
  * Turns off a user's two-step verification, optionally removing passkeys,
- * and disconnects their GitHub and Google accounts (`resetUserMfa`). It needs
+ * and disconnects their GitHub, Google and Microsoft accounts (`resetUserMfa`). It needs
  * a confirmation with the Admin's own second step from the last 15 minutes;
  * without one, the Admin is sent to confirm first and comes back to the
  * user's page, to the card the form is in (its `returnTo` field).

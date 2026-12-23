@@ -1,7 +1,7 @@
 /**
  * @file The "Account access" card on the Manage tab of a user's page, for Admins
  * (`users:manage`) on someone else's page: reset two-step verification (which
- * also disconnects their GitHub and Google accounts, and can remove their
+ * also disconnects their GitHub, Google and Microsoft accounts, and can remove their
  * passkeys), and deactivate or reactivate the account. A reset, and
  * reactivating an account that gets a staff role or a company's Admin role
  * back, need the Admin's confirmation with their own second step from the
@@ -60,7 +60,7 @@ interface AccountAccessCardProps {
   userName: string;
   /** Their MFA details: what a reset can take away. */
   mfa: UserDetail['mfa'];
-  /** How many GitHub or Google accounts they have connected. */
+  /** How many GitHub, Google or Microsoft accounts they have connected. */
   connectedAccounts: number;
   /** When the account was deactivated, if it is. */
   deactivatedAt: Date | null;

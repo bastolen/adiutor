@@ -1,7 +1,7 @@
 /**
  * @file Which sign-in providers are on, and with which credentials (decision
  * 0096): the server's environment first (`environmentCredentials`), then
- * what a staff Admin saved in Settings (`sign_in.github`, `sign_in.google`).
+ * what a staff Admin saved in Settings (`sign_in.github` and the like).
  * Read for each request, so a change in Settings counts at once, without a
  * restart, on every server. Free of `server-only`, since Better Auth's
  * configuration reads the providers through the auth guards.
@@ -22,6 +22,7 @@ import { readSettings } from '../settings';
 export const PROVIDER_SETTINGS = {
   github: 'sign_in.github',
   google: 'sign_in.google',
+  microsoft: 'sign_in.microsoft',
 } as const satisfies Record<OAuthProvider, string>;
 
 /**
@@ -95,7 +96,7 @@ export function loadAvailableProviders(db: DatabaseOrTransaction): Promise<Provi
 /**
  * The credentials of the providers that are on, ready to sign in with. A
  * saved secret that can't be decrypted (the auth secret it was saved with is
- * gone) leaves its provider out and is logged, so the other one still works.
+ * gone) leaves its provider out and is logged, so the others still work.
  *
  * @param db - Database client or transaction.
  * @returns The credentials, or `null` for a provider that can't be used.

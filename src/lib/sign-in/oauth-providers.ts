@@ -11,23 +11,29 @@
  * Adding a provider: its ID (Better Auth's provider ID), label, account
  * name claims ({@link PROVIDER_ACCOUNT_NAME_CLAIMS}), account ID claim
  * ({@link PROVIDER_ACCOUNT_ID_CLAIMS}), picture claim
- * ({@link PROVIDER_IMAGE_CLAIMS}) and picture hosts here, and in {@link MFA_PROVIDERS}
+ * ({@link PROVIDER_IMAGE_CLAIMS}) and picture hosts here when its pictures
+ * have an address ({@link PICTURE_PROVIDERS}), and in {@link MFA_PROVIDERS}
  * when its API says whether the user's account has two-factor
  * authentication; its credentials in `src/lib/env-schema.ts`, `.env.example`
  * and `src/lib/sign-in/providers.ts`; its setting in
  * `src/server/settings/registry.ts` and `src/server/auth/providers.ts`; its
  * entry in `src/server/auth/auth-guards/social-providers.ts` and its check in
  * `src/server/auth/provider-credentials-check.ts`; its icon in `src/components/brand/provider-icons.tsx`;
- * and, for an MFA provider, its check in `src/server/auth/provider-mfa.ts`.
- * Three config files list providers by hand too: `playwright.config.ts`
- * (the `webServer` env blanks its credentials), `vitest.config.mts` (the
- * integration env, for an MFA provider) and `eslint.config.mjs`
- * (`providerIdSyntax`).
+ * its callback hint in `admin.settings.signInProviders.callback.hints`; and,
+ * for an MFA provider, its check in `src/server/auth/provider-mfa.ts`. One
+ * whose word on an email address isn't enough to find an account with needs
+ * a rule of its own (`src/server/auth/auth-guards/microsoft.ts`).
+ * These list providers by hand too: `playwright.config.ts`,
+ * `e2e/screenshots/settings.ts` and `e2e/upgrade/settings.ts` (which blank
+ * its credentials), `vitest.config.mts` (the integration env, for an MFA
+ * provider), `eslint.config.mjs` (`providerIdSyntax`),
+ * `src/server/setup/step-contents.ts` and the integration tests that take
+ * the credentials out of the environment.
  */
 import type { Locale } from '@/lib/i18n/locales';
 
 /** OAuth providers a user can connect. */
-export const OAUTH_PROVIDERS = ['github', 'google'] as const;
+export const OAUTH_PROVIDERS = ['github', 'google', 'microsoft'] as const;
 
 /** An OAuth provider. */
 export type OAuthProvider = (typeof OAUTH_PROVIDERS)[number];
@@ -42,12 +48,34 @@ export type SignInProviderChangeKind = (typeof SIGN_IN_PROVIDER_CHANGES)[number]
 export const PROVIDER_LABELS: Record<OAuthProvider, string> = {
   github: 'GitHub',
   google: 'Google',
+  microsoft: 'Microsoft',
 };
+
+/**
+ * OAuth providers whose accounts live in directories, one per organisation
+ * (Microsoft's tenants): their app belongs to one, and a staff Admin chooses
+ * whether accounts of any directory may sign in or only that one's
+ * (`ProviderDirectory` in `src/lib/sign-in/providers.ts`).
+ */
+const DIRECTORY_PROVIDERS: readonly OAuthProvider[] = ['microsoft'];
+
+/**
+ * Checks whether a provider's accounts live in directories.
+ *
+ * @param provider - The provider.
+ * @returns Whether it's one of the {@link DIRECTORY_PROVIDERS}.
+ */
+export function hasDirectories(provider: OAuthProvider): boolean {
+  return DIRECTORY_PROVIDERS.includes(provider);
+}
+
+/** Whose accounts may sign in with a provider that has directories: anyone's, or one directory's. */
+export const DIRECTORY_ACCOUNTS = ['any', 'directory'] as const;
 
 /**
  * OAuth providers that can prove MFA: their API says whether the user's
  * account there has two-factor authentication, so signing in with one can
- * count as a second factor (`src/lib/authz/mfa/`). Google can't.
+ * count as a second factor (`src/lib/authz/mfa/`). Google and Microsoft can't.
  */
 export const MFA_PROVIDERS = ['github'] as const satisfies readonly OAuthProvider[];
 
@@ -103,7 +131,8 @@ export function providerLabel(providerId: string): string {
 
 /**
  * The claim of a provider's profile that names the account the way its owner
- * knows it: GitHub's username, Google's email address. Shown
+ * knows it: GitHub's username, Google's email address, the address someone
+ * signs in to Microsoft with (which may not be a mailbox). Shown
  * next to a connected account so the user can tell which one it is
  * (`src/server/auth/auth-events/` stores it when they sign in or connect with
  * it). Only for display: accounts are always matched by their ID.
@@ -111,6 +140,7 @@ export function providerLabel(providerId: string): string {
 export const PROVIDER_ACCOUNT_NAME_CLAIMS: Record<OAuthProvider, string> = {
   github: 'login',
   google: 'email',
+  microsoft: 'preferred_username',
 };
 
 /** The longest account name kept: the longest an email address can be. */
@@ -167,6 +197,26 @@ export function accountNameFromProfile(provider: OAuthProvider, profile: unknown
 }
 
 /**
+ * OAuth providers whose accounts' pictures people can use as theirs.
+ * Microsoft's have no address, and reading one takes a permission to read
+ * the person's profile, which Adiutor doesn't ask for.
+ */
+export const PICTURE_PROVIDERS = ['github', 'google'] as const satisfies readonly OAuthProvider[];
+
+/** A provider whose pictures people can use. */
+export type PictureProvider = (typeof PICTURE_PROVIDERS)[number];
+
+/**
+ * Checks whether a value is one of the {@link PICTURE_PROVIDERS}.
+ *
+ * @param value - Any value, e.g. a provider ID.
+ * @returns Whether it's a provider whose pictures people can use.
+ */
+export function isPictureProvider(value: unknown): value is PictureProvider {
+  return PICTURE_PROVIDERS.includes(value as PictureProvider);
+}
+
+/**
  * The claim of a provider's profile that holds the address of the account's
  * picture: GitHub's `avatar_url`, Google's `picture`. Noted at every sign-in
  * or connection with the provider and kept with the account
@@ -174,7 +224,7 @@ export function accountNameFromProfile(provider: OAuthProvider, profile: unknown
  * Adiutor fetches it from the server and serves it from its own address;
  * the address itself never reaches a browser.
  */
-export const PROVIDER_IMAGE_CLAIMS: Record<OAuthProvider, string> = {
+export const PROVIDER_IMAGE_CLAIMS: Record<PictureProvider, string> = {
   github: 'avatar_url',
   google: 'picture',
 };
@@ -187,7 +237,7 @@ export const MAX_IMAGE_URL_LENGTH = 2048;
  * address on any other host is never kept, so the server never fetches an
  * address a profile could point anywhere.
  */
-const PROVIDER_IMAGE_HOSTS: Record<OAuthProvider, RegExp> = {
+const PROVIDER_IMAGE_HOSTS: Record<PictureProvider, RegExp> = {
   github: /^avatars\.githubusercontent\.com$/,
   google: /^[a-z0-9-]+\.googleusercontent\.com$/,
 };
@@ -202,7 +252,11 @@ const PROVIDER_IMAGE_HOSTS: Record<OAuthProvider, RegExp> = {
  * @returns Whether it may be kept and fetched.
  */
 export function isProviderImageUrl(provider: OAuthProvider, value: unknown): value is string {
-  if (typeof value !== 'string' || value.length > MAX_IMAGE_URL_LENGTH) {
+  if (
+    !isPictureProvider(provider) ||
+    typeof value !== 'string' ||
+    value.length > MAX_IMAGE_URL_LENGTH
+  ) {
     return false;
   }
   let url: URL;
@@ -230,6 +284,9 @@ export function isProviderImageUrl(provider: OAuthProvider, value: unknown): val
  * @returns The address, or `null` when there's no usable one.
  */
 export function imageFromProfile(provider: OAuthProvider, profile: unknown): string | null {
+  if (!isPictureProvider(provider)) {
+    return null;
+  }
   const value = ownClaim(profile, PROVIDER_IMAGE_CLAIMS[provider]);
   return isProviderImageUrl(provider, value) ? value : null;
 }
@@ -237,7 +294,8 @@ export function imageFromProfile(provider: OAuthProvider, profile: unknown): str
 /**
  * The claim of a provider's profile that holds the account's ID at the
  * provider, as Better Auth stores it in `account.accountId` (its
- * `accountSubject`: GitHub's numeric `id`, Google's `sub`). The re-verify
+ * `accountSubject`: GitHub's numeric `id`, Google's `sub`, Microsoft's
+ * `oid`, which unlike its `sub` is the same for every app). The re-verify
  * check (`checkReverify` in `src/server/auth/auth-events/reverify.ts`) finds the account
  * that signed in by it; a claim that doesn't match Better Auth's finds no
  * account, which refuses the re-verify rather than letting it through.
@@ -245,6 +303,7 @@ export function imageFromProfile(provider: OAuthProvider, profile: unknown): str
 export const PROVIDER_ACCOUNT_ID_CLAIMS: Record<OAuthProvider, string> = {
   github: 'id',
   google: 'sub',
+  microsoft: 'oid',
 };
 
 /**

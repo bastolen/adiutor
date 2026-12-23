@@ -308,7 +308,9 @@
     "signInProvider": {
       "provider": "Elige un proveedor de la lista.",
       "clientId": "Escribe el ID de cliente tal como lo muestra el proveedor, sin espacios.",
-      "clientSecret": "Escribe el secreto de cliente tal como lo muestra el proveedor, sin espacios."
+      "clientSecret": "Escribe el secreto de cliente tal como lo muestra el proveedor, sin espacios.",
+      "directoryId": "Escribe el ID de directorio (inquilino) tal como lo muestra el proveedor, por ejemplo 00000000-0000-0000-0000-000000000000.",
+      "accounts": "Elige quién puede iniciar sesión."
     },
     "savedReplyTitle": {
       "empty": "Escribe un título para la respuesta guardada.",

@@ -150,6 +150,7 @@
       "impersonationSessionEnded": "Sign-in as a user ended with the staff member’s own session",
       "inviteLinkClaimUndone": "Invite link made usable again because its email couldn’t be sent",
       "memberJoinedKept": "Used an invitation and kept the role they had",
+      "signInProviderOpened": "Opened signing in with a provider from one directory’s accounts to anyone’s",
       "webhookTurnedOffFailing": "Webhook turned off after its deliveries failed for days",
       "webhookTurnedOffGone": "Webhook turned off because its receiver is gone",
       "webhookTurnedOffUnreadable": "Webhook turned off because its address or secret can’t be read"

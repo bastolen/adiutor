@@ -6,7 +6,7 @@
  * Usage: `pnpm db:seed --yes [--admin-mail <your address>]` or `pnpm db:seed
  * --docs --yes` (asks for `--yes` because it deletes all data). `--admin-mail` adds a staff Admin with your
  * own address and no password, so you can sign in with an email link or with
- * a GitHub or Google account that has that address verified. `--docs` seeds
+ * a GitHub, Google or Microsoft account that has that address verified. `--docs` seeds
  * the same people, requests and files with the names the documentation's
  * pictures show (see below), and can't be combined with `--admin-mail`.
  * It reads the same configuration as the app (`.env`, validated by
@@ -22,7 +22,7 @@
  *
  * | Email | Name | Where and role | Sign-in | MFA |
  * | --- | --- | --- | --- | --- |
- * | your `--admin-mail` address (optional) | from the address, e.g. "You" for `you@…` | Staff: Admin | email link, GitHub/Google (verified email) | none yet, so the Security page asks for it |
+ * | your `--admin-mail` address (optional) | from the address, e.g. "You" for `you@…` | Staff: Admin | email link, GitHub, Google or Microsoft (verified email) | none yet, so the Security page asks for it |
  * | `admin@adiutor.test` | Alex Admin | Staff: Admin | password | authenticator app (setup key and backup codes printed) |
  * | `manager@adiutor.test` | Morgan Manager | Staff: Manager | password | authenticator app (setup key printed) |
  * | `manager.email@adiutor.test` | Mel Manager | Staff: Manager | password | email codes only, which don't count for Managers, so the Security page asks for more |
@@ -1471,7 +1471,7 @@ function printSignInHelp(
   console.info(`Seeded the database. Sign in at ${appUrl}/auth; emails arrive in Mailpit.`);
   if (adminMail) {
     console.info(
-      `Your staff Admin ${adminMail} has no password: sign in with an email link, or with GitHub or Google using that verified address.`,
+      `Your staff Admin ${adminMail} has no password: sign in with an email link, or with GitHub, Google or Microsoft using that verified address.`,
     );
   }
   console.info(

@@ -37,8 +37,8 @@
       "email": {
         "name": "Email and sign-in",
         "pageTitle": "Email and sign-in · Setup",
-        "intro": "Without a mail server nobody gets an invitation or a sign-in link. Signing in with GitHub or Google is extra.",
-        "summary": "The mail server, and signing in with GitHub or Google."
+        "intro": "Without a mail server nobody gets an invitation or a sign-in link. Signing in with GitHub, Google or Microsoft is extra.",
+        "summary": "The mail server, and signing in with GitHub, Google or Microsoft."
       },
       "branding": {
         "name": "Branding",
@@ -128,7 +128,7 @@
     },
     "otherAddress": {
       "title": "This isn't the server's address",
-      "description": "You opened this page at {opened}, but the server is set to {origin}. Passkeys and signing in with GitHub or Google only work there.",
+      "description": "You opened this page at {opened}, but the server is set to {origin}. Passkeys and signing in with GitHub, Google or Microsoft only work there.",
       "action": "Open {origin}"
     },
     "checks": {
@@ -154,8 +154,8 @@
         "name": "Address",
         "secure": "People reach {staff} at {origin}, over a secure connection.",
         "local": "{staff} is at {origin}, which only this computer reaches.",
-        "insecure": "The address is {origin}, without a secure connection. Passkeys and signing in with GitHub or Google need https.",
-        "other": "You opened this page at {opened}, but the server is set to {origin}. Links in emails go there, and passkeys and signing in with GitHub or Google only work there."
+        "insecure": "The address is {origin}, without a secure connection. Passkeys and signing in with GitHub, Google or Microsoft need https.",
+        "other": "You opened this page at {opened}, but the server is set to {origin}. Links in emails go there, and passkeys and signing in with GitHub, Google or Microsoft only work there."
       },
       "jobs": {
         "name": "Background jobs",

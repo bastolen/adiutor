@@ -104,6 +104,12 @@ describe('account names', () => {
 });
 
 describe('account pictures', () => {
+  it('never takes one from Microsoft, whose pictures have no address', () => {
+    const picture = 'https://lh3.googleusercontent.com/a/abc=s96-c';
+    expect(imageFromProfile('microsoft', { picture })).toBeNull();
+    expect(isProviderImageUrl('microsoft', picture)).toBe(false);
+  });
+
   it('reads GitHub’s and Google’s picture from their own hosts', () => {
     expect(
       imageFromProfile('github', { avatar_url: 'https://avatars.githubusercontent.com/u/1?v=4' }),

@@ -389,6 +389,20 @@ describe('incoming mail variables', () => {
   });
 });
 
+describe('MICROSOFT_TENANT_ID', () => {
+  it('is a GUID, and counts as unset when it’s empty', () => {
+    const id = '00000000-aaaa-4bbb-8ccc-000000000001';
+    expect(parseEnv({ ...validEnv, MICROSOFT_TENANT_ID: id }).MICROSOFT_TENANT_ID).toBe(id);
+    expect(parseEnv({ ...validEnv, MICROSOFT_TENANT_ID: '' }).MICROSOFT_TENANT_ID).toBeUndefined();
+  });
+
+  it.each(['common', 'adiutor.test', '../common'])('can’t be %s', (value) => {
+    expect(() => parseEnv({ ...validEnv, MICROSOFT_TENANT_ID: value })).toThrow(
+      'MICROSOFT_TENANT_ID',
+    );
+  });
+});
+
 describe('ENV_VARIABLES', () => {
   it('names every variable parseEnv reads, optional ones included', () => {
     const env = parseEnv({ ...validEnv, SMTP_URL: 'smtp://localhost:1025' });

@@ -1,7 +1,7 @@
 /**
  * @file Messages of the account pages: after coming back from an email
  * verification link (shown in the Profile tab's card) or from
- * connecting GitHub/Google (in the Security page's Connected accounts card),
+ * connecting GitHub, Google or Microsoft (in the Security page's Connected accounts card),
  * and for a refused disconnect, in the reader's language (`account.messages`).
  */
 import type { useTranslations } from 'next-intl';
