@@ -60,7 +60,7 @@ sense over HTTPS: HSTS and `upgrade-insecure-requests`. `--port <n>` picks anoth
 ## The Content Security Policy
 
 Each site's policy is in its `nginx/security-headers.conf`, and allows only the site's own files.
-The website runs no scripts at all (`default-src 'none'`); the guide runs Starlight's scripts from
+The website runs one script, the carousel's, from its own files; the guide runs Starlight's scripts from
 its own files, plus the few small inline scripts Starlight writes into every page, each allowed by
 its hash.
 
@@ -72,9 +72,9 @@ it first, since allowing it lets it run on the live site (a dependency update ca
 the check prints the `script-src` that matches the build: copy it into the site's
 `security-headers.conf`, and install that file on the server with the upload.
 
-Adding JavaScript to the website later: an Astro `<script>` or an island is bundled into
-`/_astro/*.js`, which needs `script-src 'self'` in `main/nginx/security-headers.conf`, and an
-island also brings Astro's small inline loader, whose hash the check reports.
+More JavaScript on the website: an Astro `<script>` or an island is bundled into `/_astro/*.js`,
+which the policy's `script-src 'self'` allows, and an island also brings Astro's small inline
+loader, whose hash the check reports.
 
 ## Checks
 

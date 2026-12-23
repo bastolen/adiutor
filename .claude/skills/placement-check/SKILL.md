@@ -89,7 +89,7 @@ it was given. Area 7 is a sweep across the others and takes no paths of its own.
     specs in `e2e/`, importing `test`/`expect` from `e2e/support/test.ts`; a row in
     `src/server/authorization-matrix.int.test.ts` for every permission-relevant service;
   - `README.md` about the product, and developer detail in `docs/`, one page per topic, each
-    listed in `docs/README.md` and in the README's Documentation table.
+    listed in `docs/README.md`.
 - **The Next.js 16 docs** in `node_modules/next/dist/docs/01-app`: colocation, private
   folders, route groups, `proxy.ts`. Don't assume older Next.js conventions.
 - **Common sense layering:**

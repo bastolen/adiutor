@@ -135,3 +135,26 @@ test('docs search finds pages within the CSP', async ({ page }) => {
   await expect(page.locator('.pagefind-ui__result').first()).toBeVisible();
   expect(problems).toEqual([]);
 });
+
+test('the website’s carousel works with its buttons and the keyboard', async ({ page }) => {
+  const problems = watchProblems(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(`http://localhost:${PORTS.main}/`, { waitUntil: 'networkidle' });
+  const carousel = page.getByRole('group', { name: 'Pictures of Adiutor' });
+  const current = carousel.locator('button[aria-current="true"]');
+  await expect(current).toHaveText('A request');
+
+  await carousel.getByRole('button', { name: 'Reports' }).click();
+  await expect(current).toHaveText('Reports');
+  await expect(carousel.getByRole('img', { name: /^The requests report/ })).toBeInViewport();
+
+  await carousel.getByRole('button', { name: 'Next picture' }).press('Enter');
+  await carousel.getByRole('button', { name: 'Next picture' }).press('Enter');
+  await expect(current).toHaveText('A request');
+  await expect(carousel.getByText('1 of 4')).toBeVisible();
+
+  await carousel.getByRole('region').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(current).toHaveText('The board');
+  expect(problems).toEqual([]);
+});

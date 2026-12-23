@@ -8,7 +8,7 @@ the [security policy](SECURITY.md), not public issues.
 
 ## Getting started
 
-Follow the [quick start](README.md#quick-start) in the README.
+Follow [Develop it](README.md#develop-it) in the README.
 [Local development](docs/development.md) has the test accounts (`pnpm db:seed --yes`), starting
 over and every script, and the [documentation](docs/README.md) explains how the app works, one
 topic per page. `pnpm install` also installs the Git hooks. In VS Code, install the recommended

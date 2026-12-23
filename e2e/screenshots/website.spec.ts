@@ -1,10 +1,9 @@
 /**
  * @file The pictures of Adiutor in the README and on adiutor.dev: a request,
- * the board, a company's Hours tab, and a project's overview, its board and
- * one of its tasks, as Alex Admin of the docs seed sees them, in light and
- * dark, without the version line staff Admins see (`hideBuildInfo`). Each is
- * written once, 1600 pixels wide, to `sites/shared/screens/`: the README
- * shows the request and the two boards, the website all six.
+ * the board, the requests report and a project's overview, as Alex Admin of
+ * the docs seed sees them, in light and dark, without the version line staff
+ * Admins see (`hideBuildInfo`). Each is written once, 1600 pixels wide, to
+ * `sites/shared/screens/`: the README shows the request, the website all four.
  */
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -21,7 +20,7 @@ import { storageStateFor } from '../support/helpers';
 import { inOrder } from '../support/sequence';
 import { expect, test } from '../support/test';
 import { SHARED_SCREENS_DIR } from './settings';
-import { ALPHA, card, hideBuildInfo, loadImages } from './shots';
+import { card, hideBuildInfo, loadImages } from './shots';
 
 /** The two modes every picture is taken in. */
 const MODES = ['light', 'dark'] as const;
@@ -77,15 +76,16 @@ const SHOTS: Shot[] = [
     scale: 1.25,
   },
   {
-    name: 'hours',
+    name: 'reports',
     /**
-     * Opens Adiutor Alpha's Hours tab: what's left of its reserved hours, and its bundles.
+     * Opens the requests report: requests raised, closed and open per month, in graphs.
      *
      * @param page - The signed-in page.
      */
     open: async (page) => {
-      await page.goto(`${ALPHA}/hours`);
-      await expect(card(page, 'Reserved hours')).toContainText('left');
+      await page.goto('/admin/reports');
+      await expect(page.getByRole('table', { name: 'Requests by month' })).toBeVisible();
+      await expect(card(page, 'By month').getByRole('application')).toHaveCount(2);
     },
     viewport: { width: 1280, height: 934 },
     scale: 1.25,
@@ -100,34 +100,6 @@ const SHOTS: Shot[] = [
     open: async (page) => {
       await page.goto('/projects/WEB');
       await expect(card(page, 'Milestones')).toContainText('Launch');
-    },
-    viewport: { width: 1600, height: 1100 },
-    scale: 1,
-  },
-  {
-    name: 'project-board',
-    /**
-     * Opens that project's board of tasks.
-     *
-     * @param page - The signed-in page.
-     */
-    open: async (page) => {
-      await page.goto('/projects/WEB/board');
-      await expect(page.getByRole('button', { name: 'Move WEB-4' })).toBeVisible();
-    },
-    viewport: { width: 1600, height: 1000 },
-    scale: 1,
-  },
-  {
-    name: 'task',
-    /**
-     * Opens one of its tasks, with a checklist, subtasks and its details.
-     *
-     * @param page - The signed-in page.
-     */
-    open: async (page) => {
-      await page.goto('/tasks/WEB-5');
-      await expect(card(page, 'Details')).toContainText('Launch');
     },
     viewport: { width: 1600, height: 1100 },
     scale: 1,

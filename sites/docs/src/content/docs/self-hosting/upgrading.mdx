@@ -188,7 +188,7 @@ Adiutor at `https://adiutor.dev` runs from `/srv/adiutor` on a plain server. On 
 
 - When you skip releases, read the notes of every release in between.
 - The Compose `jobs` service and the cron that runs `pnpm jobs:run` must run the same version as the app, so upgrade them with it.
-- A pinned tag (`0.5.0`) keeps a restart from changing the version by accident. Don't use `latest`.
+- A pinned tag (<code>{VERSION}</code>) keeps a new version from arriving by accident. Don't use `latest`, or a tag that moves, such as <code>{VERSION.split('.')[0]}</code>.
 
 ## Related
 

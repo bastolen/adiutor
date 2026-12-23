@@ -1,6 +1,7 @@
 # 0011. Squash-merged pull requests and Release Please
 
-- **Status:** Accepted
+- **Status:** Accepted. From 1.0.0 on, versions move and are chosen as
+  [Versions](../ci-and-releases.md#versions) describes, not as below.
 - **Date:** 2026-11-07 (recorded after the decision was made)
 
 ## Context

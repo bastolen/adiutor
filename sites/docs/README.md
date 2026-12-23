@@ -112,7 +112,7 @@ import requestLight from '../../../assets/screens/using/request-details-light.pn
 the app's colours in both modes, and every text colour meets WCAG AA. Starlight's theme picker
 (Auto, Light, Dark) sets the page's colour scheme, which the app's `light-dark()` colours follow.
 
-The header shows the release the guide describes (`v0.5`, from the root `package.json` through
+The header shows the release the guide describes (`v1.0`, from the root `package.json` through
 `../shared/version.ts`), a link to the website and one to GitHub.
 
 ## Search

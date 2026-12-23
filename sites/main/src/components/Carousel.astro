@@ -1,0 +1,113 @@
+---
+/**
+ * @file The carousel of "See it at work": one picture of Adiutor at a time, with its caption, in a
+ * row that scrolls sideways and stops at each picture. Swiping, the arrow keys and a trackpad work
+ * by themselves; a small script adds a button per picture and the previous and next buttons, which
+ * stay hidden without it. It never moves on its own.
+ */
+import type { ImageMetadata } from 'astro';
+
+import Screenshot from '@adiutor-sites/shared/components/Screenshot.astro';
+
+/** One picture, in both modes. */
+interface Slide {
+  /** The name on its button. */
+  name: string;
+  /** The picture in light mode. */
+  light: ImageMetadata;
+  /** The picture in dark mode. */
+  dark: ImageMetadata;
+  /** What it shows, for who can't see it. */
+  alt: string;
+  /** The line under it. */
+  caption: string;
+}
+
+/** What the carousel needs. */
+interface Props {
+  /** What the pictures are of, for screen readers. */
+  label: string;
+  /** The pictures, in their order. */
+  slides: readonly Slide[];
+}
+
+const { label, slides } = Astro.props;
+
+/** The previous and next buttons: how far each goes, its name and its arrow. */
+const steps = [
+  { step: -1, name: 'Previous picture', path: 'm15 18-6-6 6-6' },
+  { step: 1, name: 'Next picture', path: 'm9 18 6-6-6-6' },
+];
+---
+
+<div class="mt-8" role="group" aria-roledescription="carousel" aria-label={label} data-carousel>
+  <div class="mb-5 flex flex-wrap items-center justify-between gap-3" data-controls hidden>
+    <div class="flex flex-wrap gap-1 sm:gap-2">
+      {slides.map(({ name }, index) => (
+        <button
+          type="button"
+          class="min-h-11 cursor-pointer rounded-lg border border-border-strong bg-surface px-2 text-sm font-semibold sm:px-4 sm:text-[0.9375rem] transition-colors duration-120 hover:bg-muted aria-[current=true]:border-transparent aria-[current=true]:bg-primary aria-[current=true]:text-primary-foreground"
+          aria-current={index === 0 ? 'true' : 'false'}
+          data-slide={index}
+        >
+          {name}
+        </button>
+      ))}
+    </div>
+    <div class="flex items-center gap-2 max-sm:w-full">
+      <p class="mr-auto text-sm text-muted-foreground sm:mr-1" aria-live="polite" data-position>
+        1 of {slides.length}
+      </p>
+      {steps.map(({ step, name, path }) => (
+        <button
+          type="button"
+          class="grid size-11 cursor-pointer place-items-center rounded-lg border border-border-strong bg-surface transition-colors duration-120 hover:bg-muted"
+          aria-label={name}
+          data-step={step}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d={path} />
+          </svg>
+        </button>
+      ))}
+    </div>
+  </div>
+  {/* The row takes focus, so the arrow keys scroll it, also without the script. */}
+  <div
+    class="snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-xl [scrollbar-width:none]"
+    role="region"
+    tabindex="0"
+    aria-label="Scroll through the pictures"
+    data-track
+  >
+    <ul class="flex gap-6">
+      {slides.map(({ light, dark, alt, caption }) => (
+        <li class="w-full shrink-0 snap-start" data-picture>
+          <figure>
+            <div class="aspect-16/10 overflow-hidden rounded-xl border border-border bg-surface">
+              <Screenshot
+                light={light}
+                dark={dark}
+                alt={alt}
+                class="size-full object-cover object-top"
+              />
+            </div>
+            <figcaption class="mt-3.5 max-w-[40rem] text-muted-foreground">{caption}</figcaption>
+          </figure>
+        </li>
+      ))}
+    </ul>
+  </div>
+</div>
+
+<script src="../scripts/carousel.ts"></script>

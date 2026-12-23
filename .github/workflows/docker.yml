@@ -1,7 +1,7 @@
 # Docker image: builds the image (Dockerfile) for every release and pushes it to Docker Hub
 # (bastolen/adiutor) and GitHub's container registry (ghcr.io/bastolen/adiutor), for amd64 and
-# arm64, tagged with the version (0.1.0), its minor line (0.1) and `latest`. Pull requests don't
-# build it.
+# arm64, tagged with the version (1.2.3), its minor line (1.2), its major line (1) and `latest`.
+# Pull requests don't build it.
 #
 # Each platform builds natively on a runner of its own, at the same time, and is pushed by its
 # digest only; a last job then joins the two into one multi-platform image under the tags, in each
@@ -10,7 +10,7 @@
 # Release Please publishes releases with its app's token, and only events made with the built-in
 # GITHUB_TOKEN can't start other workflows, so its releases start this one. Running it by hand
 # (Actions → Docker image → Run workflow) publishes an existing release again, e.g. after a failed
-# push, without moving `latest`. Either way it builds only a published release (not a draft or a
+# push, without moving the major line or `latest`. Either way it builds only a published release (not a draft or a
 # pre-release), checked out by its tag (refs/tags/…), never a branch of the same name.
 #
 # Needs the repository variable DOCKERHUB_USERNAME and the secret DOCKERHUB_TOKEN (a Docker Hub
@@ -27,7 +27,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: The release tag to publish again, such as v0.1.0
+        description: The release tag to publish again, such as v1.2.3
         required: true
         type: string
 
@@ -127,8 +127,8 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # The tags (0.1.0, 0.1, and `latest` for a new release only) and the standard labels. The
-      # source label links the GitHub package to this repository, so it gets the repository's access.
+      # The tags (1.2.3, 1.2, and for a new release only, 1 and `latest`) and the standard labels:
+      # publishing an older release again must never move `1` back to it. The source label links the GitHub package to this repository, so it gets the repository's access.
       - name: Image names, tags and labels
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
@@ -141,6 +141,7 @@ jobs:
           tags: |
             type=semver,pattern={{version}},value=${{ env.TAG }}
             type=semver,pattern={{major}}.{{minor}},value=${{ env.TAG }}
+            type=semver,pattern={{major}},value=${{ env.TAG }},enable=${{ github.event_name == 'release' }}
 
       # From the checked-out release, so .dockerignore applies. The build cache lives in the
       # registry, a tag per platform (`buildcache-amd64`, `buildcache-arm64`) so the two legs don't
