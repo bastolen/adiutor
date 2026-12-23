@@ -9,18 +9,18 @@ This page is for company users deciding whether to trust Adiutor, for the staff,
 
 ## Who can get in
 
-There is no public sign-up. An account exists because someone with the right to add people invited them, or because the staff added them. Staff invite a company's first Admin, each company then invites its own people, and staff Admins manage the staff. Signing in with GitHub or Google only reaches an account that already exists.
+There is no public sign-up. An account exists because someone with the right to add people invited them, or because the staff added them. Staff invite a company's first Admin, each company then invites its own people, and staff Admins manage the staff. Signing in with GitHub, Google or Microsoft only reaches an account that already exists.
 
 Giving someone a lasting way in is protected too. Inviting staff, raising someone's staff role and giving someone the Admin role in a company all need the person doing it to confirm it's them with their second step from the last 15 minutes (see [Confirming it's you](#confirming-its-you)). When someone becomes a staff Admin, the other staff Admins get an email.
 
 ## Signing in
 
-People sign in with a password, a passkey, an emailed link, or a connected GitHub or Google account where the server is set up for them.
+People sign in with a password, a passkey, an emailed link, or a connected GitHub, Google or Microsoft account where the server is set up for them.
 
 - **Passwords** are at least 12 characters long, and are stored only as a slow hash. Wrong guesses are limited (see [Limits against guessing](#limits-against-guessing)).
 - **Passkeys** sign you in with your device's unlock and skip the second step. See [Passkeys](/using/account-security/#passkeys).
 - **Sign-in links and emailed codes** work for 5 minutes, password reset links for an hour. A sign-in link signs you in only after you press **Continue signing in** on a page that names the account, so a mail scanner that opens the link first can't use it up or sign anyone in.
-- **GitHub and Google** are only offered when the server is set up for them. Adiutor doesn't keep their tokens beyond the sign-in itself, and never calls their APIs for you afterwards, so a leaked database holds no tokens for your provider accounts.
+- **GitHub, Google and Microsoft** are only offered when the server is set up for them. Adiutor doesn't keep their tokens beyond the sign-in itself, and never calls their APIs for you afterwards, so a leaked database holds no tokens for your provider accounts.
 
 Whether an email address has an account is never revealed to company users or to signed-out visitors: every screen answers the same way. Only staff can see it.
 

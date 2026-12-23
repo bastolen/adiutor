@@ -76,7 +76,7 @@ test('the Settings tabs, as a staff Admin sees them', async ({ browser }) => {
       // so the picture shows it on the address the guide uses.
       'sign-in-provider',
       async (current) => {
-        await openTab(current, '/admin/settings', 'Sign in with GitHub or Google');
+        await openTab(current, '/admin/settings', 'Sign-in providers');
         await current.getByRole('button', { name: 'Set up GitHub' }).click();
         const dialog = current.getByRole('dialog', { name: 'Sign in with GitHub' });
         await dialog
@@ -89,6 +89,30 @@ test('the Settings tabs, as a staff Admin sees them', async ({ browser }) => {
       },
       (current) => [current.getByRole('dialog', { name: 'Sign in with GitHub' })],
       DIALOG,
+    ),
+    shotOf(
+      // Nothing is saved: Microsoft would refuse the example.
+      'sign-in-microsoft',
+      async (current) => {
+        await openTab(current, '/admin/settings', 'Sign-in providers');
+        await current.getByRole('button', { name: 'Set up Microsoft' }).click();
+        const dialog = current.getByRole('dialog', { name: 'Sign in with Microsoft' });
+        await dialog
+          .getByText(`${SCREENSHOTS_BASE_URL}/api/auth/callback/microsoft`)
+          .evaluate((element) => {
+            element.replaceChildren('https://adiutor.dev/api/auth/callback/microsoft');
+          });
+        await dialog
+          .getByRole('textbox', { name: 'Client ID' })
+          .fill('00000000-aaaa-4bbb-8ccc-000000000842');
+        await dialog.getByLabel('Client secret').fill('an-example-client-secret');
+        await dialog
+          .getByRole('textbox', { name: 'Directory (tenant) ID' })
+          .fill('00000000-aaaa-4bbb-8ccc-000000000001');
+      },
+      (current) => [current.getByRole('dialog', { name: 'Sign in with Microsoft' })],
+      // Taller than GitHub's, so it needs more of a window.
+      { ...DIALOG, height: 1100 },
     ),
     shotOf(
       'staff-people',

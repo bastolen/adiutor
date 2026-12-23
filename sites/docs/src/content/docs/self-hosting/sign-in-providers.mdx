@@ -1,20 +1,22 @@
 ---
 title: 'Sign-in providers'
-description: 'Letting people sign in with GitHub or Google: creating the apps and their callback addresses, and entering them in Settings or the environment.'
+description: 'Letting people sign in with GitHub, Google or Microsoft: creating the apps and their callback addresses, and entering them in Settings or the environment.'
 sidebar:
   order: 10
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import microsoftDark from '../../../assets/screens/settings/sign-in-microsoft-dark.png';
+import microsoftLight from '../../../assets/screens/settings/sign-in-microsoft-light.png';
 import providerDark from '../../../assets/screens/settings/sign-in-provider-dark.png';
 import providerLight from '../../../assets/screens/settings/sign-in-provider-light.png';
 
-This page is for staff Admins and operators who let people sign in with GitHub or Google. It covers creating the app at each provider, entering its client ID and secret in **Settings** or in the server's environment, how GitHub's two-step verification counts as MFA, and turning a provider off.
+This page is for staff Admins and operators who let people sign in with GitHub, Google or Microsoft. It covers creating the app at each provider, entering its client ID and secret in **Settings** or in the server's environment, how GitHub's two-step verification counts as MFA, and turning a provider off.
 
-Both are optional. Each shows up on the sign-in page once it's set up, as a **Continue with GitHub** or **Continue with Google** button. Without them, people sign in with a password, a passkey or an email link. A new installation can also set them up in the setup, in its step **Email and sign-in**, with the same dialogs.
+All three are optional. Each shows up on the sign-in page once it's set up, as a **Continue with GitHub**, **Continue with Google** or **Continue with Microsoft** button. Without them, people sign in with a password, a passkey or an email link. A new installation can also set them up in the setup, in its step **Email and sign-in**, with the same dialogs.
 
-Nobody gets an account by signing in with a provider: accounts come from invitations only. A provider only gives people with an account another way in. When someone signs in with a provider account that isn't connected yet, Adiutor connects it to the account with the same email address, if the provider says it verified that address. People can also connect and disconnect GitHub and Google themselves under **Connected accounts** on their Security page. A connection made at sign-in is told to its owner by email, and on an account with a second step it stays unconfirmed until the owner presses **Confirm**. See [Account security](/using/account-security/) and [Signing in](/using/signing-in/).
+Nobody gets an account by signing in with a provider: accounts come from invitations only. A provider only gives people with an account another way in. When someone signs in with a provider account that isn't connected yet, Adiutor connects it to the account with the same email address, if the provider says it verified that address. People can also connect and disconnect GitHub, Google and Microsoft themselves under **Connected accounts** on their Security page. A connection made at sign-in is told to its owner by email, and on an account with a second step it stays unconfirmed until the owner presses **Confirm**. See [Account security](/using/account-security/) and [Signing in](/using/signing-in/).
 
 Adiutor's address is the one you set as `BETTER_AUTH_URL`. The examples use `https://adiutor.dev`.
 
@@ -22,7 +24,7 @@ Adiutor's address is the one you set as `BETTER_AUTH_URL`. The examples use `htt
 
 <Steps>
 
-1. In Adiutor, open **Settings**. On the **General** tab, find the card **Sign in with GitHub or Google** and press **Set up** next to **GitHub**. If your second step is more than 15 minutes old, you confirm it's you first.
+1. In Adiutor, open **Settings**. On the **General** tab, find the card **Sign-in providers** and press **Set up** next to **GitHub**. If your second step is more than 15 minutes old, you confirm it's you first.
 2. Press **Copy** next to **Callback address**, for example `https://adiutor.dev/api/auth/callback/github`.
 3. On GitHub, open Settings › Developer settings › OAuth Apps (`https://github.com/settings/developers`) and create a new OAuth app. Set the homepage URL to `https://adiutor.dev` and paste the callback address as the authorization callback URL.
 4. Create a client secret at GitHub, and enter it in Adiutor with the client ID, as **Client ID** and **Client secret**.
@@ -50,6 +52,55 @@ The sign-in page shows **Continue with GitHub** right away, without a restart.
 
 The sign-in page shows **Continue with Google** right away.
 
+## Microsoft
+
+You register one app at Microsoft, in a directory of your own, and everyone signs in through it: people at every company, with a work, school or personal account. Companies register nothing and don't give you the ID of their directory.
+
+<Steps>
+
+1. On the same card, press **Set up** next to **Microsoft**, and copy the **Callback address**, for example `https://adiutor.dev/api/auth/callback/microsoft`.
+2. In the Microsoft Entra admin center (`https://entra.microsoft.com`), open App registrations and press New registration. Under the supported account types, choose any Entra ID tenant with personal Microsoft accounts, so that everyone can use it, or single tenant if only accounts in your own directory may. (Multiple tenants without personal accounts works too, but then Microsoft refuses personal ones.) Add the callback address as a redirect URI of the type Web.
+3. On the app's overview page, copy the Application (client) ID and the Directory (tenant) ID into **Client ID** and **Directory (tenant) ID**. That's the directory your app is registered in, which Adiutor needs to try the credentials. It's the only one you ever enter.
+4. Under Certificates & secrets, create a client secret and copy its value, not its ID, into **Client secret**. Microsoft shows it once, and it expires: note the date, and enter a new one before then.
+5. Under **Who can sign in**, choose the same as in step 2: **Anyone with a Microsoft account** or **Only accounts in this directory**.
+6. Press **Save and turn on**. Adiutor tries the ID and secret in your directory first. It can't try the callback address, so sign in once yourself to be sure.
+
+</Steps>
+
+The sign-in page shows **Continue with Microsoft** right away.
+
+<GuideScreenshot
+  light={microsoftLight}
+  dark={microsoftDark}
+  alt="The Sign in with Microsoft dialog with the callback address, an example client ID, client secret and directory (tenant) ID typed in, the choice Who can sign in set to Anyone with a Microsoft account, and the Save and turn on button."
+/>
+
+### Connecting by email address
+
+Anyone who runs a Microsoft directory decides which email addresses its accounts have. Adiutor therefore only connects a Microsoft account by its address when Microsoft says that the owner of the address's domain was verified. Microsoft only says so when the app asks for it:
+
+<Steps>
+
+1. Open the app in the Microsoft Entra admin center and choose Manifest.
+2. Find `optionalClaims`, or add it when it isn't there, and add these two to its `idToken` list. Keep what's in it already:
+
+   ```json
+   "optionalClaims": {
+     "idToken": [
+       { "name": "email", "essential": false },
+       { "name": "xms_edov", "essential": false }
+     ],
+     "accessToken": [],
+     "saml2Token": []
+   }
+   ```
+
+3. Save the manifest.
+
+</Steps>
+
+Without this, or when Microsoft can't say it for an address, signing in with an account that isn't connected yet says that there's no account for the address or that it isn't verified. People then sign in another way and press **Connect** next to Microsoft on their Security page. After that, signing in with Microsoft works for them.
+
 ## Changing the client ID or secret
 
 Press **Edit** next to the provider. The client secret is kept encrypted and never shown again. Leave **Client secret** empty to keep the saved one, as long as the client ID stays the same; another client ID needs its own secret. **Test and save** tries them at the provider first, as before.
@@ -60,13 +111,13 @@ If the row says **Needs its secret**, the saved secret can't be read any more, b
 
 ## From the server's environment
 
-You can set a provider in the server's environment instead: `GITHUB_CLIENT_ID` with `GITHUB_CLIENT_SECRET`, or `GOOGLE_CLIENT_ID` with `GOOGLE_CLIENT_SECRET`. Register the same callback address, set both values and restart Adiutor so it reads them: with Docker Compose, `docker compose up -d` (`docker compose restart` keeps the old settings).
+You can set a provider in the server's environment instead: `GITHUB_CLIENT_ID` with `GITHUB_CLIENT_SECRET`, `GOOGLE_CLIENT_ID` with `GOOGLE_CLIENT_SECRET`, or `MICROSOFT_CLIENT_ID` with `MICROSOFT_CLIENT_SECRET`. For Microsoft, `MICROSOFT_TENANT_ID` lets only the accounts of that directory sign in; without it, any Microsoft account can. Register the same callback address, set the values and restart Adiutor so it reads them: with Docker Compose, `docker compose up -d` (`docker compose restart` keeps the old settings).
 
-The environment wins over **Settings**. The provider's row then says "Chosen in the server's environment (GITHUB_CLIENT_ID), so it can't be changed here.", and **View** shows its client ID and callback address. What was saved in **Settings** before stays there, and counts again once you remove the values from the environment. Adiutor doesn't try values from the environment at the provider: a wrong one shows up when someone signs in.
+The environment wins over **Settings**. The provider's row then says "Chosen in the server's environment (GITHUB_CLIENT_ID), so it can't be changed here.", and **View** shows its client ID and callback address, and for Microsoft who can sign in. What was saved in **Settings** before stays there, and counts again once you remove the values from the environment. Adiutor doesn't try values from the environment at the provider: a wrong one shows up when someone signs in.
 
 ## GitHub's two-step verification as MFA
 
-Staff Admins, staff Managers and the Admin of a company need MFA (see [Account security](/using/account-security/)). A GitHub account that has two-factor authentication counts as that second step. Google doesn't.
+Staff Admins, staff Managers and the Admin of a company need MFA (see [Account security](/using/account-security/)). A GitHub account that has two-factor authentication counts as that second step. Google and Microsoft don't.
 
 GitHub counts only while signing in with it is on. If you turn it off while staff or company Admins rely on GitHub as their only MFA, that MFA stops counting. This holds for everyone else too: someone who chose GitHub as their second step has none then. The Admins are then treated like newly invited people: after an email link, they set up a passkey or an authenticator app, and so could whoever controls their inbox.
 
@@ -78,7 +129,7 @@ While that is the case, staff Admins see a warning on the dashboard, "GitHub sig
 
 1. Have the Admins who rely on GitHub as their only MFA add a passkey or an authenticator app first.
 2. In **Settings**, on the **General** tab, press **Turn off** next to the provider. For GitHub, the question also says how many people have no other second step while their role requires one.
-3. Press **Turn off GitHub** or **Turn off Google**.
+3. Press **Turn off GitHub**, **Turn off Google** or **Turn off Microsoft**.
 
 </Steps>
 
@@ -86,11 +137,11 @@ Signing in with it stops at once. Their accounts stay connected, but the provide
 
 You can't turn GitHub off while it's your own only second step and your role requires one: add a passkey or an authenticator app first.
 
-If the environment chooses the provider, remove its two variables there and restart Adiutor instead. If **Settings** has it saved too, turn it off there as well after the restart.
+If the environment chooses the provider, remove its variables there and restart Adiutor instead. If **Settings** has it saved too, turn it off there as well after the restart.
 
 ## Preview environments
 
-Each environment needs its own callback address registered at the provider: a preview at `https://preview.adiutor.dev` has a callback of `https://preview.adiutor.dev/api/auth/callback/github`, which your app at GitHub or Google doesn't know about. Where you can't register it, don't set the provider up in that environment, so it shows no button that would fail. See [Vercel](/self-hosting/vercel/#settings-per-environment) for settings per environment.
+Each environment needs its own callback address registered at the provider: a preview at `https://preview.adiutor.dev` has a callback of `https://preview.adiutor.dev/api/auth/callback/github`, which your app at GitHub, Google or Microsoft doesn't know about. Where you can't register it, don't set the provider up in that environment, so it shows no button that would fail. See [Vercel](/self-hosting/vercel/#settings-per-environment) for settings per environment.
 
 ## Example
 

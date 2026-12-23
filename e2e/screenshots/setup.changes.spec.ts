@@ -157,7 +157,7 @@ test('the setup, from the basics to its last page', async ({ browser }) => {
         await expect(current.getByRole('button', { name: 'Skip for now' })).toBeVisible();
       },
       wholeWindow,
-      { ...CONTENT, height: 915 },
+      { ...CONTENT, height: 980 },
     ),
     shotOf(
       // This server is only on this computer, which the check says too: the picture has the
