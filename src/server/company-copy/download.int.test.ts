@@ -152,7 +152,6 @@ describe('openCompanyCopy', () => {
            * Never runs out.
            *
            * @param controller - The stream's controller.
-           * @returns Nothing.
            */
           pull: (controller): void => controller.enqueue(new Uint8Array(65_536)),
           cancel: cancelled,
