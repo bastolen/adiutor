@@ -1,5 +1,67 @@
 # Changelog
 
+## [1.0.0](https://github.com/bastolen/adiutor/compare/v0.7.0...v1.0.0) (2026-12-23)
+
+
+### Features
+
+* a 12- or 24-hour clock, for the platform and per person ([#335](https://github.com/bastolen/adiutor/issues/335)) ([4bc5fd6](https://github.com/bastolen/adiutor/commit/4bc5fd64e49d60752993a9f5f2e64baae0534546))
+* **companies:** delete a deactivated company for good after 14 days ([#353](https://github.com/bastolen/adiutor/issues/353)) ([07329b4](https://github.com/bastolen/adiutor/commit/07329b4702364b55f634a75e4a9da13fe2ce50dc))
+* **company-copy:** add projects to copies, and a copy for the staff ([#352](https://github.com/bastolen/adiutor/issues/352)) ([36ca840](https://github.com/bastolen/adiutor/commit/36ca84062aa931229872a69de56d0144286e45d1))
+* **company-copy:** make a copy of a company's data from its Data tab ([#351](https://github.com/bastolen/adiutor/issues/351)) ([32e1c53](https://github.com/bastolen/adiutor/commit/32e1c5370cc114aaaa0a979b924e359119702086))
+* **errors:** store and show the stack traces of server and job errors ([#324](https://github.com/bastolen/adiutor/issues/324)) ([6840979](https://github.com/bastolen/adiutor/commit/684097986bb9ad5714c0c4e84db35f186878e963))
+* **oauth:** apps that people connect to their account ([#305](https://github.com/bastolen/adiutor/issues/305)) ([11fabb1](https://github.com/bastolen/adiutor/commit/11fabb1ba33d377c497993d9efcf8a9c8f8f1483))
+* **projects:** a project's overview with its numbers ([#333](https://github.com/bastolen/adiutor/issues/333)) ([fe41f93](https://github.com/bastolen/adiutor/commit/fe41f939165fad9a2d0b52abb6b506e43d862c98))
+* **projects:** delete tasks, and projects after 14 days, for good ([#348](https://github.com/bastolen/adiutor/issues/348)) ([013e910](https://github.com/bastolen/adiutor/commit/013e9102bd1cf051949710341687ab463d7c4f3f))
+* **projects:** edit the description from the Overview ([#316](https://github.com/bastolen/adiutor/issues/316)) ([229b8db](https://github.com/bastolen/adiutor/commit/229b8dbf7584cd0f7d77223ac5bd771d0ff55742))
+* **projects:** milestones and labels on projects and tasks ([#330](https://github.com/bastolen/adiutor/issues/330)) ([b5be329](https://github.com/bastolen/adiutor/commit/b5be3290d45bf029d3f95bae819f301614fa1380))
+* **projects:** projects with a key, their staff members and companies ([#306](https://github.com/bastolen/adiutor/issues/306)) ([a1ff4de](https://github.com/bastolen/adiutor/commit/a1ff4de73290f627f9c48083350ee0fe9aad286d))
+* **requests:** delete requests and earlier versions of texts for good ([#345](https://github.com/bastolen/adiutor/issues/345)) ([5cb92a5](https://github.com/bastolen/adiutor/commit/5cb92a58e0d76b18844fcdca15a5ce874375c2a2))
+* **setup:** continue or skip each optional step, and describe the setup in the guide ([#347](https://github.com/bastolen/adiutor/issues/347)) ([aa951e1](https://github.com/bastolen/adiutor/commit/aa951e1c363705e1003017e901a32e70e53b69b8))
+* **setup:** end the setup with a server check and what was skipped ([#346](https://github.com/bastolen/adiutor/issues/346)) ([2068d54](https://github.com/bastolen/adiutor/commit/2068d54a2ddaaa34ed23892ba2e8caa55d1adf5f))
+* **setup:** set up a new installation in three steps ([#343](https://github.com/bastolen/adiutor/issues/343)) ([22d8322](https://github.com/bastolen/adiutor/commit/22d8322b14761e29843bce929d860f88fb22c742))
+* **setup:** set up the rest of a new installation step by step ([#344](https://github.com/bastolen/adiutor/issues/344)) ([6b7bd50](https://github.com/bastolen/adiutor/commit/6b7bd5064c5870adb18254997765f359c1dfc482))
+* show only what each person can use in the menu and on the dashboard ([#349](https://github.com/bastolen/adiutor/issues/349)) ([3201a21](https://github.com/bastolen/adiutor/commit/3201a212c2d809026ce3ee95b6806b4ea0a369f1))
+* **sign-in:** set up GitHub and Google sign-in in Settings ([#341](https://github.com/bastolen/adiutor/issues/341)) ([3d6d311](https://github.com/bastolen/adiutor/commit/3d6d311cf9c0dbac8544c25124f084b93144c56f))
+* **tasks:** a board per project, with an Assignee filter ([#320](https://github.com/bastolen/adiutor/issues/320)) ([ed55df5](https://github.com/bastolen/adiutor/commit/ed55df56f191208bc809d391005503cc3db300c0))
+* **tasks:** an Add menu, and a task's checklist, subtasks and links in its description card ([#326](https://github.com/bastolen/adiutor/issues/326)) ([68f35f7](https://github.com/bastolen/adiutor/commit/68f35f71e59ec9b00d74abed9965ceb70de1cd9f))
+* **tasks:** emails about tasks and due-date reminders ([#327](https://github.com/bastolen/adiutor/issues/327)) ([842cd79](https://github.com/bastolen/adiutor/commit/842cd7967b1435539257eea1fd0e7f3c78e90bd9))
+* **tasks:** files on tasks ([#322](https://github.com/bastolen/adiutor/issues/322)) ([be2a39f](https://github.com/bastolen/adiutor/commit/be2a39f39200d74e0d15ba6a8abf59277c35380a))
+* **tasks:** links between tasks, and requests linked to tasks ([#323](https://github.com/bastolen/adiutor/issues/323)) ([56cf15d](https://github.com/bastolen/adiutor/commit/56cf15d52e9ec936e50ef263353eee5260b603a9))
+* **tasks:** people on tasks and my tasks ([#309](https://github.com/bastolen/adiutor/issues/309)) ([f762ace](https://github.com/bastolen/adiutor/commit/f762ace8e174c55bd0fb2e9b38b5fcb4ec1be76b))
+* **tasks:** subtasks and checklists ([#318](https://github.com/bastolen/adiutor/issues/318)) ([c251dda](https://github.com/bastolen/adiutor/commit/c251dda52fe262a875429358c3e2b0cb64598a00))
+* **tasks:** tasks in projects, numbered per project ([#308](https://github.com/bastolen/adiutor/issues/308)) ([003a081](https://github.com/bastolen/adiutor/commit/003a08157d2c457b706e0c9514572f6b894c0d85))
+* **tasks:** time and estimates on tasks ([#331](https://github.com/bastolen/adiutor/issues/331)) ([69c770f](https://github.com/bastolen/adiutor/commit/69c770f1a39c13008d4d53dfd5577a8d154bf06e))
+
+
+### Bug Fixes
+
+* accept a time zone only in its real spelling ([#337](https://github.com/bastolen/adiutor/issues/337)) ([efffd2f](https://github.com/bastolen/adiutor/commit/efffd2fae915a45f4824f6b0a046e73bc8008e17))
+* **auth:** forms post, so a submit before hydration keeps secrets out of the address ([#310](https://github.com/bastolen/adiutor/issues/310)) ([e8b060a](https://github.com/bastolen/adiutor/commit/e8b060a948c6bf657415ef2261ef39758ac3942b))
+* **auth:** sign out at once and clear the cache in the background ([#303](https://github.com/bastolen/adiutor/issues/303)) ([b1697eb](https://github.com/bastolen/adiutor/commit/b1697eb8b427aa8a3cc9f8969aab09af262bf92c))
+* correction dialogs keep the version they opened with ([#332](https://github.com/bastolen/adiutor/issues/332)) ([bea883c](https://github.com/bastolen/adiutor/commit/bea883cd8324aa216e08f887238345ae3453ac32))
+* **deps:** resolve the domutils advisories failing audit ([#356](https://github.com/bastolen/adiutor/issues/356)) ([bfb61e5](https://github.com/bastolen/adiutor/commit/bfb61e505055cb6aa680732727b0451edeb4ab2a))
+* **errors:** show why a query failed, not its first 500 characters ([#321](https://github.com/bastolen/adiutor/issues/321)) ([ea631d5](https://github.com/bastolen/adiutor/commit/ea631d5c4a1a3c35e9f0c4f172701b6f483bd9fb))
+* **jobs:** plan the retention delete's chunk as one pass, whatever the statistics say ([#350](https://github.com/bastolen/adiutor/issues/350)) ([23abb30](https://github.com/bastolen/adiutor/commit/23abb30ef1ec5bf812cc6d23b81bb367dee0ccb4))
+* **requests:** a page reads at most 20 earlier versions of a text ([#313](https://github.com/bastolen/adiutor/issues/313)) ([95361fb](https://github.com/bastolen/adiutor/commit/95361fb8ecc8a13c686834c22cbfabc832019fdf))
+* **requests:** an edit never overwrites one saved meanwhile unseen ([#312](https://github.com/bastolen/adiutor/issues/312)) ([20cf070](https://github.com/bastolen/adiutor/commit/20cf070bcdbcb709d24ce340870a1f75e01ddbd7))
+* **requests:** lock everyone a change writes about before the request ([#317](https://github.com/bastolen/adiutor/issues/317)) ([3e4fbe3](https://github.com/bastolen/adiutor/commit/3e4fbe36f3bdc3bd28c171b59abac3da843569a4))
+* **server:** run a transaction's queries one after the other ([#307](https://github.com/bastolen/adiutor/issues/307)) ([0afaadf](https://github.com/bastolen/adiutor/commit/0afaadf26d70d66785e2796217c20d3241207482))
+* **tasks:** a page reads at most 20 earlier versions of a text ([#315](https://github.com/bastolen/adiutor/issues/315)) ([5eb8bc3](https://github.com/bastolen/adiutor/commit/5eb8bc335d8d669e67a8aa3426531d90dcbb3790))
+* **tasks:** the refusal on removing task time, and keptFields in the Change dialog ([#334](https://github.com/bastolen/adiutor/issues/334)) ([08ef7c8](https://github.com/bastolen/adiutor/commit/08ef7c8eec2390eb3a49f8d73d30b3a53e363a70))
+* **ui:** the search on Users and sign-in errors is as tall as its field ([#319](https://github.com/bastolen/adiutor/issues/319)) ([7570e99](https://github.com/bastolen/adiutor/commit/7570e99c1ba4098679c0b33d23bd8ae79c633572))
+
+
+### Performance Improvements
+
+* **requests:** search only the candidate requests' replies ([#311](https://github.com/bastolen/adiutor/issues/311)) ([38e5f3a](https://github.com/bastolen/adiutor/commit/38e5f3a792a0ce65ca8bbd148431c65d00690259))
+* **tasks:** search only the candidate tasks' comments ([#314](https://github.com/bastolen/adiutor/issues/314)) ([8ec33f1](https://github.com/bastolen/adiutor/commit/8ec33f1f06f6d03c544815f718ce2c514efd559e))
+
+
+### Documentation
+
+* present Adiutor as a released application ([a58fb35](https://github.com/bastolen/adiutor/commit/a58fb356d0224a37419218e76c267638d2a56955))
+
 ## [0.7.0](https://github.com/bastolen/adiutor/compare/v0.6.0...v0.7.0) (2026-12-16)
 
 
