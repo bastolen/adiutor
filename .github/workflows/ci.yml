@@ -63,7 +63,7 @@ jobs:
           test -z "$(git status --porcelain drizzle/)" || { git status --porcelain drizzle/; exit 1; }
 
       # Fails on a new advisory in a production dependency. Ones found unreachable are listed, with
-      # why, under `auditConfig.ignoreGhsas` in pnpm-workspace.yaml.
+      # why, under `audit.ignore` in pnpm-workspace.yaml.
       - name: Audit production dependencies
         run: pnpm audit --prod
 

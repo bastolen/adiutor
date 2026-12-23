@@ -210,7 +210,7 @@ lockfile (`pnpm update --no-save <package>`), or update the package that brings 
 that package's latest release still holds the fixed version back does it get an entry under
 `overrides` in `pnpm-workspace.yaml` (`sites/pnpm-workspace.yaml` for the sites), for that one
 package. An advisory that has no fix to install, and that was checked and can't be reached from the
-app, is listed under `auditConfig.ignoreGhsas` in the same file. Both kinds of entry say why they're
+app, is listed under `audit.ignore` in the same file. Both kinds of entry say why they're
 there and when they go away; remove one once the fix lands.
 
 ## Pinned actions
