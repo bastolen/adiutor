@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.1.0](https://github.com/bastolen/adiutor/compare/v1.0.0...v1.1.0) (2026-12-28)
+
+
+### Features
+
+* **auth:** sign in with Microsoft ([#363](https://github.com/bastolen/adiutor/issues/363)) ([e2b1717](https://github.com/bastolen/adiutor/commit/e2b1717cad8050fa2c22087d55e6be2b26f9bae8))
+* **oauth:** apps for one company or only the staff ([#364](https://github.com/bastolen/adiutor/issues/364)) ([16ddf24](https://github.com/bastolen/adiutor/commit/16ddf24320008ba1335727e15fd8dd7bd0580ae4))
+* **oauth:** manage a company's apps on its page ([#365](https://github.com/bastolen/adiutor/issues/365)) ([1c5ba62](https://github.com/bastolen/adiutor/commit/1c5ba620bbc454678eae94f8f6efdea0fe1062f8))
+
+
+### Bug Fixes
+
+* **deps:** update all non-major dependencies ([#359](https://github.com/bastolen/adiutor/issues/359)) ([7f89a70](https://github.com/bastolen/adiutor/commit/7f89a70bab48448f580532118ee8f972d6a4758f))
+
 ## [1.0.0](https://github.com/bastolen/adiutor/compare/v0.7.0...v1.0.0) (2026-12-23)
 
 
