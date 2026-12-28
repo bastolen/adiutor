@@ -10,7 +10,7 @@
 
 # Node.js 26 LTS (.nvmrc names the oldest 26 the app supports), with pnpm at the version
 # package.json names ("packageManager"). Node.js no longer ships Corepack, so npm installs pnpm.
-FROM node:26-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS base
+FROM node:26-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS base
 # No git hooks to install, and no telemetry from Next.js.
 ENV HUSKY=0 \
     NEXT_TELEMETRY_DISABLED=1
