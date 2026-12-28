@@ -368,10 +368,15 @@ interface StillManagesOptions {
  * order" in `docs/security-measures.md`): taking one here, after the user
  * rows, would invite deadlocks.
  *
+ * Someone a company's app acts as (`Actor.onlyCompany`, decision 0106) counts
+ * only as a member of that company here too: the staff role on their locked
+ * row is left out, and any other company, or none, is refused.
+ *
  * @param tx - The change's transaction.
- * @param actor - The acting user, as the request loaded them. Only their ID is read (their
- *   rights come from the locked rows), so it also takes whoever else a change's rights depend
- *   on: the creator of an invite link whose claim is undone (`claimInviteLink`).
+ * @param actor - The acting user, as the request loaded them. Only their ID is read, and the one
+ *   company an app keeps them to (their rights come from the locked rows), so it also takes
+ *   whoever else a change's rights depend on: the creator of an invite link whose claim is
+ *   undone (`claimInviteLink`).
  * @param companyId - The company acted on (an ID already checked), or `null` for staff (or, with
  *   `options.internalRequest`, an internal request).
  * @param permission - The permission the change needs.
@@ -386,7 +391,7 @@ interface StillManagesOptions {
  */
 export async function assertStillManages(
   tx: DatabaseTransaction,
-  actor: Pick<Actor, 'id'>,
+  actor: Pick<Actor, 'id' | 'onlyCompany'>,
   companyId: string | null,
   permission: Permission,
   { asStaff = false, alsoLock = [], internalRequest = false }: StillManagesOptions = {},
@@ -404,10 +409,15 @@ export async function assertStillManages(
       { platformRole: platformRole ?? null, deactivatedAt },
     ]),
   );
-  const self = locked.get(actor.id);
-  if (!self || self.deactivatedAt !== null) {
+  const own = locked.get(actor.id);
+  if (!own || own.deactivatedAt !== null) {
     throw forbiddenError();
   }
+  if (actor.onlyCompany !== undefined && actor.onlyCompany !== companyId) {
+    throw forbiddenError();
+  }
+  const self = actor.onlyCompany === undefined ? own : { ...own, platformRole: null };
+  locked.set(actor.id, self);
 
   let permissions: Set<Permission>;
   let companyDeactivatedAt: Date | null = null;
@@ -417,7 +427,7 @@ export async function assertStillManages(
       : getGlobalPermissions(self);
   } else {
     // A new statement, after the user rows: memberships come after users in the lock order.
-    const [own] = asStaff
+    const [member] = asStaff
       ? []
       : await tx
           .select({ role: membership.role })
@@ -434,7 +444,7 @@ export async function assertStillManages(
     companyDeactivatedAt = found.deactivatedAt;
     permissions = getPermissions({
       platformRole: self.platformRole,
-      companyRole: own?.role ?? null,
+      companyRole: member?.role ?? null,
       company: { deactivated: companyDeactivatedAt !== null },
     });
   }

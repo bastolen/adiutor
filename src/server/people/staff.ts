@@ -33,6 +33,7 @@ import {
 } from '../access';
 import type { Actor } from '../actor';
 import { recordEvent } from '../audit';
+import { endConnectionsOutsideAudience } from '../auth/access-tokens';
 import { withMfaPromotion } from '../auth/mfa-promotion';
 import { queueSecurityNotice } from '../auth/security-notices';
 import type { ServiceContext } from '../context';
@@ -524,6 +525,8 @@ async function setStaffRole(
       // Off the staff, they're no longer one of any project's members (decision 0088).
       if (newRole === null) {
         await endProjectMemberships(tx, target.id);
+        // And the staff's own apps no longer act as them (decision 0106).
+        await endConnectionsOutsideAudience(ctx, tx, target.id);
       }
       // And off the tasks where their new role no longer counts: an assignee who no longer
       // works on the project, a subscriber who no longer reads it.

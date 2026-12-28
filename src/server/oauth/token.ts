@@ -9,13 +9,14 @@
  * once: each use gives a new one, and a used one sent again ends the
  * connection, since someone copied it. A code sent a second time ends it too
  * (RFC 6749 §4.1.2). Each exchange checks again what a call does: the API
- * on, the person active without MFA left to set up, the connection live.
+ * on, the person active without MFA left to set up, the app for them
+ * (decision 0106), the connection live.
  * Errors are RFC 6749 §5.2's, without a description: their codes say it.
  */
 import { and, eq, isNull, sql } from 'drizzle-orm';
 
 import type { DatabaseTransaction } from '@/db';
-import { apiToken, oauthCode, oauthGrant, oauthRefreshToken } from '@/db/schema';
+import { apiToken, oauthCode, oauthGrant, oauthRefreshToken, user } from '@/db/schema';
 import type { ApiScope } from '@/lib/api-tokens';
 import { API_TOKEN_START_LENGTH } from '@/lib/api-tokens';
 import { mustSetUpMfa } from '@/lib/authz/mfa';
@@ -31,6 +32,7 @@ import {
 
 import { loadActor } from '../actor';
 import { hashApiToken, newApiToken, readApiEnabled } from '../api';
+import actorForApp from '../app-actor';
 import { queueSecurityNotice } from '../auth/security-notices';
 import connectionLive from '../connection-live';
 import type { ServiceContext } from '../context';
@@ -46,7 +48,7 @@ export type TokenError =
   | 'invalid_grant'
   | 'unsupported_grant_type'
   | 'invalid_scope'
-  /** The API is off for now: the app should try again later, keeping its refresh token. */
+  /** The API is off, or the app's company deactivated, for now: the app should try again later, keeping its refresh token. */
   | 'temporarily_unavailable';
 
 /** An answer of the token or revocation endpoint. */
@@ -128,16 +130,44 @@ const CONNECTION_COLUMNS = {
 };
 
 /**
- * Whether a connection's person may still be acted as: active, and without
- * MFA their role requires left to set up, as `callerOf` checks for a call.
+ * Refuses to give an app tokens for someone its calls wouldn't count for, as
+ * `callerOf` checks for a call: they must be active, without MFA their role
+ * requires left to set up, and the app must be for them. While the app's
+ * company is deactivated the app is told to try again later, which leaves
+ * its code or refresh token unused, so it goes on after a reactivation.
  *
  * @param ctx - Service context.
+ * @param client - The app.
  * @param userId - The person.
- * @returns Whether they may.
+ * @returns The refusal, or `null` when it may have tokens.
  */
-async function personCounts(ctx: ServiceContext, userId: string): Promise<boolean> {
+async function personRefusal(
+  ctx: ServiceContext,
+  client: OAuthClient,
+  userId: string,
+): Promise<OAuthAnswer | null> {
   const actor = await loadActor(ctx.db, userId);
-  return actor !== null && actor.deactivatedAt === null && !mustSetUpMfa(actor);
+  if (!actor || actor.deactivatedAt !== null || mustSetUpMfa(actor)) {
+    return oauthError('invalid_grant');
+  }
+  const { state } = await actorForApp(ctx.db, actor, client);
+  if (state === 'paused') {
+    return oauthError('temporarily_unavailable');
+  }
+  return state === 'ok' ? null : oauthError('invalid_grant');
+}
+
+/**
+ * Locks a connection's person, first thing in an exchange. Storing a token
+ * takes the same lock on them after the connection's row, while a change of
+ * their roles holds them and then ends their connections: in that order the
+ * two would deadlock.
+ *
+ * @param tx - The exchange's transaction.
+ * @param userId - The person.
+ */
+async function lockPerson(tx: DatabaseTransaction, userId: string): Promise<void> {
+  await tx.select({ id: user.id }).from(user).where(eq(user.id, userId)).for('key share');
 }
 
 /**
@@ -273,8 +303,9 @@ async function exchangeCode(
   if (!found || found.appId !== client.id) {
     return oauthError('invalid_grant');
   }
-  if (!(await personCounts(ctx, found.userId))) {
-    return oauthError('invalid_grant');
+  const refused = await personRefusal(ctx, client, found.userId);
+  if (refused) {
+    return refused;
   }
   // Only a code that can still be used counts against the connection's limit: one sent again
   // goes straight on to end the connection, however many calls came before it.
@@ -283,6 +314,7 @@ async function exchangeCode(
     return limited;
   }
   const result = await ctx.db.transaction(async (tx) => {
+    await lockPerson(tx, found.userId);
     const [held] = await tx
       .select({
         grantId: oauthCode.grantId,
@@ -372,8 +404,9 @@ async function exchangeRefreshToken(
   if (!asked || !scopesWithin(asked, found.scopes)) {
     return oauthError('invalid_scope');
   }
-  if (!(await personCounts(ctx, found.userId))) {
-    return oauthError('invalid_grant');
+  const refused = await personRefusal(ctx, client, found.userId);
+  if (refused) {
+    return refused;
   }
   // As for codes: a refresh token used before always reaches the check that ends the connection.
   const limited = found.spent ? null : await overConnectionLimit(ctx, found.grantId);
@@ -381,6 +414,7 @@ async function exchangeRefreshToken(
     return limited;
   }
   const result = await ctx.db.transaction(async (tx) => {
+    await lockPerson(tx, found.userId);
     const used = await tx
       .update(oauthRefreshToken)
       .set({ usedAt: sql`now()` })

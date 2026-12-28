@@ -80,8 +80,13 @@ export default async function answerSolution(
   const access = await requestToChange(ctx, actor, input.request, 'requests:contribute');
   const { permissions } = access;
   const answer = SOLUTION_ANSWERS.find((value) => value === input.answer);
-  // Watchers and the staff never answer; a status other than `proposed` is checked when locked.
-  if (!answer || !mayAnswerSolution(permissions, 'proposed')) {
+  // Watchers and the staff never answer, the staff not through a company's app either; a status
+  // other than `proposed` is checked when locked.
+  if (
+    !answer ||
+    actor.worksOnRequestsAsStaff === true ||
+    !mayAnswerSolution(permissions, 'proposed')
+  ) {
     throw forbiddenError();
   }
   const written =

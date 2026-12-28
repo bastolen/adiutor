@@ -3,15 +3,18 @@
  * ending their apps' connections (decision 0086) as part of a change to their
  * account: deactivating it, or a promotion to a role that requires MFA, which
  * revokes the tokens and ends the connections whose second step doesn't count
- * for the new role, as it ends such sessions. Each is audited. Kept here, with
+ * for the new role, as it ends such sessions; or losing a role, which ends the
+ * connections of apps that aren't for them any more (decision 0106). Each is
+ * audited. Kept here, with
  * the other sign-in changes, so the account services use it without importing
  * the API or OAuth. An app's own access tokens follow their connection.
  */
-import { and, gt, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, ne, sql } from 'drizzle-orm';
 
 import type { DatabaseOrTransaction } from '@/db';
-import { apiToken, oauthGrant } from '@/db/schema';
+import { apiToken, membership, oauthApp, oauthGrant, user } from '@/db/schema';
 import { isSessionMfaVerified, type MfaRole } from '@/lib/authz/mfa';
+import { isAppFor } from '@/lib/oauth';
 
 import { recordEvent } from '../audit';
 import connectionLive from '../connection-live';
@@ -19,6 +22,9 @@ import type { ServiceContext } from '../context';
 
 /** Why tokens are revoked with a change to the account. */
 export type TokenRevocationReason = 'deactivated' | 'mfa_required';
+
+/** Why connections end with a change to the account: as tokens, or their app isn't for them now. */
+type ConnectionEnd = TokenRevocationReason | 'left_company' | 'no_longer_staff';
 
 /**
  * Revokes tokens in use, one audit event each, in the change's transaction.
@@ -72,7 +78,7 @@ async function endConnections(
   ctx: Pick<ServiceContext, 'db' | 'requestInfo'>,
   tx: DatabaseOrTransaction,
   ids: readonly string[],
-  reason: TokenRevocationReason,
+  reason: ConnectionEnd,
 ): Promise<number> {
   if (ids.length === 0) {
     return 0;
@@ -213,5 +219,51 @@ export async function revokeTokensWithoutMfa(
       weakerConnections.map(({ id }) => id),
       'mfa_required',
     ))
+  );
+}
+
+/**
+ * Ends someone's connections to the apps that aren't for them any more, once
+ * they've left the staff (its staff-only apps) or a company (its own apps),
+ * in that change's transaction and after it, with their row locked. It's
+ * tidiness: such an app is refused at every call already (`actorForApp`), but
+ * getting the role back never brings its connection back.
+ *
+ * @param ctx - Service context (for the audit log).
+ * @param tx - The change's transaction.
+ * @param userId - The person.
+ * @returns How many connections ended.
+ */
+export async function endConnectionsOutsideAudience(
+  ctx: Pick<ServiceContext, 'db' | 'requestInfo'>,
+  tx: DatabaseOrTransaction,
+  userId: string,
+): Promise<number> {
+  const narrowed = await tx
+    .select({ id: oauthGrant.id, audience: oauthApp.audience, companyId: oauthApp.companyId })
+    .from(oauthGrant)
+    .innerJoin(oauthApp, eq(oauthApp.id, oauthGrant.appId))
+    .where(and(eq(oauthGrant.userId, userId), ne(oauthApp.audience, 'everyone'), connectionLive()));
+  if (narrowed.length === 0) {
+    return 0;
+  }
+  const [person] = await tx
+    .select({ platformRole: user.platformRole })
+    .from(user)
+    .where(eq(user.id, userId));
+  const roles = await tx
+    .select({ companyId: membership.companyId, role: membership.role })
+    .from(membership)
+    .where(eq(membership.userId, userId));
+  const now = {
+    platformRole: person?.platformRole ?? null,
+    memberships: Object.fromEntries(roles.map(({ companyId, role }) => [companyId, role])),
+  };
+  const outside = narrowed.filter((app) => !isAppFor(app, now));
+  const left = outside.filter(({ audience }) => audience === 'company').map(({ id }) => id);
+  const offStaff = outside.filter(({ audience }) => audience === 'staff').map(({ id }) => id);
+  return (
+    (await endConnections(ctx, tx, left, 'left_company')) +
+    (await endConnections(ctx, tx, offStaff, 'no_longer_staff'))
   );
 }

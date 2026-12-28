@@ -35,6 +35,10 @@ export type ConnectionEndReason =
   | 'deactivated'
   /** Its person was promoted to a role whose MFA its second step doesn't count for. */
   | 'mfa_required'
+  /** Its person left the company its app belongs to. */
+  | 'left_company'
+  /** Its person left the staff, whom its app is for. */
+  | 'no_longer_staff'
   /** Its authorization code was sent twice. */
   | 'code_reused'
   /** Its authorization code expired without being exchanged: it never gave out a token. */

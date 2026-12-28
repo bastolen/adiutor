@@ -7,7 +7,7 @@ import { createHash, randomBytes } from 'node:crypto';
 
 import { and, asc, eq, sql } from 'drizzle-orm';
 
-import { queuedJob } from '@/db/schema';
+import { oauthApp, queuedJob } from '@/db/schema';
 
 import {
   actorFor,
@@ -68,6 +68,20 @@ export async function registerApp(
     ...values,
   });
   return { app, secret, admin };
+}
+
+/**
+ * Makes an app one company's, or the staff's alone (decision 0106), in the
+ * database: what it's for decides everything these tests look at.
+ *
+ * @param app - The app.
+ * @param companyId - The company, or `null` for only the staff.
+ */
+export async function keepAppTo(app: Pick<AppView, 'id'>, companyId: string | null): Promise<void> {
+  await db
+    .update(oauthApp)
+    .set({ audience: companyId === null ? 'staff' : 'company', companyId })
+    .where(eq(oauthApp.id, app.id));
 }
 
 /**

@@ -9,14 +9,14 @@ import { and, eq, isNull } from 'drizzle-orm';
 
 import { oauthApp } from '@/db/schema';
 import type { ApiScope } from '@/lib/api-tokens';
-import type { OAuthAppKind } from '@/lib/oauth';
+import type { AppAudience, OAuthAppKind } from '@/lib/oauth';
 import { idSchema } from '@/lib/validation';
 
 import type { ServiceContext } from '../context';
 import { hashOAuthSecret, looksLikeSecret, sameHash } from './secrets';
 
 /** An app that proved who it is. */
-export interface OAuthClient {
+export interface OAuthClient extends AppAudience {
   /** Its ID. */
   id: string;
   /** Its name, given to its access tokens. */
@@ -85,6 +85,8 @@ function clientOf(app: OAuthClient & { secretHash: string | null }): OAuthClient
     id: app.id,
     name: app.name,
     kind: app.kind,
+    audience: app.audience,
+    companyId: app.companyId,
     scopes: app.scopes,
     redirectUris: app.redirectUris,
   };
@@ -124,6 +126,8 @@ export async function authenticateClient(
           id: oauthApp.id,
           name: oauthApp.name,
           kind: oauthApp.kind,
+          audience: oauthApp.audience,
+          companyId: oauthApp.companyId,
           scopes: oauthApp.scopes,
           redirectUris: oauthApp.redirectUris,
           secretHash: oauthApp.secretHash,

@@ -25,6 +25,7 @@ import {
 } from '../access';
 import type { Actor } from '../actor';
 import { recordEvent } from '../audit';
+import { endConnectionsOutsideAudience } from '../auth/access-tokens';
 import { withMfaPromotion } from '../auth/mfa-promotion';
 import { queueSecurityNotice } from '../auth/security-notices';
 import type { ServiceContext } from '../context';
@@ -309,6 +310,8 @@ async function changeMembership(
           // Out of the company, they no longer read its requests: off the ones they followed.
           // After the invitations, since requests come last in the lock order.
           await unsubscribeFrom(tx, target.userId);
+          // And the company's own apps no longer act as them (decision 0106).
+          await endConnectionsOutsideAudience(ctx, tx, target.userId);
         }
         // Off the tasks where they no longer count: out of the company, or a Watcher there now.
         await tidyTaskPeople(tx, { userId: target.userId });
