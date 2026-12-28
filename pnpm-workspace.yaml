@@ -33,7 +33,7 @@ overrides:
   # (`pnpm lint:messages`) still asks for glob 13 in its latest release, 0.9.5. Its two calls work the
   # same with glob 14. Goes away with its next release, which Renovate will propose: its main branch
   # already uses tinyglobby instead of glob.
-  '@lingual/i18n-check>glob': ^14.0.6
+  '@lingual/i18n-check>glob': ^15.0.0
   # domutils <= 4.0.2 has six advisories (GHSA-42h4-gpjh-8xhf and five more) and its 3.x line has no
   # fix. htmlparser2 10, which mailparser pins and html-to-text asks for in their latest releases,
   # wants ^3.2.2. Both only parse with it (htmlparser2 merely re-exports domutils), so 4.1 is safe
