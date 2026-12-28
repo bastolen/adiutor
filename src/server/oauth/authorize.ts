@@ -260,12 +260,14 @@ async function connect(
   return ctx.db.transaction(async (tx) => {
     // The person's row is locked first, so approvals at once take turns and can't pass the cap,
     // and so does a change that takes them off the staff or out of the company (`setStaffRole`,
-    // `changeMembership`): it ends this connection, or this one sees the change.
+    // `changeMembership`): it ends this connection, or this one sees the change. Not `FOR
+    // UPDATE`: a change to the app that ends the person's earlier connection holds the app's row
+    // and needs a key lock on theirs for its audit event, which would deadlock with this one.
     const [person] = await tx
       .select({ platformRole: user.platformRole, deactivatedAt: user.deactivatedAt })
       .from(user)
       .where(eq(user.id, actor.id))
-      .for('update');
+      .for('no key update');
     const roles = await tx
       .select({ companyId: membership.companyId, role: membership.role })
       .from(membership)

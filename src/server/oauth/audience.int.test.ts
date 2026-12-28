@@ -23,6 +23,7 @@ import {
 import { assertStillManages } from '../access';
 import type { Actor } from '../actor';
 import { callerOf } from '../api';
+import { recordEvent } from '../audit';
 import { changeMemberRole, removeMember } from '../people/members';
 import { removeFromStaff } from '../people/staff';
 import { approveApp, checkAuthorizeRequest, denyApp } from './authorize';
@@ -182,6 +183,26 @@ describe('allowing an app', () => {
 
     expect(second).toMatchObject({ status: 'rejected', reason: { code: 'invalid' } });
     expect(await db.$count(oauthGrant)).toBe(0);
+  });
+});
+
+describe('allowing an app while it’s changed', () => {
+  it('waits for the change without holding up what it records about the person', async () => {
+    const { app } = await registerApp();
+    const person = await freshClient();
+
+    const { second } = await atTheSameMoment(
+      db,
+      (tx) =>
+        tx.select({ id: oauthApp.id }).from(oauthApp).where(eq(oauthApp.id, app.id)).for('update'),
+      () => approveApp(ctx, person, authorizeParams(app, pkce()), '90'),
+      // As a change does that ends the person's earlier connection: it points at their account.
+      async (tx) => {
+        await recordEvent(ctx, { action: 'oauth_grant_revoked', targetUserId: person.id }, tx);
+      },
+    );
+
+    expect(second.status).toBe('fulfilled');
   });
 });
 

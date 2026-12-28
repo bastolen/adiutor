@@ -20,7 +20,9 @@
       "title": "Titel",
       "dueDate": "Deadline",
       "openTasks": "Open taken",
-      "overdue": "Te laat"
+      "overdue": "Te laat",
+      "connected": "Gekoppeld",
+      "lastUsed": "Laatst gebruikt"
     },
     "directions": {
       "aToZ": "A tot Z",

@@ -33,8 +33,11 @@ export const MAX_REDIRECT_URIS = 10;
 /** The longest redirect address. */
 export const MAX_REDIRECT_URI_LENGTH = 1000;
 
-/** The most apps that may be registered and not removed. */
+/** The most apps of the staff's that may be registered and not removed; a company's don't count. */
 export const MAX_OAUTH_APPS = 50;
+
+/** The most apps one company may have registered and not removed (decision 0106). */
+export const MAX_COMPANY_OAUTH_APPS = 10;
 
 /** The most connections one person may have that are still live. */
 export const MAX_CONNECTIONS_PER_USER = 25;

@@ -145,8 +145,8 @@ export const oauthGrant = pgTable(
     /** When it was revoked, or `null` while it isn't. */
     revokedAt: timestampTz('revoked_at'),
     /**
-     * Who ended it: its person, or a staff Admin (who disconnected it, or removed or narrowed its
-     * app); `null` while it's live, when something else ended it (the account's deactivation, a
+     * Who ended it: its person, or a staff Admin or an Admin of the app's company (who disconnected
+     * it, or removed or narrowed its app); `null` while it's live, when something else ended it (the account's deactivation, a
      * promotion, a code or refresh token used again, the app itself), or once they're deleted.
      */
     revokedBy: uuid('revoked_by').references(() => user.id, { onDelete: 'set null' }),

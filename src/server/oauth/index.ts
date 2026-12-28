@@ -1,9 +1,10 @@
 /**
- * @file OAuth for registered apps (decision 0086): the apps staff Admins
- * register, the consent page's checks and answers, the token and revocation
+ * @file OAuth for registered apps (decision 0086): the apps staff Admins and
+ * companies' Admins (decision 0106) register, who is connected to a company's, the consent page's checks and answers, the token and revocation
  * endpoints, the server's metadata, and people's connections. The module's
  * public API.
  */
+export { type AppConnection, disconnectFromApp, listAppConnections } from './app-connections';
 export {
   addApp,
   type AppChanges,

@@ -45,7 +45,7 @@ export interface SecurityNoticeEmailProps extends EmailBaseProps {
   provider?: string;
   /** The role for staff or company role changes, named in the recipient's language. */
   role?: Role;
-  /** The company's name for company role changes and removals, e.g. "Adiutor". */
+  /** The company's name for company role changes, removals and its own apps, e.g. "Adiutor". */
   company?: string;
   /** The staff member who signed in as the recipient, or disconnected their app, e.g. "Sam Lee". */
   staffMember?: string;
@@ -74,6 +74,7 @@ const NOTICE_SECTIONS: Partial<Record<SecurityNoticeKind, string>> = {
   api_token_revoked: 'access-tokens',
   app_connected: 'apps',
   app_disconnected: 'apps',
+  app_disconnected_by_company: 'apps',
   app_token_reused: 'apps',
 };
 

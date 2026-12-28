@@ -17,7 +17,7 @@ import { isSessionMfaVerified, type MfaRole } from '@/lib/authz/mfa';
 import { isAppFor } from '@/lib/oauth';
 
 import { recordEvent } from '../audit';
-import connectionLive from '../connection-live';
+import connectionLive, { connectionCompany } from '../connection-live';
 import type { ServiceContext } from '../context';
 
 /** Why tokens are revoked with a change to the account. */
@@ -87,7 +87,12 @@ async function endConnections(
     .update(oauthGrant)
     .set({ revokedAt: sql`now()` })
     .where(and(inArray(oauthGrant.id, ids), connectionLive()))
-    .returning({ id: oauthGrant.id, userId: oauthGrant.userId, appId: oauthGrant.appId });
+    .returning({
+      id: oauthGrant.id,
+      userId: oauthGrant.userId,
+      appId: oauthGrant.appId,
+      companyId: connectionCompany(),
+    });
   for (const connection of ended) {
     // eslint-disable-next-line no-await-in-loop -- One at a time on the change's transaction, whose connection runs one query at once.
     await recordEvent(
@@ -95,6 +100,7 @@ async function endConnections(
       {
         action: 'oauth_grant_revoked',
         targetUserId: connection.userId,
+        companyId: connection.companyId,
         details: { connection: connection.id, app: connection.appId, reason },
       },
       tx,

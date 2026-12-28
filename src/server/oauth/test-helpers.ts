@@ -52,12 +52,18 @@ export function pkce(): Pkce {
  * Registers an app as a staff Admin.
  *
  * @param kind - Its kind.
- * @param values - Fields instead of the defaults (`read` and `write`, {@link REDIRECT_URI}).
+ * @param values - Fields instead of the defaults (`read` and `write`, {@link REDIRECT_URI}, for
+ *   everyone).
  * @returns The app, its secret and the staff Admin who added it.
  */
 export async function registerApp(
   kind: 'confidential' | 'public' = 'confidential',
-  values: Partial<{ name: string; scopes: string[]; redirectUris: string[] }> = {},
+  values: Partial<{
+    name: string;
+    scopes: string[];
+    redirectUris: string[];
+    audience: string;
+  }> = {},
 ): Promise<{ app: AppView; secret: string | null; admin: Actor }> {
   const admin = await staffActor(db, 'platform_admin');
   const { app, secret } = await addApp(ctx, admin, {

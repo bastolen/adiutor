@@ -96,6 +96,8 @@ describe('staff in companies they are not members of', () => {
     [
       'platform_admin',
       [
+        // The company's own apps are for the same people (decision 0106).
+        'company:apps',
         // A copy of the company's data is for staff Admins and its own Admins (decision 0102).
         'company:copy',
         // The staff's copy, with what only the staff see, is for staff Admins alone (decision 0103).
@@ -167,6 +169,7 @@ describe('members of a company', () => {
     [
       'admin',
       [
+        'company:apps',
         'company:copy',
         'company:view',
         'hours:view',

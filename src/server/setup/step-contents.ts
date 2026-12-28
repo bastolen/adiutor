@@ -145,7 +145,13 @@ async function hasExtras(looking: Looking): Promise<boolean> {
       exists(db.select(ANY).from(sla)),
       exists(db.select(ANY).from(slaClosedDay)),
       exists(db.select(ANY).from(webhook)),
-      exists(db.select(ANY).from(oauthApp).where(isNull(oauthApp.removedAt))),
+      // The staff's own apps, as the step shows them: a company's are its Admins' doing.
+      exists(
+        db
+          .select(ANY)
+          .from(oauthApp)
+          .where(and(isNull(oauthApp.removedAt), isNull(oauthApp.companyId))),
+      ),
     ]),
   ]);
   return settings || !typesAsBuiltIn || rows;

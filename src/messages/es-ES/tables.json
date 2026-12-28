@@ -20,7 +20,9 @@
       "title": "Título",
       "dueDate": "Fecha límite",
       "openTasks": "Tareas abiertas",
-      "overdue": "Vencidas"
+      "overdue": "Vencidas",
+      "connected": "Fecha de conexión",
+      "lastUsed": "Último uso"
     },
     "directions": {
       "aToZ": "de la A a la Z",

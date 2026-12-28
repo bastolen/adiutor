@@ -1650,6 +1650,26 @@ describe('security notices', () => {
     expect(email.text).not.toContain('{company}');
   });
 
+  it('names the company, and nobody, when its Admin disconnected an app', async () => {
+    const email = await securityNoticeEmail('jane@adiutor.test', {
+      ...english,
+      timeZone: 'UTC',
+      timeFormat: '24h',
+      kind: 'app_disconnected_by_company',
+      when,
+      company: 'Adiutor Tests',
+      app: 'Adiutor Tests Sync',
+    });
+
+    expect(email.subject).toBe('Adiutor Tests Sync was disconnected from your account on Adiutor');
+    expect(email.text).toContain(
+      'An Admin of Adiutor Tests disconnected Adiutor Tests Sync from your account.',
+    );
+    expect(email.text).toContain("If you didn't expect this, contact your administrator.");
+    expect(email.text).not.toContain('reset your password');
+    expectBasics(email, `${appUrl}/account/security#apps`);
+  });
+
   it('falls back to "your company" when the notice is built without a company name', async () => {
     const email = await securityNoticeEmail('jane@adiutor.test', {
       ...english,

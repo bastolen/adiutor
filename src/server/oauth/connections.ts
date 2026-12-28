@@ -17,7 +17,7 @@ import { assertNotSignedInAs, assertPermission, getGlobalPermissions } from '../
 import type { Actor } from '../actor';
 import { recordEvent } from '../audit';
 import { queueSecurityNotice } from '../auth/security-notices';
-import connectionLive from '../connection-live';
+import connectionLive, { connectionCompany } from '../connection-live';
 import type { ServiceContext } from '../context';
 import { notFoundError, parseId } from '../errors';
 
@@ -27,10 +27,14 @@ export type ConnectionEndReason =
   | 'owner'
   /** A staff Admin disconnected it. */
   | 'staff'
+  /** An Admin of the company its app belongs to disconnected it (decision 0106). */
+  | 'company'
   /** Its app was removed. */
   | 'app_removed'
   /** Its app may no longer ask for a scope it had. */
   | 'scopes_narrowed'
+  /** Its app was made for the staff alone, and its person isn't on it. */
+  | 'audience_narrowed'
   /** Its person's account was deactivated. */
   | 'deactivated'
   /** Its person was promoted to a role whose MFA its second step doesn't count for. */
@@ -154,7 +158,7 @@ export async function listUserConnections(
  * @param tx - The change's transaction.
  * @param ids - The connections.
  * @param reason - Why.
- * @param by - Who ended them, for `owner` and `staff`.
+ * @param by - Who ended them, for a reason that's someone's doing.
  * @returns The ones ended now, with their person and app.
  */
 export async function endConnections(
@@ -171,7 +175,12 @@ export async function endConnections(
     .update(oauthGrant)
     .set({ revokedAt: sql`now()`, revokedBy: by })
     .where(and(inArray(oauthGrant.id, ids), connectionLive()))
-    .returning({ id: oauthGrant.id, userId: oauthGrant.userId, appId: oauthGrant.appId });
+    .returning({
+      id: oauthGrant.id,
+      userId: oauthGrant.userId,
+      appId: oauthGrant.appId,
+      companyId: connectionCompany(),
+    });
   for (const connection of ended) {
     // eslint-disable-next-line no-await-in-loop -- One at a time on the change's transaction, whose connection runs one query at once.
     await recordEvent(
@@ -180,6 +189,7 @@ export async function endConnections(
         action: 'oauth_grant_revoked',
         actorUserId: by,
         targetUserId: connection.userId,
+        companyId: connection.companyId,
         details: { connection: connection.id, app: connection.appId, reason },
       },
       tx,
