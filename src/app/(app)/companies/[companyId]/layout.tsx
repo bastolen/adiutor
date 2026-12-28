@@ -18,6 +18,7 @@ import appContext from '@/server/app-context';
 import { findCompanyAccess, requireCompanyAccess } from '@/server/authz';
 import { requestStaffName } from '@/server/branding';
 import { showsCompanyHours } from '@/server/hours';
+import { showsCompanyApps } from '@/server/oauth';
 import { readCompanyDeletion } from '@/server/people/company-deletion';
 import { showsCompanySla } from '@/server/slas';
 
@@ -74,9 +75,10 @@ export async function generateMetadata({
 async function CompanyHeaderLoader({ params }: { params: Promise<{ companyId: string }> }) {
   const { companyId } = await params;
   const { company, permissions, actor } = await requireCompanyAccess(companyId);
-  const [slaTab, hoursTab, deletion] = await Promise.all([
+  const [slaTab, hoursTab, appsTab, deletion] = await Promise.all([
     showsCompanySla(appContext, { company, permissions }),
     showsCompanyHours(appContext, { company, permissions }),
+    showsCompanyApps(appContext, { permissions }),
     // Only a deactivated company can have one.
     company.deactivatedAt ? readCompanyDeletion(appContext, actor, company.id) : null,
   ]);
@@ -88,6 +90,7 @@ async function CompanyHeaderLoader({ params }: { params: Promise<{ companyId: st
         role={actor.memberships[company.id] ?? null}
         slaTab={slaTab}
         hoursTab={hoursTab}
+        appsTab={appsTab}
       />
       {deletion && (
         <DeletionNotice

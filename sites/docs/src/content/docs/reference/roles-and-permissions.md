@@ -42,6 +42,7 @@ The role labels and the short descriptions the app shows when you choose a role:
 | Turn ratings of done requests on or off                                                                        | Yes   | No      | No      | No      |
 | Turn logging time and reserved hours on or off, choose how time is rounded and when reserved hours are low     | Yes   | No      | No      | No      |
 | Add, change, test and remove webhooks                                                                          | Yes   | No      | No      | No      |
+| Add, change and remove the staff's own apps                                                                    | Yes   | No      | No      | No      |
 | See which version runs, at the bottom of the sidebar and in the health check                                   | Yes   | No      | No      | No      |
 
 ### Companies
@@ -54,6 +55,7 @@ The role labels and the short descriptions the app shows when you choose a role:
 | Deactivate and reactivate a company                                                | Yes   | Yes     | No      | No      |
 | Delete a deactivated company for good, or cancel that                              | Yes   | No      | No      | No      |
 | Make and download a copy of a company's data, the company's or the staff's         | Yes   | No      | No      | No      |
+| Add, change and remove a company's own apps, and disconnect people from them       | Yes   | No      | No      | No      |
 | Invite people to a company, make its invite links, change roles, remove members    | Yes   | Yes     | No      | No      |
 | Add an existing user to a company directly                                         | Yes   | Yes     | No      | No      |
 | Join a company with an invite link, or accept the invitation a link sends          | Yes   | Yes     | No      | No      |
@@ -152,6 +154,8 @@ These apply in the company where the person has the role, while it's active. Not
 | See the company's Members page, invite people, make invite links, change roles, remove people | Yes   | No     | No      |
 | Step down to a lower role, or leave the company (another Admin must remain)                   | Yes   | No     | No      |
 | Make and download a copy of the company's data                                                | Yes   | No     | No      |
+| Add, change and remove the company's own apps, and disconnect people from them                | Yes   | No     | No      |
+| Connect one of the company's apps to your own account                                         | Yes   | Yes    | Yes     |
 | Change the company's name or details, or deactivate it                                        | No    | No     | No      |
 | See a request's priority or its internal notes                                                | No    | No     | No      |
 

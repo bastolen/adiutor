@@ -180,12 +180,17 @@ companies' people) follow its tasks.
   no companies, so the card is their way to a company and from one company to another. Someone
   who is in no company gets no card.
 - **A company's tabs:** **Requests** (its list and board), **SLA** (its SLA: for the staff always,
-  for its people once it has one; see [SLAs](slas.md#a-companys-sla)), **Members** (`members:view`)
-  **Data** (`company:copy`: the company's Admins and the staff Admins, who also see it for a
+  for its people once it has one; see [SLAs](slas.md#a-companys-sla)), **Members** (`members:view`),
+  **Apps** (`company:apps`: the company's Admins and the staff Admins, only while the API is on,
+  `showsCompanyApps`), **Data** (`company:copy`: the company's Admins and the staff Admins, who also see it for a
   deactivated company), and **Settings** (`company:update`); one tab alone shows no tabs. Data makes
   and downloads a copy of the company's data, as a ZIP, with a second step each time; staff Admins
   (`company:copy-staff`) also the staff's copy, with what only the staff see (see
-  [A copy of a company's data](company-copy.md)).
+  [A copy of a company's data](company-copy.md)). Apps (`/companies/<URL name>/apps`) lists the
+  company's own apps ([decision 0106](decisions/0106-apps-per-company.md)) and adds one; each app's
+  page (`/companies/<URL name>/apps/[appId]`) has its controls and who is connected, by name, with
+  **Disconnect**. In a deactivated company the staff Admins still see them, but add none. Both share
+  their cards and dialogs with Settings (`src/app/(app)/_apps`).
 - **Company addresses:** a company's pages are at `/companies/<URL name>` (its `slug`, e.g.
   `/companies/adiutor/members`), and its ID works there too (`getCompanyAccess` takes either; a
   company the user can't see is "not found" either way). The app's links use the URL name; emails
@@ -234,12 +239,12 @@ companies' people) follow its tasks.
     Adiutor. **Webhooks** (`#webhooks`) send what happens to requests to the staff's own systems and
     chat channels, each with whether it's on, its format, the host it sends to, its types and events,
     and adding one; **Apps** (`#oauth-apps`) are the apps (decision 0086) that people connect to their accounts
-    through [OAuth](api.md#apps-oauth), each with where it runs, what it may ask for and how many people
+    through [OAuth](api.md#apps-oauth), each with who it's for (everyone or staff only), where it runs, what it may ask for and how many people
     connected it, and adding one (it shows its client ID, and a client secret once); **API** (`#api`)
     turns [access tokens](api.md) on or off, and while it's off, apps can't connect.
     Each app's page (`/admin/settings/apps/[appId]`, with Integrations current) has its client ID,
     redirect addresses and controls: edit (narrowing what it may ask for disconnects the people who
-    allowed more), renew its secret and remove it (which disconnects everyone). Adding, editing and
+    allowed more, making it staff only everyone who isn't staff), renew its secret and remove it (which disconnects everyone). Adding, editing and
     renewing need the staff Admin's second step from the last 15 minutes.
     Each webhook's page (`/admin/settings/webhooks/[webhookId]`, with Integrations current) has its
     controls and its deliveries (see [Webhooks](webhooks.md)).

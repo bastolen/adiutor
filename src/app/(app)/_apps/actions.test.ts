@@ -12,10 +12,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import confirmChangeUrl from '@/lib/sign-in/confirm-url';
 import { getActor } from '@/server/authz';
 import { ServiceError } from '@/server/errors';
-import { addApp, editApp, removeApp } from '@/server/oauth';
+import { addApp, editApp, removeApp, renewAppSecret } from '@/server/oauth';
 
-import form from '../../../../../../tests/ui/form';
-import { addAppAction, editAppAction, removeAppAction } from './actions';
+import form from '../../../../tests/ui/form';
+import { addAppAction, editAppAction, removeAppAction, renewAppSecretAction } from './actions';
 
 vi.mock('next/cache', () => ({ refresh: vi.fn() }));
 vi.mock('next/navigation', () => ({
@@ -48,6 +48,7 @@ describe('addAppAction', () => {
       null,
       form({
         name: 'Adiutor Tests Sync',
+        audience: 'staff',
         kind: 'confidential',
         access: 'write',
         redirectUris: 'https://adiutor.test/callback\r\nhttp://127.0.0.1/callback',
@@ -55,12 +56,18 @@ describe('addAppAction', () => {
     );
 
     expect(result).toMatchObject({ ok: true, data: { clientId: 'app-id', secret: 'ads_secret' } });
-    expect(addApp).toHaveBeenCalledExactlyOnceWith({ name: 'app context' }, ACTOR, {
-      name: 'Adiutor Tests Sync',
-      kind: 'confidential',
-      scopes: ['read', 'write'],
-      redirectUris: ['https://adiutor.test/callback', 'http://127.0.0.1/callback'],
-    });
+    expect(addApp).toHaveBeenCalledExactlyOnceWith(
+      { name: 'app context' },
+      ACTOR,
+      {
+        name: 'Adiutor Tests Sync',
+        audience: 'staff',
+        kind: 'confidential',
+        scopes: ['read', 'write'],
+        redirectUris: ['https://adiutor.test/callback', 'http://127.0.0.1/callback'],
+      },
+      null,
+    );
     expect(refresh).toHaveBeenCalled();
   });
 });
@@ -77,19 +84,49 @@ describe('editAppAction', () => {
         form({
           app: 'app-id',
           name: 'Sync',
+          audience: 'everyone',
           access: 'read',
           redirectUris: 'https://adiutor.test/cb',
         }),
       ),
     ).rejects.toThrow('NEXT_REDIRECT');
 
-    expect(editApp).toHaveBeenCalledWith({ name: 'app context' }, ACTOR, 'app-id', {
-      name: 'Sync',
-      scopes: ['read'],
-      redirectUris: ['https://adiutor.test/cb'],
-    });
+    expect(editApp).toHaveBeenCalledWith(
+      { name: 'app context' },
+      ACTOR,
+      'app-id',
+      {
+        name: 'Sync',
+        audience: 'everyone',
+        scopes: ['read'],
+        redirectUris: ['https://adiutor.test/cb'],
+      },
+      null,
+    );
     expect(redirect).toHaveBeenCalledExactlyOnceWith(
       confirmChangeUrl('/admin/settings/apps/app-id'),
+    );
+  });
+});
+
+describe('renewAppSecretAction', () => {
+  it('sends a company’s Admin to confirm first, back to the app’s page there', async () => {
+    vi.mocked(renewAppSecret).mockRejectedValue(
+      new ServiceError('confirmation_required', 'errors.oauth.appConfirmationRequired'),
+    );
+
+    await expect(
+      renewAppSecretAction(null, form({ company: 'adiutor-tests', app: 'app-id' })),
+    ).rejects.toThrow('NEXT_REDIRECT');
+
+    expect(renewAppSecret).toHaveBeenCalledWith(
+      { name: 'app context' },
+      ACTOR,
+      'app-id',
+      'adiutor-tests',
+    );
+    expect(redirect).toHaveBeenCalledExactlyOnceWith(
+      confirmChangeUrl('/companies/adiutor-tests/apps/app-id'),
     );
   });
 });
@@ -100,9 +137,27 @@ describe('removeAppAction', () => {
 
     await expect(removeAppAction(null, form({ app: 'app-id' }))).rejects.toThrow('NEXT_REDIRECT');
 
-    expect(removeApp).toHaveBeenCalledWith({ name: 'app context' }, ACTOR, 'app-id');
+    expect(removeApp).toHaveBeenCalledWith({ name: 'app context' }, ACTOR, 'app-id', null);
     expect(redirect).toHaveBeenCalledExactlyOnceWith(
       '/admin/settings/integrations?appRemoved=1#oauth-apps',
+    );
+  });
+
+  it('removes a company’s app and goes to the company’s list', async () => {
+    vi.mocked(removeApp).mockResolvedValue({ disconnected: 0 });
+
+    await expect(
+      removeAppAction(null, form({ company: 'adiutor-tests', app: 'app-id' })),
+    ).rejects.toThrow('NEXT_REDIRECT');
+
+    expect(removeApp).toHaveBeenCalledWith(
+      { name: 'app context' },
+      ACTOR,
+      'app-id',
+      'adiutor-tests',
+    );
+    expect(redirect).toHaveBeenCalledExactlyOnceWith(
+      '/companies/adiutor-tests/apps?appRemoved=1#company-apps',
     );
   });
 

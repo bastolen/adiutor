@@ -195,9 +195,10 @@ async function Security({ searchParams }: { searchParams: Promise<SearchParams> 
         {apiOn && (
           <AppsCard
             connections={connections.map(
-              ({ id, appName, scopes, createdAt, expiresAt, lastUsedAt }) => ({
+              ({ id, appName, company, scopes, createdAt, expiresAt, lastUsedAt }) => ({
                 id,
                 appName,
+                company,
                 changes: scopes.includes('write'),
                 createdAt,
                 expiresAt,

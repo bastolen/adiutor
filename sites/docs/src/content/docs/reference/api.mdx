@@ -262,8 +262,9 @@ If you send it again while the first call is still being made, you get `409`: wa
 
 An app that many people use, like an integration a company runs or a desktop or command-line tool, shouldn't ask each person to paste a token. It sends them to Adiutor, they allow it, and it gets tokens for them. Adiutor supports the OAuth authorization code flow with PKCE, and nothing else (no implicit, password or client credentials grant).
 
-- **A staff Admin registers the app first** ([Apps](/settings/apps/)). No app registers itself. It gets a **Client ID**, and an app that runs on a server also a client secret, shown once.
+- **An Admin registers the app first:** a staff Admin for everyone or only the staff ([Apps](/settings/apps/)), or a company's Admin for their company alone ([Your company's apps](/using/company-apps/)). No app registers itself. It gets a **Client ID**, and an app that runs on a server also a client secret, shown once.
 - **The tokens are the API's own.** An access token starts with `ad_`, lasts an hour, and works on every endpoint above, with the owner's rights as they are now and the scopes the app was allowed (`read`, or `read write`). It is refused while the API is off.
+- **A company's own app reaches that company only.** It acts as the person at that company: their other companies and a staff role are left out of every answer, `/me` included. While the company is deactivated, calls and tokens are refused, and the connection works again once it's reactivated.
 - **PKCE is required of every app,** with `S256`.
 - **No CORS.** Neither the token endpoint nor the API sends CORS headers, so an app that runs only in a browser needs a server of its own.
 
@@ -296,7 +297,7 @@ https://adiutor.dev/oauth/authorize
 
 The person signs in if they aren't, sees what the app may do, chooses how long it stays connected (30, 90 or 365 days, or until they disconnect it) and presses **Allow** ([Account security](/using/account-security/#apps)). Then Adiutor sends them to your `redirect_uri` with `code`, your `state` and `iss` (Adiutor's address, RFC 9207) in the query. The code works once, for 2 minutes.
 
-If they press **Cancel**, or something is wrong with the request (a scope the app may not ask for, no PKCE challenge), they are sent back with `error` (for example `access_denied`, `invalid_request`, `invalid_scope`), your `state` and `iss`. An app that isn't registered, a `redirect_uri` that isn't one of its addresses, and the API being off are shown on a page of Adiutor instead, and nobody is sent anywhere.
+If they press **Cancel**, or something is wrong with the request (a scope the app may not ask for, no PKCE challenge), they are sent back with `error` (for example `access_denied`, `invalid_request`, `invalid_scope`), your `state` and `iss`. An app that isn't registered or isn't for this person, a `redirect_uri` that isn't one of its addresses, and the API being off are shown on a page of Adiutor instead, and nobody is sent anywhere.
 
 ### 2. Exchange the code for tokens: `POST /api/oauth/token`
 
@@ -368,7 +369,7 @@ The token endpoint answers a refusal as JSON with an `error` from [RFC 6749](htt
 
 - The person chooses 30, 90 or 365 days, or no end, when they allow the app. Then the connection ends.
 - Every connection also ends after 90 days without use.
-- It ends sooner when the person or a staff Admin disconnects it, the app is removed, the person's account is deactivated, or a code or refresh token is used twice.
+- It ends sooner when the person or an Admin disconnects it, the app is removed, the person leaves the company or the staff the app is for, the person's account is deactivated, or a code or refresh token is used twice.
 - When the connection ends, its access tokens stop working with it.
 
 ### Limits of apps
@@ -413,11 +414,12 @@ A token may make 120 calls a minute, 30 of them changes, and one person 300 a mi
 
 Adiutor's repository has a Postman collection of every endpoint and two environments, in its [`postman` folder](https://github.com/bastolen/adiutor/tree/main/postman), in the YAML that Postman 12 uses. Open a copy of the repository in Postman's Local Mode, or import the `postman/collections/Adiutor API` folder and an environment from `postman/environments`, then set `baseUrl` to your Adiutor's address. Make a token (**Make token** on the **Access tokens** card of the **Security** tab) and paste it into `token`, in its current value only: Postman syncs the initial value to a shared workspace.
 
-To try an [app](#apps-oauth), a staff Admin adds it with Postman's callback address `https://oauth.pstmn.io/v1/callback` as a redirect address. The collection's **Apps (OAuth)** folder then gets the app's tokens with Postman's own OAuth helper; its description has the steps.
+To try an [app](#apps-oauth), a staff Admin (or a company's Admin, for their company) adds it with Postman's callback address `https://oauth.pstmn.io/v1/callback` as a redirect address. The collection's **Apps (OAuth)** folder then gets the app's tokens with Postman's own OAuth helper; its description has the steps.
 
 ## Related
 
 - [API](/settings/api/) and [Apps](/settings/apps/), for staff Admins
+- [Your company's apps](/using/company-apps/), for a company's Admins
 - [Account security](/using/account-security/#access-tokens), for making a token
 - [Webhook events and payloads](/reference/webhook-events/)
 - [Reserved hours](/staff/reserved-hours/)

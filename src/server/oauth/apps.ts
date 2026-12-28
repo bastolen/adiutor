@@ -18,6 +18,7 @@ import type { DatabaseTransaction } from '@/db';
 import { company, oauthApp, oauthGrant, user } from '@/db/schema';
 import { API_SCOPES, type ApiScope } from '@/lib/api-tokens';
 import { needsRecentConfirmation } from '@/lib/authz/mfa';
+import type { Permission } from '@/lib/authz/permissions';
 import { firstRow } from '@/lib/defined';
 import {
   type AppAudience,
@@ -33,6 +34,7 @@ import {
 } from '@/lib/oauth';
 
 import type { Actor } from '../actor';
+import { readApiEnabled } from '../api';
 import { recordEvent } from '../audit';
 import connectionLive from '../connection-live';
 import type { ServiceContext } from '../context';
@@ -80,7 +82,13 @@ export interface NewApp {
 }
 
 /** What an app's edit changes: everything but its kind. */
-export type AppChanges = Omit<NewApp, 'kind'>;
+export interface AppChanges extends Omit<NewApp, 'kind'> {
+  /**
+   * Whom the app was for when the form opened: an edit that chooses whom it's for is refused
+   * when that changed meanwhile. Left out, it isn't checked.
+   */
+  audienceFrom?: string;
+}
 
 /** An app's name: one line of text. */
 const nameSchema = z
@@ -216,6 +224,23 @@ async function assertRoomForApp(
 }
 
 /**
+ * Whether a company's Apps tab shows to a reader (decision 0106): while the
+ * API is on, to those who manage the company's apps. It's tidiness: the
+ * services check the right themselves.
+ *
+ * @param ctx - Service context.
+ * @param access - The reader's access to the company.
+ * @param access.permissions - Their permissions there.
+ * @returns Whether it shows.
+ */
+export async function showsCompanyApps(
+  ctx: ServiceContext,
+  access: { permissions: ReadonlySet<Permission> },
+): Promise<boolean> {
+  return access.permissions.has('company:apps') && readApiEnabled(ctx.db);
+}
+
+/**
  * Lists the staff's own apps or a company's, oldest first.
  *
  * @param ctx - Service context.
@@ -340,7 +365,7 @@ export async function addApp(
  * @returns The app, and how many connections ended.
  * @throws {ZodError} For a name, scopes or audience it refuses.
  * @throws {ServiceError} `forbidden`; `signed_in_as`; `confirmation_required`; `not_found`;
- *   `invalid` for redirect addresses it refuses.
+ *   `invalid` for redirect addresses it refuses; `conflict` when whom it's for changed meanwhile.
  */
 export async function editApp(
   ctx: ServiceContext,
@@ -367,6 +392,14 @@ export async function editApp(
       .for('update');
     if (!found) {
       throw notFoundError();
+    }
+    // A page from before a colleague's change would undo it, letting everyone in again.
+    if (
+      chosen !== null &&
+      input.audienceFrom !== undefined &&
+      input.audienceFrom !== found.audience
+    ) {
+      throw new ServiceError('conflict', 'errors.oauth.audienceChanged');
     }
     const redirectUris = checkRedirectUris(input.redirectUris, found.kind);
     const audience = chosen ?? found.audience;

@@ -19,19 +19,17 @@ import { ServiceError } from '@/server/errors';
 import { getApp } from '@/server/oauth';
 import { globalPermissionMetadata } from '@/server/page-metadata';
 
-import AppDetailsCard from './app-details-card';
-import RemoveAppCard from './remove-app-card';
+import AppDetailsCard from '../../../../_apps/app-details-card';
+import { appCardPath, appPath } from '../../../../_apps/paths';
+import RemoveAppCard from '../../../../_apps/remove-app-card';
 
 /**
  * Page metadata: "App · Settings · Adiutor" for those who may see the page
  * (`staff:manage`), and the 404 page's title for everyone else. The title
  * never names the app, as a browser's history is read by others.
  */
-// i18n-check t('admin.settings.apps.page.title')
-export const generateMetadata = globalPermissionMetadata(
-  'staff:manage',
-  'admin.settings.apps.page.title',
-);
+// i18n-check t('apps.page.title')
+export const generateMetadata = globalPermissionMetadata('staff:manage', 'apps.page.title');
 
 /**
  * Loads and shows the app. Editing it and renewing its secret need a recent
@@ -41,7 +39,7 @@ export const generateMetadata = globalPermissionMetadata(
  * @param props.params - Route parameters.
  */
 async function AppSettings({ params }: { params: Promise<{ appId: string }> }) {
-  const t = await getTranslations('admin.settings.apps.page');
+  const t = await getTranslations('apps.page');
   const actor = await requireGlobalPermission('staff:manage');
   const { appId } = await params;
   const app = await getApp(appContext, actor, appId).catch((error: unknown) => {
@@ -51,17 +49,17 @@ async function AppSettings({ params }: { params: Promise<{ appId: string }> }) {
     throw error;
   });
   return (
-    <ClientMessages namespaces={['admin.settings.apps']}>
+    <ClientMessages namespaces={['apps']}>
       <RecentConfirmationProvider
         required={actor.canConfirmSessions}
-        returnTo={`/admin/settings/apps/${encodeURIComponent(app.id)}`}
+        returnTo={appPath(null, app.id)}
         {...confirmationWindow(actor.mfaConfirmedUntil)}
       >
-        <TextLink href="/admin/settings/integrations#oauth-apps" className="self-start text-sm">
+        <TextLink href={appCardPath(null)} className="self-start text-sm">
           {t('back')}
         </TextLink>
-        <AppDetailsCard app={app} />
-        <RemoveAppCard app={{ id: app.id, name: app.name }} />
+        <AppDetailsCard app={app} company={null} />
+        <RemoveAppCard app={{ id: app.id, name: app.name }} company={null} />
       </RecentConfirmationProvider>
     </ClientMessages>
   );

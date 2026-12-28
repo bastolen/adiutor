@@ -68,7 +68,12 @@ describe('listing connections', () => {
     const own = await listOwnConnections(ctx, person);
 
     expect(own).toEqual([
-      expect.objectContaining({ appId: app.id, appName: 'Adiutor Tests Sync', scopes: ['read'] }),
+      expect.objectContaining({
+        appId: app.id,
+        appName: 'Adiutor Tests Sync',
+        company: null,
+        scopes: ['read'],
+      }),
     ]);
     expect(await listUserConnections(ctx, admin, person.id)).toEqual(own);
     const manager = await staffActor(db, 'manager');

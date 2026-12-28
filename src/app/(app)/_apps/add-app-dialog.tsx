@@ -1,7 +1,8 @@
 /**
- * @file The dialog that adds an app, on Settings' Integrations tab, and then
+ * @file The dialog that adds an app, on Settings' Integrations tab and a
+ * company's Apps tab, and then
  * shows its client ID and, for an app that keeps one, its secret once. Its
- * text comes from `admin.settings.apps`, which the page passes through
+ * text comes from `apps`, which the page passes through
  * `ClientMessages`.
  */
 'use client';
@@ -13,6 +14,7 @@ import { ReturnToField, useRecentConfirmation } from '@/components/auth/recent-c
 import Button from '@/components/ui/button';
 import Modal from '@/components/ui/modal';
 import ResultAlert from '@/components/ui/result-alert';
+import { ChangesFieldset, useChangeButtonState, useSignedInAs } from '@/components/ui/signed-in-as';
 import { useToast } from '@/components/ui/toast';
 import { useTransientActionState, useTransientState } from '@/components/ui/use-transient-state';
 
@@ -24,12 +26,22 @@ import AppSecret from './app-secret';
  * The form in the dialog, then the client ID and secret once it's added.
  *
  * @param props - Component props.
+ * @param props.company - The company's URL name, or `null` for an app of the staff's.
  * @param props.onAdded - Called once the app is added.
  * @param props.onClose - Closes the dialog.
  */
-function AddAppForm({ onAdded, onClose }: { onAdded: () => void; onClose: () => void }) {
-  const t = useTranslations('admin.settings.apps');
+function AddAppForm({
+  company,
+  onAdded,
+  onClose,
+}: {
+  company: string | null;
+  onAdded: () => void;
+  onClose: () => void;
+}) {
+  const t = useTranslations('apps');
   const tActions = useTranslations('common.actions');
+  const signedInAs = useSignedInAs();
   // Through the shared hook's `onSubmit`, so a refused submit keeps what was typed.
   const [result, formAction, pending, onSubmit] = useTransientActionState(addAppAction, null);
   const added = result?.ok ? result.data : undefined;
@@ -50,18 +62,21 @@ function AddAppForm({ onAdded, onClose }: { onAdded: () => void; onClose: () => 
   }
   return (
     <form action={formAction} onSubmit={onSubmit} className="flex flex-col gap-5">
-      {/* The page and card to come back to, if the action sends the user to confirm first. */}
-      <ReturnToField />
-      <ResultAlert result={result} errorsOnly />
-      <AppFields />
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button variant="secondary" onClick={onClose} disabled={pending}>
-          {tActions('cancel')}
-        </Button>
-        <Button type="submit" variant="primary" loading={pending}>
-          {t('add.confirm')}
-        </Button>
-      </div>
+      <ChangesFieldset>
+        {/* The page and card to come back to, if the action sends the user to confirm first. */}
+        <ReturnToField />
+        <ResultAlert result={result} errorsOnly />
+        <input type="hidden" name="company" value={company ?? ''} />
+        <AppFields forCompany={company !== null} />
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button variant="secondary" onClick={onClose} disabled={pending}>
+            {tActions('cancel')}
+          </Button>
+          <Button type="submit" variant="primary" loading={pending} disabled={signedInAs}>
+            {t('add.confirm')}
+          </Button>
+        </div>
+      </ChangesFieldset>
     </form>
   );
 }
@@ -72,10 +87,19 @@ function AddAppForm({ onAdded, onClose }: { onAdded: () => void; onClose: () => 
  * added, the dialog shows its client ID and secret, once; closing it then,
  * however it's closed, toasts the success (a toast while the dialog is open
  * would take its Escape). A refusal stays in the dialog, with what was typed.
+ *
+ * @param props - Component props.
+ * @param props.company - The company's URL name, or `null` for an app of the staff's.
  */
-export default function AddAppDialog() {
-  const t = useTranslations('admin.settings.apps');
+export default function AddAppDialog({ company }: { company: string | null }) {
+  const t = useTranslations('apps');
   const { askToConfirm } = useRecentConfirmation();
+  // Turned off while a staff member is signed in as the user, as the server refuses it then.
+  const buttonState = useChangeButtonState({
+    disabled: false,
+    focusableWhenDisabled: false,
+    allowedWhileSignedInAs: false,
+  });
   const showToast = useToast();
   const [open, setOpen] = useTransientState(false);
   const [added, setAdded] = useTransientState(false);
@@ -99,6 +123,7 @@ export default function AddAppDialog() {
       <Button
         variant="secondary"
         size="sm"
+        {...buttonState}
         onClick={() => {
           if (askToConfirm()) {
             return;
@@ -115,7 +140,7 @@ export default function AddAppDialog() {
         description={t('add.description')}
       >
         {/* Closing unmounts the form, so each opening starts afresh. */}
-        <AddAppForm onAdded={noteAdded} onClose={() => openChange(false)} />
+        <AddAppForm company={company} onAdded={noteAdded} onClose={() => openChange(false)} />
       </Modal>
     </>
   );

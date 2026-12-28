@@ -7,10 +7,10 @@
  * app's removal, the account's deactivation, a promotion, a code or refresh
  * token used twice). An ended one keeps its row.
  */
-import { and, desc, eq, inArray, not, type SQL, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, not, type SQL, sql } from 'drizzle-orm';
 
 import type { DatabaseOrTransaction } from '@/db';
-import { oauthApp, oauthCode, oauthGrant } from '@/db/schema';
+import { company, oauthApp, oauthCode, oauthGrant } from '@/db/schema';
 import type { ApiScope } from '@/lib/api-tokens';
 
 import { assertNotSignedInAs, assertPermission, getGlobalPermissions } from '../access';
@@ -60,6 +60,8 @@ export interface ConnectionView {
   appId: string;
   /** The app's name. */
   appName: string;
+  /** The company whose own app it is (decision 0106), by name, or `null` for the staff's. */
+  company: string | null;
   /** What the person allowed. */
   scopes: ApiScope[];
   /** When they approved it. */
@@ -75,6 +77,7 @@ const VIEW_COLUMNS = {
   id: oauthGrant.id,
   appId: oauthGrant.appId,
   appName: oauthApp.name,
+  company: company.name,
   scopes: oauthGrant.scopes,
   createdAt: oauthGrant.createdAt,
   expiresAt: oauthGrant.expiresAt,
@@ -101,7 +104,9 @@ export function neverExchanged(): SQL {
 }
 
 /**
- * Lists a person's live connections, newest first.
+ * Lists a person's live connections, newest first. Those with an app of a
+ * company that's being deleted are left out: the company is "not found" for
+ * everyone from then on, and they go with it.
  *
  * @param db - Database client.
  * @param userId - Whose.
@@ -112,7 +117,15 @@ async function connectionsOf(db: DatabaseOrTransaction, userId: string): Promise
     .select(VIEW_COLUMNS)
     .from(oauthGrant)
     .innerJoin(oauthApp, eq(oauthApp.id, oauthGrant.appId))
-    .where(and(eq(oauthGrant.userId, userId), connectionLive(), not(neverExchanged())))
+    .leftJoin(company, eq(company.id, oauthApp.companyId))
+    .where(
+      and(
+        eq(oauthGrant.userId, userId),
+        connectionLive(),
+        not(neverExchanged()),
+        isNull(company.deletionStartedAt),
+      ),
+    )
     .orderBy(desc(oauthGrant.createdAt), desc(oauthGrant.id));
 }
 

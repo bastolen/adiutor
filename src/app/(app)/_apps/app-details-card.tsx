@@ -1,8 +1,8 @@
 /**
- * @file The card with an app's details, on its page: its client ID, where it
- * runs, what it may ask for, its redirect addresses, how many people
- * connected it and its secret, as rows with the buttons that change them
- * (decision 0083). Its text comes from `admin.settings.apps` (the dialogs'
+ * @file The card with an app's details, on its page: its client ID, who
+ * it's for, where it runs, what it may ask for, its redirect addresses, how
+ * many people connected it and its secret, as rows with the buttons that
+ * change them (decision 0083). Its text comes from `apps` (the dialogs'
  * through `ClientMessages`).
  */
 import { useTranslations } from 'next-intl';
@@ -17,24 +17,32 @@ import EditAppDialog from './edit-app-dialog';
 import RenewSecretDialog from './renew-secret-dialog';
 
 /**
- * The details. Editing them (one dialog for the name, what it may ask for
+ * The details. Editing them (one dialog for the name, who it's for, what it may ask for
  * and the redirect addresses) and renewing the secret need a recent second
  * step, so they ask for it first.
  *
  * @param props - Component props.
  * @param props.app - The app.
+ * @param props.company - The company's URL name, or `null` for an app of the staff's.
  */
-export default function AppDetailsCard({ app }: { app: AppView }) {
-  const t = useTranslations('admin.settings.apps');
+export default function AppDetailsCard({ app, company }: { app: AppView; company: string | null }) {
+  const t = useTranslations('apps');
   return (
     <Card
-      id="app"
+      // Both kinds of app page can be kept in the browser at once.
+      id={company === null ? 'app' : 'company-app'}
       title={app.name}
       description={t('page.detailsDescription')}
       actions={
         <EditAppDialog
+          company={company}
           id={app.id}
-          app={{ name: app.name, scopes: app.scopes, redirectUris: app.redirectUris }}
+          app={{
+            name: app.name,
+            audience: app.audience,
+            scopes: app.scopes,
+            redirectUris: app.redirectUris,
+          }}
         />
       }
       flush
@@ -46,6 +54,9 @@ export default function AppDetailsCard({ app }: { app: AppView }) {
         >
           <CopyButton value={app.id} label={t('page.copyClientId')} size="sm" />
         </SettingRow>
+        {app.audience !== 'company' && (
+          <SettingRow name={t('page.audience')} value={t(`audience.${app.audience}`)} />
+        )}
         <SettingRow name={t('page.kind')} value={t(`kind.${app.kind}`)} />
         <SettingRow
           name={t('page.access')}
@@ -75,7 +86,7 @@ export default function AppDetailsCard({ app }: { app: AppView }) {
               : t('page.secretStart', { start: app.secretStart })
           }
         >
-          {app.kind === 'confidential' && <RenewSecretDialog id={app.id} />}
+          {app.kind === 'confidential' && <RenewSecretDialog company={company} id={app.id} />}
         </SettingRow>
         <SettingRow name={t('page.added')} value={<RelativeTime date={app.createdAt} />} />
       </SettingList>

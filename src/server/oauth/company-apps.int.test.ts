@@ -33,7 +33,9 @@ import {
   type NewApp,
   removeApp,
   renewAppSecret,
+  showsCompanyApps,
 } from './apps';
+import { listOwnConnections } from './connections';
 import {
   allow,
   ctx,
@@ -266,6 +268,27 @@ describe('who is connected to a company’s app', () => {
     const staff = await staffActor(db, 'platform_admin');
     const byStaff = await listAppConnections(ctx, staff, target, { sort: 'connected', dir: 'asc' });
     expect(byStaff.items.map(({ userId }) => userId)).toEqual([person.id, second.id]);
+    expect(byStaff.items.map(({ you }) => you)).toEqual([false, false]);
+  });
+
+  it('is named with its company among its person’s connected apps', async () => {
+    const { own, app, secret } = await companyApp();
+    const person = await connected(own.id, app, secret);
+
+    expect(await listOwnConnections(ctx, person)).toEqual([
+      expect.objectContaining({ appId: app.id, company: 'Adiutor Tests' }),
+    ]);
+    // Not found any more once the company's deletion has started.
+    await db.update(company).set({ deletionStartedAt: new Date() }).where(eq(company.id, own.id));
+    expect(await listOwnConnections(ctx, person)).toEqual([]);
+  });
+
+  it('has its tab only while the API is on, for those who manage it', async () => {
+    const admin = { permissions: new Set(['company:apps'] as const) };
+    expect(await showsCompanyApps(ctx, admin)).toBe(true);
+    expect(await showsCompanyApps(ctx, { permissions: new Set() })).toBe(false);
+    await saveSettings(db, { 'api.enabled': false });
+    expect(await showsCompanyApps(ctx, admin)).toBe(false);
   });
 
   it('has a connection ended by the company’s Admin, who is told without naming them', async () => {
@@ -399,5 +422,12 @@ describe('whom an app of the staff’s is for', () => {
     ]);
     // Left out, whom it's for stays as it is.
     expect((await editApp(ctx, admin, app.id, FIELDS)).app.audience).toBe('staff');
+    // A form from before that change doesn't let everyone in again.
+    await expect(
+      editApp(ctx, admin, app.id, { ...FIELDS, audience: 'everyone', audienceFrom: 'everyone' }),
+    ).rejects.toMatchObject({ code: 'conflict' });
+    expect((await getApp(ctx, admin, app.id)).audience).toBe('staff');
+    const opened = { ...FIELDS, audience: 'everyone', audienceFrom: 'staff' };
+    expect((await editApp(ctx, admin, app.id, opened)).app.audience).toBe('everyone');
   });
 });

@@ -1,8 +1,8 @@
 $kind: collection
 description: |-
-  An app a staff Admin registered connects to a person's account through OAuth instead of a pasted token. Postman's own helper does the authorization code flow with PKCE (S256).
+  An app that a staff Admin, or a company's Admin for their company alone, registered connects to a person's account through OAuth instead of a pasted token. Postman's own helper does the authorization code flow with PKCE (S256). A company's own app connects only people at that company, and reaches that company alone.
 
-  1. A staff Admin adds the app on Settings › Integrations, on the **Apps** card with **Add app**. Its **Redirect addresses** include Postman's callback address `https://oauth.pstmn.io/v1/callback` (or `https://oauth.pstmn.io/v1/browser-callback` when "Authorize using browser" is on in Postman), and the app may ask for **Read** or **Read and write**.
+  1. A staff Admin adds the app on Settings › Integrations, or a company's Admin on the company's **Apps** tab, on the **Apps** card with **Add app**. Its **Redirect addresses** include Postman's callback address `https://oauth.pstmn.io/v1/callback` (or `https://oauth.pstmn.io/v1/browser-callback` when "Authorize using browser" is on in Postman), and the app may ask for **Read** or **Read and write**.
   2. Put the **Client ID** in `clientId` and, for an app that runs on a server, its client secret in `clientSecret`, in the environment's current values. A public app leaves `clientSecret` empty.
   3. Set `oauthScope` to `read` or `read write`.
   4. In this folder's Authorization tab, press **Get New Access Token**, sign in and allow the app in Adiutor, then press **Use Token**.

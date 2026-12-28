@@ -1,6 +1,6 @@
 /**
  * @file The dialog that changes an app, on its page. Its text comes from
- * `admin.settings.apps`, which the page passes through `ClientMessages`.
+ * `apps`, which the page passes through `ClientMessages`.
  */
 'use client';
 
@@ -8,11 +8,13 @@ import { useTranslations } from 'next-intl';
 
 import ActionDialog from '@/components/ui/action-dialog';
 
-import { editAppAction } from '../actions';
-import AppFields, { type EditedApp } from '../app-fields';
+import { editAppAction } from './actions';
+import AppFields, { type EditedApp } from './app-fields';
 
 /** Props for {@link EditAppDialog}. */
 interface EditAppDialogProps {
+  /** The company's URL name, or `null` for an app of the staff's. */
+  company: string | null;
   /** The app's ID. */
   id: string;
   /** The app as it is. */
@@ -26,20 +28,20 @@ interface EditAppDialogProps {
  * success is a toast that says how many people were disconnected; a refusal
  * stays in the dialog.
  */
-export default function EditAppDialog({ id, app }: EditAppDialogProps) {
-  const t = useTranslations('admin.settings.apps.edit');
+export default function EditAppDialog({ company, id, app }: EditAppDialogProps) {
+  const t = useTranslations('apps.edit');
   return (
     <ActionDialog
       action={editAppAction}
-      fields={{ app: id }}
+      fields={{ company: company ?? '', app: id }}
       triggerLabel={t('button')}
       title={t('title', { name: app.name })}
-      description={t('description')}
+      description={t(company === null ? 'description' : 'descriptionCompany')}
       confirmLabel={t('confirm')}
       tone="primary"
       confirmFirst
     >
-      <AppFields app={app} />
+      <AppFields app={app} forCompany={company !== null} />
     </ActionDialog>
   );
 }

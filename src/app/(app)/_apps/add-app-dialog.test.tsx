@@ -8,6 +8,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { SignedInAsMarker } from '@/components/ui/signed-in-as';
 import { Toaster } from '@/components/ui/toast';
 import { defined } from '@/lib/defined';
 
@@ -24,14 +25,17 @@ describe('AddAppDialog', () => {
   it('opens with the fields of a new app, sending what’s chosen', async () => {
     vi.mocked(addAppAction).mockResolvedValue({ ok: false, message: 'Not now.' });
     const user = userEvent.setup();
-    render(<AddAppDialog />);
+    render(<AddAppDialog company={null} />);
 
     await user.click(screen.getByRole('button', { name: 'Add app' }));
     expect(screen.getByRole('dialog', { name: 'Add an app' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /Runs on a server, with a secret/ })).toBeChecked();
     expect(screen.getByRole('radio', { name: /^Read\b(?! and)/ })).toBeChecked();
 
+    expect(screen.getByRole('radio', { name: /^Everyone/ })).toBeChecked();
+
     await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Procurement sync');
+    await user.click(screen.getByRole('radio', { name: /^Only the staff/ }));
     await user.click(screen.getByRole('radio', { name: /Runs on a device, without a secret/ }));
     await user.click(screen.getByRole('radio', { name: /Read and write/ }));
     await user.type(
@@ -43,6 +47,7 @@ describe('AddAppDialog', () => {
     await waitFor(() => expect(addAppAction).toHaveBeenCalledTimes(1));
     const formData = defined(vi.mocked(addAppAction).mock.calls[0], 'the call')[1];
     expect(formData.get('name')).toBe('Procurement sync');
+    expect(formData.get('audience')).toBe('staff');
     expect(formData.get('kind')).toBe('public');
     expect(formData.get('access')).toBe('write');
     expect(formData.get('redirectUris')).toBe(
@@ -62,7 +67,7 @@ describe('AddAppDialog', () => {
     render(
       <>
         <Toaster />
-        <AddAppDialog />
+        <AddAppDialog company={null} />
       </>,
     );
 
@@ -97,7 +102,7 @@ describe('AddAppDialog', () => {
       data: { clientId: '0195-client-id', secret: null },
     });
     const user = userEvent.setup();
-    render(<AddAppDialog />);
+    render(<AddAppDialog company={null} />);
 
     await user.click(screen.getByRole('button', { name: 'Add app' }));
     await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Sync');
@@ -109,5 +114,37 @@ describe('AddAppDialog', () => {
 
     expect(await screen.findByText('0195-client-id')).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'Client secret' })).not.toBeInTheDocument();
+  });
+
+  it('never asks who a company’s own app is for, and sends whose it is', async () => {
+    vi.mocked(addAppAction).mockResolvedValue({ ok: false, message: 'Not now.' });
+    const user = userEvent.setup();
+    render(<AddAppDialog company="adiutor-tests" />);
+
+    await user.click(screen.getByRole('button', { name: 'Add app' }));
+    expect(screen.queryByRole('radio', { name: /^Everyone/ })).not.toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Desk tool');
+    await user.type(
+      screen.getByRole('textbox', { name: 'Redirect addresses' }),
+      'https://adiutor.test/cb',
+    );
+    await user.click(screen.getAllByRole('button', { name: 'Add app' }).at(-1) ?? document.body);
+
+    await waitFor(() => expect(addAppAction).toHaveBeenCalledTimes(1));
+    const formData = defined(vi.mocked(addAppAction).mock.calls[0], 'the call')[1];
+    expect(formData.get('company')).toBe('adiutor-tests');
+    expect(formData.has('audience')).toBe(false);
+  });
+
+  it('is turned off while a staff member is signed in as the user', () => {
+    render(
+      <>
+        <div>
+          <SignedInAsMarker />
+        </div>
+        <AddAppDialog company="adiutor-tests" />
+      </>,
+    );
+    expect(screen.getByRole('button', { name: 'Add app' })).toBeDisabled();
   });
 });

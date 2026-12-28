@@ -1050,14 +1050,18 @@ async function seedCompanyDeletion(
  * Adds the sample app a staff Admin registered (decision 0086), "Adiutor
  * Sync", runs on a server and connected by Avery Alpha for 90 days, so
  * Settings › Integrations, its page and the Security page have something to
- * show. Its secret is made here and forgotten: nothing can use it.
+ * show. Its secret is made here and forgotten: nothing can use it. Beside it,
+ * an app of Alpha's own that two people there connected, and one only the
+ * staff can connect (decision 0106).
  *
  * @param tx - The seed's transaction.
+ * @param companies - The companies.
  * @param people - The people.
  * @param names - The seeded names, whose domain the app's address is on.
  */
 async function seedApps(
   tx: DatabaseTransaction,
+  companies: SeededCompanies,
   people: SeededPeople,
   names: SeedNames,
 ): Promise<void> {
@@ -1086,6 +1090,51 @@ async function seedApps(
     mfaVerified: true,
     mfaMethod: 'authenticator',
   });
+
+  // Alpha's own app (decision 0106), on a device, and one only the staff can connect.
+  const own = await tx
+    .insert(schema.oauthApp)
+    .values([
+      {
+        name: 'Alpha Desk Tool',
+        kind: 'public' as const,
+        audience: 'company' as const,
+        companyId: companies.alpha,
+        scopes: ['read' as const, 'write' as const],
+        redirectUris: ['http://127.0.0.1/callback'],
+        createdBy: people.alphaAdmin,
+        createdAt: daysFromNow(-20),
+      },
+      {
+        name: 'Adiutor Shift Board',
+        kind: 'public' as const,
+        audience: 'staff' as const,
+        scopes: ['read' as const],
+        redirectUris: ['http://127.0.0.1/callback'],
+        createdBy: people.admin,
+        createdAt: daysFromNow(-15),
+      },
+    ])
+    .returning({ id: schema.oauthApp.id });
+  await tx.insert(schema.oauthGrant).values([
+    {
+      appId: firstRow(own, "Alpha's app").id,
+      userId: people.alphaClient,
+      scopes: ['read', 'write'],
+      createdAt: daysFromNow(-9),
+      lastUsedAt: daysFromNow(-1),
+    },
+    {
+      appId: firstRow(own, "Alpha's app").id,
+      userId: people.alphaAdmin,
+      scopes: ['read'],
+      createdAt: daysFromNow(-18),
+      expiresAt: daysFromNow(12),
+      lastUsedAt: daysFromNow(-3),
+      mfaVerified: true,
+      mfaMethod: 'authenticator',
+    },
+  ]);
 }
 
 /** The sample custom fields (decision 0078), the same in every flavour of the seed. */
@@ -1524,7 +1573,7 @@ async function main(): Promise<number> {
     await seedTime(tx, companies, staff);
     await seedTags(tx);
     await seedFields(tx);
-    await seedApps(tx, people, names);
+    await seedApps(tx, companies, people, names);
     await seedRequestExtras(tx, people, companies);
     await seedProjects(tx, people, companies, names);
     await seedCompanyDeletion(tx, staff, names);

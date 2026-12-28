@@ -1,0 +1,101 @@
+---
+title: "Your company's apps"
+description: "For your company's Admins and the staff Admins: adding an app that only people at the company can connect, seeing who connected it, and disconnecting them."
+sidebar:
+  order: 10.6
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import GuideScreenshot from '../../../components/GuideScreenshot.astro';
+import companyAppDark from '../../../assets/screens/using/company-app-dark.png';
+import companyAppLight from '../../../assets/screens/using/company-app-light.png';
+import companyAppsDark from '../../../assets/screens/using/company-apps-dark.png';
+import companyAppsLight from '../../../assets/screens/using/company-apps-light.png';
+
+This page is for your company's Admins, who can add apps that only people at your company can connect to their account: a tool your company built, or one it runs itself. Staff Admins can do the same for any company. An app never connects by itself. You add it here, then each person allows it on a page of their own. The people who build the app are served by [Apps (OAuth)](/reference/api/#apps-oauth).
+
+## The Apps tab
+
+Open your company's page and choose the **Apps** tab. It's there while the staff have access tokens turned on. Each app shows where it runs, what it may ask for and how many people have connected it. Without any, the card says "No apps yet."
+
+<GuideScreenshot
+  light={companyAppsLight}
+  dark={companyAppsDark}
+  alt="Adiutor Alpha's Apps tab with one app, Alpha Desk Tool: it runs on a device, reads and writes, and two people have connected it, beside an Add app button."
+/>
+
+## What an app can reach
+
+- Only people at your company can connect it. Anyone else is told "This app can’t connect", the same as for an app that doesn't exist.
+- It acts as the person who allowed it, and never does more than they may at your company. An app that a Watcher allowed can only read.
+- It reaches only your company's requests. Someone who is also at another company, or on the staff, doesn't give it anything from there.
+
+## Add an app
+
+<Steps>
+
+1. Press **Add app** on the **Apps** tab. If your account has a second step, you're asked to [confirm it's you](/using/account-security/#confirm-its-you) first.
+2. Fill in **Name**. People see this name when they're asked to allow the app.
+3. Under **Where it runs**, choose **Runs on a server, with a secret** or **Runs on a device, without a secret**. You can't change this later.
+4. Under **What it may ask for**, choose **Read** or **Read and write**. **Read and write** also lets it raise requests, reply, change statuses and answer solutions for the person, as far as they may.
+5. Under **Redirect addresses**, write one address per line, at most 10. The people who made the app know them.
+6. Press **Add app**.
+
+</Steps>
+
+The dialog says "App added." and gives you what the app needs: its **Client ID** and, for an app on a server, the client secret. The secret is shown once, so copy it straight away and keep it as you would a password.
+
+## An app's page
+
+Choose an app to see its details. There you can:
+
+- **Edit** its name, what it may ask for and its redirect addresses. Taking away **Read and write** disconnects the people who allowed the app to write.
+- **Renew secret**, for an app on a server. The old secret stops working at once. People who are connected stay connected.
+- **Remove app**, in the **Danger zone**. Everyone who connected it is disconnected at once. This can't be undone.
+
+### Who is connected
+
+**Connected people** lists everyone who allowed the app, by name, with what they allowed, when they connected it, when they last used it and when the connection ends.
+
+<GuideScreenshot
+  light={companyAppLight}
+  dark={companyAppDark}
+  alt="The Connected people card of Alpha Desk Tool, with Avery Alpha and Casey Client, what each allowed, when they connected it and last used it, and a Disconnect button on each row."
+/>
+
+Press **Disconnect** in someone's row and confirm. The app can no longer act as them, and they get an email (you don't when you disconnect yourself). They can connect it again from the app, so remove the app if nobody should use it.
+
+## When a connection ends
+
+- Everyone chooses how long their own connection lasts, and it always ends after 90 days without use.
+- It ends when the person leaves your company or is removed from it. A changed role doesn't end it: the app may then do what the new role may. The one exception is someone who becomes an Admin and connected it without the second step an Admin needs: they connect it again.
+- While your company is deactivated its apps are paused. They work again once it's reactivated, unless the connection ended in the meantime.
+- Deleting your company deletes its apps.
+
+## Example
+
+Adiutor Alpha built a small desktop tool for its own people. Avery Alpha, an Admin there, presses **Add app**, names it "Alpha Desk Tool", chooses **Runs on a device, without a secret** and **Read and write**, and enters `http://127.0.0.1/callback`. Avery gives the client ID to the tool's maker. Casey Client connects it from the tool, and sees it on their **Security** page as "Adiutor Alpha’s own app".
+
+## Who can do this
+
+|                                          | Staff Admin | Company Admin | Client | Watcher |
+| ---------------------------------------- | ----------- | ------------- | ------ | ------- |
+| Add, edit and remove the company's apps  | Yes         | Yes           | No     | No      |
+| See who is connected, and disconnect one | Yes         | Yes           | No     | No      |
+| Connect an app to your own account       | No          | Yes           | Yes    | Yes     |
+
+A staff member connects a company's app only if they're also at that company. The rest of the staff don't see the tab.
+
+## Good to know
+
+- A company has at most 10 apps.
+- Adding, editing and renewing need your second step from the last 15 minutes. Removing an app and disconnecting someone don't.
+- Nobody can change a company's apps while signed in as someone, and no app can be added while the company is deactivated.
+- Every change is recorded in the audit log, which staff Admins and Managers can read.
+
+## Related
+
+- [Your company](/using/your-company/)
+- [Account security](/using/account-security/#apps), for connecting and disconnecting an app yourself
+- [Apps (OAuth)](/reference/api/#apps-oauth), for the people who build apps
+- [Apps](/settings/apps/), for the staff's own apps

@@ -1,8 +1,10 @@
 /**
  * @file The pictures of apps that connect through OAuth (decision 0086): the
  * Apps card on Settings › Integrations with the docs seed's "Adiutor Sync",
- * the consent page that asks Avery Alpha to allow it, and the Apps card on
- * her Security page with the connection the seed gave her (`shots.ts`).
+ * the consent page that asks Avery Alpha to allow it, the Apps card on their
+ * Security page with the connections the seed gave them, and Adiutor Alpha's
+ * Apps tab with its own app and who is connected to it (decision 0106;
+ * `shots.ts`).
  *
  * Apps connect only while the API is on, which this file turns on in the docs
  * database, as a staff Admin would on Settings: that changes the seeded data,
@@ -19,10 +21,13 @@ import { writeSettings } from '../../src/server/settings';
 import { storageStateFor } from '../support/helpers';
 import { expect, test } from '../support/test';
 import { docsDatabaseUrl } from './settings';
-import { ALEX, AVERY, card, CONTENT, newWindow, shotOf, take } from './shots';
+import { ALEX, ALPHA, AVERY, card, CONTENT, newWindow, shotOf, take } from './shots';
 
 /** The seeded app's name. */
 const APP = 'Adiutor Sync';
+
+/** The name of Adiutor Alpha's own app. */
+const COMPANY_APP = 'Alpha Desk Tool';
 
 test.describe.configure({ timeout: 180_000 });
 
@@ -94,6 +99,23 @@ test('apps, from Settings to the consent page and the Security page', async ({ b
         await expect(card(current, 'Apps')).toContainText(APP);
       },
       (current) => [card(current, 'Apps')],
+    ),
+    shotOf(
+      'company-apps',
+      async (current) => {
+        await current.goto(`${ALPHA}/apps`);
+        await expect(card(current, 'Apps')).toContainText(COMPANY_APP);
+      },
+      (current) => [card(current, 'Apps')],
+    ),
+    shotOf(
+      'company-app',
+      async (current) => {
+        await current.goto(`${ALPHA}/apps`);
+        await current.getByRole('link', { name: COMPANY_APP }).click();
+        await expect(card(current, 'Connected people')).toContainText('Casey Client');
+      },
+      (current) => [card(current, 'Connected people')],
     ),
   ]);
   await page.context().close();

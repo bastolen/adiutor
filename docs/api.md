@@ -202,7 +202,7 @@ Connect).
   the endpoints, so a library sets itself up from Adiutor's address. It's a 404 while the API is
   off, like the OpenAPI description.
 - **Connections** (`connections.ts`): a person sees and disconnects theirs on the Security page
-  (`listOwnConnections`), a staff Admin anyone's on the user's Manage tab (`listUserConnections`,
+  (`listOwnConnections`, which names the company of a company's own app), a staff Admin anyone's on the user's Manage tab (`listUserConnections`,
   `users:manage`), which emails the person (`app_disconnected`). Ended connections keep their rows,
   audited as `oauth_grant_revoked` with a `reason`. A connection ends at the end the person chose,
   and always after 90 days without use (`CONNECTION_IDLE_DAYS`, `connectionLive()`): `callerOf`
@@ -294,7 +294,8 @@ pnpm dlx postman-cli collection run "postman/collections/Adiutor API" \
 the format.
 
 **Apps (OAuth).** The folder uses Postman's own helper (the authorization code grant with PKCE,
-S256). A staff Admin adds an app on Settings › Integrations (**Add app**) with Postman's callback
+S256). A staff Admin adds an app on Settings › Integrations, or a company's Admin on its Apps tab,
+(**Add app**) with Postman's callback
 address as a redirect address: `https://oauth.pstmn.io/v1/callback`, or
 `https://oauth.pstmn.io/v1/browser-callback` when "Authorize using browser" is on in Postman. Then
 set `clientId` (and `clientSecret` for an app that runs on a server) and `oauthScope`, and press
