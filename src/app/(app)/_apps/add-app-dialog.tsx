@@ -1,7 +1,7 @@
 /**
  * @file The dialog that adds an app, on Settings' Integrations tab, and then
  * shows its client ID and, for an app that keeps one, its secret once. Its
- * text comes from `admin.settings.apps`, which the page passes through
+ * text comes from `apps`, which the page passes through
  * `ClientMessages`.
  */
 'use client';
@@ -28,7 +28,7 @@ import AppSecret from './app-secret';
  * @param props.onClose - Closes the dialog.
  */
 function AddAppForm({ onAdded, onClose }: { onAdded: () => void; onClose: () => void }) {
-  const t = useTranslations('admin.settings.apps');
+  const t = useTranslations('apps');
   const tActions = useTranslations('common.actions');
   // Through the shared hook's `onSubmit`, so a refused submit keeps what was typed.
   const [result, formAction, pending, onSubmit] = useTransientActionState(addAppAction, null);
@@ -74,7 +74,7 @@ function AddAppForm({ onAdded, onClose }: { onAdded: () => void; onClose: () => 
  * would take its Escape). A refusal stays in the dialog, with what was typed.
  */
 export default function AddAppDialog() {
-  const t = useTranslations('admin.settings.apps');
+  const t = useTranslations('apps');
   const { askToConfirm } = useRecentConfirmation();
   const showToast = useToast();
   const [open, setOpen] = useTransientState(false);

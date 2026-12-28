@@ -9,13 +9,13 @@ import { expect, it, vi } from 'vitest';
 import { Toaster } from '@/components/ui/toast';
 import translator from '@/lib/i18n/translator';
 
-import { renewAppSecretAction } from '../actions';
+import { renewAppSecretAction } from './actions';
 import RenewSecretDialog from './renew-secret-dialog';
 
-vi.mock('../actions', () => ({ renewAppSecretAction: vi.fn() }));
+vi.mock('./actions', () => ({ renewAppSecretAction: vi.fn() }));
 
 it('shows the new secret once, and says it’s renewed once', async () => {
-  const t = translator('en-US', 'admin.settings.apps.renew');
+  const t = translator('en-US', 'apps.renew');
   vi.mocked(renewAppSecretAction).mockResolvedValue({
     ok: true,
     message: t('renewed'),

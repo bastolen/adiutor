@@ -234,12 +234,12 @@ companies' people) follow its tasks.
     Adiutor. **Webhooks** (`#webhooks`) send what happens to requests to the staff's own systems and
     chat channels, each with whether it's on, its format, the host it sends to, its types and events,
     and adding one; **Apps** (`#oauth-apps`) are the apps (decision 0086) that people connect to their accounts
-    through [OAuth](api.md#apps-oauth), each with where it runs, what it may ask for and how many people
+    through [OAuth](api.md#apps-oauth), each with who it's for (everyone or staff only), where it runs, what it may ask for and how many people
     connected it, and adding one (it shows its client ID, and a client secret once); **API** (`#api`)
     turns [access tokens](api.md) on or off, and while it's off, apps can't connect.
     Each app's page (`/admin/settings/apps/[appId]`, with Integrations current) has its client ID,
     redirect addresses and controls: edit (narrowing what it may ask for disconnects the people who
-    allowed more), renew its secret and remove it (which disconnects everyone). Adding, editing and
+    allowed more, making it staff only everyone who isn't staff), renew its secret and remove it (which disconnects everyone). Adding, editing and
     renewing need the staff Admin's second step from the last 15 minutes.
     Each webhook's page (`/admin/settings/webhooks/[webhookId]`, with Integrations current) has its
     controls and its deliveries (see [Webhooks](webhooks.md)).

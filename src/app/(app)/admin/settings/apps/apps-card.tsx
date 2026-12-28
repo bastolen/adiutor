@@ -17,7 +17,7 @@ import { requireGlobalPermission } from '@/server/authz';
 import { requestStaffName } from '@/server/branding';
 import { listApps } from '@/server/oauth';
 
-import AppList from './app-list';
+import AppList from '../../../_apps/app-list';
 
 /**
  * Loads and shows the apps. Adding one needs a recent second step, so the card
@@ -28,7 +28,7 @@ import AppList from './app-list';
  * @param props.searchParams - Query parameters: `appRemoved`.
  */
 export default async function AppsCard({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const t = await getTranslations('admin.settings.apps');
+  const t = await getTranslations('apps');
   const actor = await requireGlobalPermission('staff:manage');
   const { appRemoved } = await searchParams;
   const [apps, apiOn, staff] = await Promise.all([
@@ -37,7 +37,7 @@ export default async function AppsCard({ searchParams }: { searchParams: Promise
     requestStaffName(),
   ]);
   return (
-    <ClientMessages namespaces={['admin.settings.apps']}>
+    <ClientMessages namespaces={['apps']}>
       {appRemoved && <ToastOnArrival message={t('remove.removedToast')} param="appRemoved" />}
       <RecentConfirmationProvider
         required={actor.canConfirmSessions}

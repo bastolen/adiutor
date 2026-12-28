@@ -1,8 +1,8 @@
 /**
  * @file The list of apps, as the Apps card on Settings' Integrations tab:
- * each app with where it runs, what it may ask for and how many people
+ * each app with who it's for, where it runs, what it may ask for and how many people
  * connected it, and the button to add one. Its text comes from
- * `admin.settings.apps` (the dialog's through `ClientMessages`).
+ * `apps` (the dialog's through `ClientMessages`).
  */
 import { AppWindow } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -28,11 +28,11 @@ interface AppListProps {
 /**
  * The list. Apps are a short list the staff name, so they're a list rather
  * than a table that sorts and pages. Each shows its name (a link to its
- * page), where it runs, what it may ask for and how many people connected it.
+ * page), who it's for, where it runs, what it may ask for and how many people connected it.
  * While access tokens are off, a note says apps can't connect yet.
  */
 export default function AppList({ apps, apiOn, staff }: AppListProps) {
-  const t = useTranslations('admin.settings.apps');
+  const t = useTranslations('apps');
   return (
     <Card
       id="oauth-apps"
@@ -54,6 +54,7 @@ export default function AppList({ apps, apiOn, staff }: AppListProps) {
               </p>
               <p className="text-sm text-muted-foreground">
                 {t('summary', {
+                  audience: t(`audience.${app.audience}`),
                   kind: t(`kind.${app.kind}`),
                   access: t(app.scopes.includes('write') ? 'access.write' : 'access.read'),
                 })}

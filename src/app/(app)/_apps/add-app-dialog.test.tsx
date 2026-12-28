@@ -31,7 +31,10 @@ describe('AddAppDialog', () => {
     expect(screen.getByRole('radio', { name: /Runs on a server, with a secret/ })).toBeChecked();
     expect(screen.getByRole('radio', { name: /^Read\b(?! and)/ })).toBeChecked();
 
+    expect(screen.getByRole('radio', { name: /^Everyone/ })).toBeChecked();
+
     await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Procurement sync');
+    await user.click(screen.getByRole('radio', { name: /^Only the staff/ }));
     await user.click(screen.getByRole('radio', { name: /Runs on a device, without a secret/ }));
     await user.click(screen.getByRole('radio', { name: /Read and write/ }));
     await user.type(
@@ -43,6 +46,7 @@ describe('AddAppDialog', () => {
     await waitFor(() => expect(addAppAction).toHaveBeenCalledTimes(1));
     const formData = defined(vi.mocked(addAppAction).mock.calls[0], 'the call')[1];
     expect(formData.get('name')).toBe('Procurement sync');
+    expect(formData.get('audience')).toBe('staff');
     expect(formData.get('kind')).toBe('public');
     expect(formData.get('access')).toBe('write');
     expect(formData.get('redirectUris')).toBe(

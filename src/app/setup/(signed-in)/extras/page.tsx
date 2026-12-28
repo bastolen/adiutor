@@ -32,9 +32,9 @@ import { isSetupStepSet } from '@/server/setup';
 import { getBusinessHours, listClosedDays, listSlas } from '@/server/slas';
 import { listWebhookEvents, listWebhooks } from '@/server/webhooks';
 
+import AddAppDialog from '../../../(app)/_apps/add-app-dialog';
 import SavedReplyDialog from '../../../(app)/_requests/saved-reply-dialog';
 import ApiRow from '../../../(app)/admin/settings/api/api-row';
-import AddAppDialog from '../../../(app)/admin/settings/apps/add-app-dialog';
 import FieldDialog from '../../../(app)/admin/settings/requests/field-dialog';
 import RequestTypeDialog from '../../../(app)/admin/settings/requests/request-type-dialog';
 import TagDialog from '../../../(app)/admin/settings/requests/tag-dialog';
@@ -203,8 +203,9 @@ async function SlaLists({ actor }: { actor: Actor }) {
  * @param props.actor - The staff Admin.
  */
 async function Integrations({ actor }: { actor: Actor }) {
-  const [t, tCard, tTabs] = await Promise.all([
+  const [t, tApps, tCard, tTabs] = await Promise.all([
     getTranslations('admin.settings'),
+    getTranslations('apps'),
     getTranslations('setup.extras'),
     getTranslations('admin.settings.tabs'),
   ]);
@@ -216,7 +217,7 @@ async function Integrations({ actor }: { actor: Actor }) {
     getApiEnabled(appContext, actor),
   ]);
   return (
-    <ClientMessages namespaces={['admin.settings.webhooks', 'admin.settings.apps']}>
+    <ClientMessages namespaces={['admin.settings.webhooks', 'apps']}>
       <RecentConfirmationProvider
         required={actor.canConfirmSessions}
         returnTo={setupPath('extras')}
@@ -235,7 +236,7 @@ async function Integrations({ actor }: { actor: Actor }) {
                 events={events}
               />
             </ListRow>
-            <ListRow name={t('apps.card.title')} items={apps}>
+            <ListRow name={tApps('card.title')} items={apps}>
               <AddAppDialog />
             </ListRow>
             <ApiRow on={apiOn} name={t('api.title')} note={t('api.description')} />

@@ -1,6 +1,6 @@
 /**
  * @file Tests for the list of apps on Settings' Integrations tab: each
- * app's name links to its page with where it runs, what it may ask for and
+ * app's name links to its page with who it's for, where it runs, what it may ask for and
  * how many people connected it; the empty state; and the note while access
  * tokens are off.
  */
@@ -47,6 +47,7 @@ describe('AppList', () => {
             id: 'app-2',
             name: 'Desk tool',
             kind: 'public',
+            audience: 'staff',
             scopes: ['read', 'write'],
             connections: 1,
           }),
@@ -57,9 +58,11 @@ describe('AppList', () => {
       'href',
       '/admin/settings/apps/app-1',
     );
-    expect(screen.getByText('Runs on a server · Reads')).toBeInTheDocument();
+    expect(screen.getByText('For everyone · Runs on a server · Reads')).toBeInTheDocument();
     expect(screen.getByText('2 people have connected it')).toBeInTheDocument();
-    expect(screen.getByText('Runs on a device · Reads and writes')).toBeInTheDocument();
+    expect(
+      screen.getByText('Staff only · Runs on a device · Reads and writes'),
+    ).toBeInTheDocument();
     expect(screen.getByText('1 person has connected it')).toBeInTheDocument();
     expect(screen.queryByText(/can’t connect until access tokens/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add app' })).toBeInTheDocument();

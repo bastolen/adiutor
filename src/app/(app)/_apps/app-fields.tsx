@@ -1,7 +1,7 @@
 /**
  * @file The fields of an app's form, for adding one and for changing one: its
- * name, where it runs (only when adding), what it may ask for and its
- * redirect addresses. Their text comes from `admin.settings.apps.fields`,
+ * name, who it's for, where it runs (only when adding), what it may ask for and its
+ * redirect addresses. Their text comes from `apps.fields`,
  * which the page passes through `ClientMessages`.
  */
 'use client';
@@ -12,12 +12,20 @@ import RadioField from '@/components/ui/radio-field';
 import TextField from '@/components/ui/text-field';
 import TextAreaField from '@/components/ui/textarea-field';
 import type { ApiScope } from '@/lib/api-tokens';
-import { MAX_OAUTH_APP_NAME_LENGTH, MAX_REDIRECT_URIS, OAUTH_APP_KINDS } from '@/lib/oauth';
+import {
+  MAX_OAUTH_APP_NAME_LENGTH,
+  MAX_REDIRECT_URIS,
+  OAUTH_APP_KINDS,
+  type OAuthAudience,
+  STAFF_APP_AUDIENCES,
+} from '@/lib/oauth';
 
 /** An app as its form starts from, when it's changed. */
 export interface EditedApp {
   /** Its name. */
   name: string;
+  /** Who it's for. */
+  audience: OAuthAudience;
   /** What it may ask for. */
   scopes: readonly ApiScope[];
   /** Its redirect addresses. */
@@ -31,11 +39,11 @@ interface AppFieldsProps {
 }
 
 /**
- * The fields, posted as `name`, `kind` (new apps only), `access` (`read` or
+ * The fields, posted as `name`, `audience` (`everyone` or `staff`), `kind` (new apps only), `access` (`read` or
  * `write`, which includes reading) and `redirectUris` (one address per line).
  */
 export default function AppFields({ app = undefined }: AppFieldsProps) {
-  const t = useTranslations('admin.settings.apps.fields');
+  const t = useTranslations('apps.fields');
   const writes = app?.scopes.includes('write') ?? false;
   return (
     <>
@@ -48,6 +56,19 @@ export default function AppFields({ app = undefined }: AppFieldsProps) {
         autoComplete="off"
         required
       />
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-3 text-sm font-medium text-foreground">{t('audienceLegend')}</legend>
+        {STAFF_APP_AUDIENCES.map((audience) => (
+          <RadioField
+            key={audience}
+            name="audience"
+            value={audience}
+            label={t(audience)}
+            description={t(`${audience}Hint`)}
+            defaultChecked={audience === (app?.audience ?? 'everyone')}
+          />
+        ))}
+      </fieldset>
       {!app && (
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-3 text-sm font-medium text-foreground">{t('kindLegend')}</legend>

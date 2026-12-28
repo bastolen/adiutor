@@ -14,7 +14,7 @@ import { getActor } from '@/server/authz';
 import { ServiceError } from '@/server/errors';
 import { addApp, editApp, removeApp } from '@/server/oauth';
 
-import form from '../../../../../../tests/ui/form';
+import form from '../../../../tests/ui/form';
 import { addAppAction, editAppAction, removeAppAction } from './actions';
 
 vi.mock('next/cache', () => ({ refresh: vi.fn() }));
@@ -48,6 +48,7 @@ describe('addAppAction', () => {
       null,
       form({
         name: 'Adiutor Tests Sync',
+        audience: 'staff',
         kind: 'confidential',
         access: 'write',
         redirectUris: 'https://adiutor.test/callback\r\nhttp://127.0.0.1/callback',
@@ -57,6 +58,7 @@ describe('addAppAction', () => {
     expect(result).toMatchObject({ ok: true, data: { clientId: 'app-id', secret: 'ads_secret' } });
     expect(addApp).toHaveBeenCalledExactlyOnceWith({ name: 'app context' }, ACTOR, {
       name: 'Adiutor Tests Sync',
+      audience: 'staff',
       kind: 'confidential',
       scopes: ['read', 'write'],
       redirectUris: ['https://adiutor.test/callback', 'http://127.0.0.1/callback'],
@@ -77,6 +79,7 @@ describe('editAppAction', () => {
         form({
           app: 'app-id',
           name: 'Sync',
+          audience: 'everyone',
           access: 'read',
           redirectUris: 'https://adiutor.test/cb',
         }),
@@ -85,6 +88,7 @@ describe('editAppAction', () => {
 
     expect(editApp).toHaveBeenCalledWith({ name: 'app context' }, ACTOR, 'app-id', {
       name: 'Sync',
+      audience: 'everyone',
       scopes: ['read'],
       redirectUris: ['https://adiutor.test/cb'],
     });

@@ -18,7 +18,7 @@ import appContext from '@/server/app-context';
 import { getActor } from '@/server/authz';
 import { addApp, editApp, removeApp, renewAppSecret } from '@/server/oauth';
 
-import confirmFirstIfNeeded from '../../../_people/confirm-grant';
+import confirmFirstIfNeeded from '../_people/confirm-grant';
 
 /** The list's card, where the step-up page comes back to without a `returnTo`. */
 const APPS_CARD = '/admin/settings/integrations#oauth-apps';
@@ -58,7 +58,7 @@ function appPage(formData: FormData): string {
  * Adds an app.
  *
  * @param _previous - The previous result (unused).
- * @param formData - Fields `name`, `kind`, `access` and `redirectUris`.
+ * @param formData - Fields `name`, `audience`, `kind`, `access` and `redirectUris`.
  * @returns Its client ID and its secret (shown once; `null` for an app on a
  *   device), or why it failed.
  */
@@ -71,13 +71,14 @@ export async function addAppAction(
     const { app, secret } = await confirmFirstIfNeeded(formData, APPS_CARD, () =>
       addApp(appContext, actor, {
         name: field(formData, 'name'),
+        audience: field(formData, 'audience'),
         kind: field(formData, 'kind'),
         scopes: scopesOf(formData),
         redirectUris: redirectUrisOf(formData),
       }),
     );
     refresh();
-    const t = await getTranslations('admin.settings.apps.add');
+    const t = await getTranslations('apps.add');
     return { ok: true, message: t('added'), data: { clientId: app.id, secret } };
   });
 }
@@ -86,7 +87,7 @@ export async function addAppAction(
  * Changes an app (never its kind).
  *
  * @param _previous - The previous result (unused).
- * @param formData - Fields `app`, `name`, `access` and `redirectUris`.
+ * @param formData - Fields `app`, `name`, `audience`, `access` and `redirectUris`.
  * @returns A confirmation that says how many people were disconnected, or why it failed.
  */
 export async function editAppAction(
@@ -98,12 +99,13 @@ export async function editAppAction(
     const { disconnected } = await confirmFirstIfNeeded(formData, appPage(formData), () =>
       editApp(appContext, actor, field(formData, 'app'), {
         name: field(formData, 'name'),
+        audience: field(formData, 'audience'),
         scopes: scopesOf(formData),
         redirectUris: redirectUrisOf(formData),
       }),
     );
     refresh();
-    const t = await getTranslations('admin.settings.apps.edit');
+    const t = await getTranslations('apps.edit');
     return { ok: true, message: t('saved', { count: disconnected }) };
   });
 }
@@ -125,7 +127,7 @@ export async function renewAppSecretAction(
       renewAppSecret(appContext, actor, field(formData, 'app')),
     );
     refresh();
-    const t = await getTranslations('admin.settings.apps.renew');
+    const t = await getTranslations('apps.renew');
     return { ok: true, message: t('renewed'), data: { secret } };
   });
 }

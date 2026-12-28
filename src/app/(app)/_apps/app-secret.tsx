@@ -1,7 +1,7 @@
 /**
  * @file What an app's dialogs show once it's added or its secret is renewed:
  * the client ID and, for an app that keeps one, its client secret, once. Its
- * text comes from `admin.settings.apps`.
+ * text comes from `apps`.
  */
 'use client';
 
@@ -30,7 +30,7 @@ interface AppSecretProps {
  * @param props.clientId - The ID.
  */
 function ClientId({ clientId }: { clientId: string }) {
-  const t = useTranslations('admin.settings.apps.created');
+  const t = useTranslations('apps.created');
   return (
     <div className="flex flex-col gap-1.5">
       <p className="text-sm font-medium text-foreground">{t('clientIdLabel')}</p>
@@ -50,7 +50,7 @@ function ClientId({ clientId }: { clientId: string }) {
  * on a device has no secret, so it only gets its ID and Done.
  */
 export default function AppSecret({ done, clientId = undefined, secret, onClose }: AppSecretProps) {
-  const t = useTranslations('admin.settings.apps');
+  const t = useTranslations('apps');
   const tActions = useTranslations('common.actions');
   if (secret === null) {
     return (

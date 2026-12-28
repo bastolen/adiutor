@@ -1,6 +1,6 @@
 /**
  * @file The dialog that changes an app, on its page. Its text comes from
- * `admin.settings.apps`, which the page passes through `ClientMessages`.
+ * `apps`, which the page passes through `ClientMessages`.
  */
 'use client';
 
@@ -8,8 +8,8 @@ import { useTranslations } from 'next-intl';
 
 import ActionDialog from '@/components/ui/action-dialog';
 
-import { editAppAction } from '../actions';
-import AppFields, { type EditedApp } from '../app-fields';
+import { editAppAction } from './actions';
+import AppFields, { type EditedApp } from './app-fields';
 
 /** Props for {@link EditAppDialog}. */
 interface EditAppDialogProps {
@@ -27,7 +27,7 @@ interface EditAppDialogProps {
  * stays in the dialog.
  */
 export default function EditAppDialog({ id, app }: EditAppDialogProps) {
-  const t = useTranslations('admin.settings.apps.edit');
+  const t = useTranslations('apps.edit');
   return (
     <ActionDialog
       action={editAppAction}

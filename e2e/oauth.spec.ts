@@ -98,6 +98,7 @@ test('a staff Admin adds an app and copies its secret, shown once', async ({ pag
   await card.getByRole('button', { name: 'Add app' }).click();
   const dialog = page.getByRole('dialog', { name: 'Add an app' });
   await dialog.getByRole('textbox', { name: 'Name' }).fill(name);
+  await dialog.getByRole('radio', { name: 'Only the staff' }).check();
   await dialog.getByRole('radio', { name: 'Runs on a server, with a secret' }).check();
   await dialog.getByRole('radio', { name: 'Read and write' }).check();
   await dialog.getByRole('textbox', { name: 'Redirect addresses' }).fill('https://adiutor.test/cb');
@@ -115,6 +116,7 @@ test('a staff Admin adds an app and copies its secret, shown once', async ({ pag
   await card.getByRole('link', { name }).click();
   await expect(page).toHaveURL(/\/admin\/settings\/apps\/[\w-]+$/);
   await expect(page.getByRole('main')).toContainText('https://adiutor.test/cb');
+  await expect(page.getByRole('main')).toContainText('Staff only');
   await expectAccessible(page);
 });
 
