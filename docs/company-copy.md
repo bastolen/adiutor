@@ -55,7 +55,8 @@ off. A deactivated company's copy still has them.
 **What never is in the company's copy:** internal notes, priorities, tags, links between requests, the staff's own
 custom fields, earlier versions of texts, and the email addresses of the staff, who show by name
 only, as they do to the company. A request deleted for good isn't in it, and logged time that
-outlived its request is, without the request's number or title. The lists are in the
+outlived its request is, without the request's number or title. The company's own apps
+([decision 0106](decisions/0106-apps-per-company.md)) aren't in it either: they're settings, not its data. The lists are in the
 language whoever asked had then (`company_copy.locale`), and times in the files are in UTC.
 
 ## The staff's copy

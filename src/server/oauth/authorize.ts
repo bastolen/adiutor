@@ -3,7 +3,8 @@
  * 0086): what the consent page at `/oauth/authorize` checks of the app's
  * request, and what allowing or cancelling it does.
  *
- * An unknown or removed app, a redirect address it didn't register, or the
+ * An unknown or removed app, one that isn't for the person (decision 0106,
+ * shown as an unknown one is, so nobody learns of it), a redirect address it didn't register, or the
  * API being off is shown on the page and never sent anywhere (RFC 6749
  * §4.1.2.1): Adiutor only sends people to an app's own addresses. Any other
  * fault goes back to the app as an `error`, with its `state` and the issuer
@@ -14,7 +15,7 @@
  */
 import { and, count, eq, isNull, not } from 'drizzle-orm';
 
-import { oauthApp, oauthCode, oauthGrant, session, user } from '@/db/schema';
+import { company, membership, oauthApp, oauthCode, oauthGrant, session, user } from '@/db/schema';
 import type { ApiScope } from '@/lib/api-tokens';
 import { mustSetUpMfa, needsFreshSignIn, needsRecentConfirmation } from '@/lib/authz/mfa';
 import { firstRow } from '@/lib/defined';
@@ -33,6 +34,7 @@ import { idSchema } from '@/lib/validation';
 import { assertNotSignedInAs } from '../access';
 import type { Actor } from '../actor';
 import { readApiEnabled } from '../api';
+import actorForApp from '../app-actor';
 import { recordEvent } from '../audit';
 import { queueSecurityNotice } from '../auth/security-notices';
 import connectionLive from '../connection-live';
@@ -66,7 +68,12 @@ export interface AuthorizeParams {
 /** A request the person may allow, checked. */
 export interface AuthorizeRequest {
   /** The app. */
-  app: { id: string; name: string };
+  app: {
+    id: string;
+    name: string;
+    /** The company it belongs to, whose data alone it reaches, or `null` for the staff's. */
+    company: { id: string; name: string } | null;
+  };
   /** Where the person goes back to. */
   redirectUri: string;
   /** What the app asks for. */
@@ -79,7 +86,7 @@ export interface AuthorizeRequest {
 
 /** Why the page shows a fault instead of asking. */
 export type AuthorizeRefusal =
-  /** The app isn't registered (or was removed). */
+  /** The app isn't registered (or was removed), or isn't for this person. */
   | 'app'
   /** The redirect address isn't one the app registered. */
   | 'redirect'
@@ -138,11 +145,13 @@ function errorUrl(
  * Checks an authorization request, as the consent page and its actions do.
  *
  * @param ctx - Service context.
+ * @param actor - The person asked, whom the app must be for.
  * @param params - The request's parameters.
  * @returns Whether to ask the person, show a fault, or send them back with an error.
  */
 export async function checkAuthorizeRequest(
   ctx: ServiceContext,
+  actor: Actor,
   params: AuthorizeParams,
 ): Promise<AuthorizeCheck> {
   const clientId = idSchema.safeParse(params.clientId);
@@ -153,11 +162,15 @@ export async function checkAuthorizeRequest(
           name: oauthApp.name,
           scopes: oauthApp.scopes,
           redirectUris: oauthApp.redirectUris,
+          audience: oauthApp.audience,
+          companyId: oauthApp.companyId,
+          companyName: company.name,
         })
         .from(oauthApp)
+        .leftJoin(company, eq(company.id, oauthApp.companyId))
         .where(and(eq(oauthApp.id, clientId.data), isNull(oauthApp.removedAt)))
     : [];
-  if (!app) {
+  if (!app || (await actorForApp(ctx.db, actor, app)).state !== 'ok') {
     return { kind: 'refused', reason: 'app' };
   }
   const redirectUri = params.redirectUri ?? '';
@@ -187,7 +200,14 @@ export async function checkAuthorizeRequest(
   return {
     kind: 'ask',
     request: {
-      app: { id: app.id, name: app.name },
+      app: {
+        id: app.id,
+        name: app.name,
+        company:
+          app.companyId !== null && app.companyName !== null
+            ? { id: app.companyId, name: app.companyName }
+            : null,
+      },
       redirectUri,
       scopes,
       state,
@@ -201,15 +221,17 @@ export async function checkAuthorizeRequest(
  * refused, or sent back with its error.
  *
  * @param ctx - Service context.
+ * @param actor - The person asked.
  * @param params - The request's parameters.
  * @returns The request, or the address that sends the person back with an error.
  * @throws {ServiceError} `invalid` (`errors.oauth.request`) for one the page shows a fault for.
  */
 async function requestToAnswer(
   ctx: ServiceContext,
+  actor: Actor,
   params: AuthorizeParams,
 ): Promise<AuthorizeRequest | { url: string }> {
-  const check = await checkAuthorizeRequest(ctx, params);
+  const check = await checkAuthorizeRequest(ctx, actor, params);
   if (check.kind === 'refused') {
     throw new ServiceError('invalid', 'errors.oauth.request');
   }
@@ -225,8 +247,8 @@ async function requestToAnswer(
  * @param lifetime - How long it lasts.
  * @param code - The code, whose hash is kept.
  * @returns The connection's ID and its audit event.
- * @throws {ServiceError} `invalid` past the most connections, or when the app was removed
- *   or lost a scope it's asked for meanwhile.
+ * @throws {ServiceError} `invalid` past the most connections, or when the app was removed, lost a
+ *   scope it's asked for or is no longer for the person meanwhile.
  */
 async function connect(
   ctx: ServiceContext,
@@ -236,19 +258,49 @@ async function connect(
   code: string,
 ): Promise<{ connectionId: string; auditEventId: string }> {
   return ctx.db.transaction(async (tx) => {
-    // The app is read again, locked against a change: a staff Admin who removes it or takes a
-    // scope away at the same moment (`editApp`, `removeApp`) waits for this connection, then
-    // ends it, or this one waits and sees the change.
+    // The person's row is locked first, so approvals at once take turns and can't pass the cap,
+    // and so does a change that takes them off the staff or out of the company (`setStaffRole`,
+    // `changeMembership`): it ends this connection, or this one sees the change. Not `FOR
+    // UPDATE`: a change to the app that ends the person's earlier connection holds the app's row
+    // and needs a key lock on theirs for its audit event, which would deadlock with this one.
+    const [person] = await tx
+      .select({ platformRole: user.platformRole, deactivatedAt: user.deactivatedAt })
+      .from(user)
+      .where(eq(user.id, actor.id))
+      .for('no key update');
+    const roles = await tx
+      .select({ companyId: membership.companyId, role: membership.role })
+      .from(membership)
+      .where(eq(membership.userId, actor.id));
+    // The app is read again next, locked against a change: whoever removes it, narrows whom it's
+    // for or takes a scope away at the same moment (`editApp`, `removeApp`) waits for this
+    // connection, then ends it, or this one waits and sees the change.
     const [app] = await tx
-      .select({ scopes: oauthApp.scopes })
+      .select({
+        scopes: oauthApp.scopes,
+        audience: oauthApp.audience,
+        companyId: oauthApp.companyId,
+      })
       .from(oauthApp)
       .where(and(eq(oauthApp.id, request.app.id), isNull(oauthApp.removedAt)))
       .for('share');
-    if (!app || !scopesWithin(request.scopes, app.scopes)) {
+    if (
+      !person ||
+      person.deactivatedAt !== null ||
+      !app ||
+      !scopesWithin(request.scopes, app.scopes)
+    ) {
       throw new ServiceError('invalid', 'errors.oauth.request');
     }
-    // The person's row is locked next, so approvals at once take turns and can't pass the cap.
-    await tx.select({ id: user.id }).from(user).where(eq(user.id, actor.id)).for('update');
+    const now = new Date();
+    const asNow = {
+      ...actor,
+      platformRole: person.platformRole ?? null,
+      memberships: Object.fromEntries(roles.map(({ companyId, role }) => [companyId, role])),
+    };
+    if ((await actorForApp(tx, asNow, app)).state !== 'ok') {
+      throw new ServiceError('invalid', 'errors.oauth.request');
+    }
     const [{ live } = { live: 0 }] = await tx
       .select({ live: count() })
       .from(oauthGrant)
@@ -267,7 +319,6 @@ async function connect(
           .from(session)
           .where(eq(session.id, sessionId.data))
       : [];
-    const now = new Date();
     const added = firstRow(
       await tx
         .insert(oauthGrant)
@@ -295,6 +346,7 @@ async function connect(
         action: 'oauth_grant_created',
         actorUserId: actor.id,
         targetUserId: actor.id,
+        companyId: app.companyId,
         details: {
           connection: added.id,
           app: request.app.id,
@@ -341,7 +393,7 @@ export async function approveApp(
   if (!isConnectionLifetime(lifetime)) {
     throw new ServiceError('invalid', 'errors.oauth.lifetime');
   }
-  const request = await requestToAnswer(ctx, params);
+  const request = await requestToAnswer(ctx, actor, params);
   if ('url' in request) {
     return request;
   }
@@ -362,15 +414,17 @@ export async function approveApp(
  * didn't allow it.
  *
  * @param ctx - Service context.
+ * @param actor - The person asked.
  * @param params - The request's parameters.
  * @returns The address that takes the person back to the app.
  * @throws {ServiceError} `invalid` (`errors.oauth.request`) for one the page shows a fault for.
  */
 export async function denyApp(
   ctx: ServiceContext,
+  actor: Actor,
   params: AuthorizeParams,
 ): Promise<{ url: string }> {
-  const request = await requestToAnswer(ctx, params);
+  const request = await requestToAnswer(ctx, actor, params);
   if ('url' in request) {
     return request;
   }

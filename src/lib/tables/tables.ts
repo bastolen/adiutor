@@ -48,6 +48,12 @@ export type FailedJobSort = 'time';
 /** How a webhook's deliveries can be sorted: by when they were made. */
 export type WebhookDeliverySort = 'time';
 
+/**
+ * How the people connected to a company's app can be sorted: by name, by when
+ * they connected it, or by when the app last acted as them.
+ */
+export type AppConnectionSort = 'name' | 'connected' | 'last-used';
+
 /** How the closed days for SLAs can be sorted: by their date. */
 export type SlaClosedDaySort = 'date';
 
@@ -203,6 +209,17 @@ export const WEBHOOK_DELIVERIES_TABLE: TableDefinition<WebhookDeliverySort> = {
   prefix: '',
   defaultSort: 'time',
   sorts: { time: dateSort('time') },
+};
+
+/** The people connected to a company's app, on the app's page (decision 0106): by name. */
+export const APP_CONNECTIONS_TABLE: TableDefinition<AppConnectionSort> = {
+  prefix: '',
+  defaultSort: 'name',
+  sorts: {
+    name: textSort('name'),
+    connected: dateSort('connected'),
+    'last-used': dateSort('lastUsed', { desc: 'mostRecentFirst', asc: 'leastRecentFirst' }),
+  },
 };
 
 /**

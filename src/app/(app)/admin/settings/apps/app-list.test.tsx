@@ -24,6 +24,8 @@ function app(changes: Partial<AppView> = {}): AppView {
     id: 'app-1',
     name: 'Procurement sync',
     kind: 'confidential',
+    audience: 'everyone',
+    companyId: null,
     scopes: ['read'],
     redirectUris: ['https://sync.adiutor.dev/callback'],
     secretStart: 'ads_abcd',

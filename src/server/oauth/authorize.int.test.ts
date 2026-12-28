@@ -41,17 +41,19 @@ beforeEach(async () => {
 describe('checkAuthorizeRequest', () => {
   it('asks the person about a request it may answer', async () => {
     const { app } = await registerApp();
+    const person = await freshClient();
     const pair = pkce();
 
     const check = await checkAuthorizeRequest(
       ctx,
+      person,
       authorizeParams(app, pair, { scope: undefined }),
     );
 
     expect(check).toEqual({
       kind: 'ask',
       request: {
-        app: { id: app.id, name: 'Adiutor Tests Sync' },
+        app: { id: app.id, name: 'Adiutor Tests Sync', company: null },
         redirectUri: REDIRECT_URI,
         scopes: ['read'],
         state: 'adiutor-tests-state',
@@ -62,25 +64,31 @@ describe('checkAuthorizeRequest', () => {
 
   it('shows the fault, sending nobody anywhere, for an unknown app, another address or the API off', async () => {
     const { app, admin } = await registerApp();
+    const person = await freshClient();
     const pair = pkce();
 
     expect(
-      await checkAuthorizeRequest(ctx, authorizeParams(app, pair, { clientId: 'not-an-id' })),
+      await checkAuthorizeRequest(
+        ctx,
+        person,
+        authorizeParams(app, pair, { clientId: 'not-an-id' }),
+      ),
     ).toEqual({ kind: 'refused', reason: 'app' });
     expect(
       await checkAuthorizeRequest(
         ctx,
+        person,
         authorizeParams(app, pair, { redirectUri: 'https://adiutor.test/oauth/callback/other' }),
       ),
     ).toEqual({ kind: 'refused', reason: 'redirect' });
     await saveSettings(db, { 'api.enabled': false });
-    expect(await checkAuthorizeRequest(ctx, authorizeParams(app, pair))).toEqual({
+    expect(await checkAuthorizeRequest(ctx, person, authorizeParams(app, pair))).toEqual({
       kind: 'refused',
       reason: 'off',
     });
     await saveSettings(db, { 'api.enabled': true });
     await removeApp(ctx, admin, app.id);
-    expect(await checkAuthorizeRequest(ctx, authorizeParams(app, pair))).toEqual({
+    expect(await checkAuthorizeRequest(ctx, person, authorizeParams(app, pair))).toEqual({
       kind: 'refused',
       reason: 'app',
     });
@@ -88,9 +96,11 @@ describe('checkAuthorizeRequest', () => {
 
   it('takes a loopback address on any port', async () => {
     const { app } = await registerApp('public', { redirectUris: ['http://127.0.0.1/callback'] });
+    const person = await freshClient();
 
     const check = await checkAuthorizeRequest(
       ctx,
+      person,
       authorizeParams(app, pkce(), { redirectUri: 'http://127.0.0.1:51234/callback' }),
     );
 
@@ -99,6 +109,7 @@ describe('checkAuthorizeRequest', () => {
 
   it('sends other faults back to the app, with its state and the issuer', async () => {
     const { app } = await registerApp('confidential', { scopes: ['read'] });
+    const person = await freshClient();
     const pair = pkce();
     /**
      * The error a request goes back with.
@@ -107,7 +118,7 @@ describe('checkAuthorizeRequest', () => {
      * @returns The `error`, `state` and `iss` it's sent back with.
      */
     const errorOf = async (values: Parameters<typeof authorizeParams>[2]) => {
-      const check = await checkAuthorizeRequest(ctx, authorizeParams(app, pair, values));
+      const check = await checkAuthorizeRequest(ctx, person, authorizeParams(app, pair, values));
       if (check.kind !== 'error') {
         throw new Error(`Expected an error, got ${check.kind}`);
       }
@@ -274,7 +285,7 @@ describe('denyApp', () => {
   it('sends the person back, telling the app they did not allow it', async () => {
     const { app } = await registerApp();
 
-    const { url } = await denyApp(ctx, authorizeParams(app, pkce()));
+    const { url } = await denyApp(ctx, await freshClient(), authorizeParams(app, pkce()));
 
     expect(Object.fromEntries(new URL(url).searchParams)).toEqual({
       error: 'access_denied',

@@ -526,6 +526,13 @@
       "when": 1797945134516,
       "tag": "0074_company_deletion",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1798452332835,
+      "tag": "0075_company_oauth_apps",
+      "breakpoints": true
     }
   ]
 }

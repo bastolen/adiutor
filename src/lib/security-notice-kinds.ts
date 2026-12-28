@@ -33,6 +33,7 @@ export const SECURITY_NOTICE_KINDS = [
   'api_token_revoked',
   'app_connected',
   'app_disconnected',
+  'app_disconnected_by_company',
   'app_token_reused',
 ] as const;
 

@@ -20,7 +20,9 @@
       "title": "Title",
       "dueDate": "Due date",
       "openTasks": "Open tasks",
-      "overdue": "Overdue"
+      "overdue": "Overdue",
+      "connected": "Connected",
+      "lastUsed": "Last used"
     },
     "directions": {
       "aToZ": "A to Z",

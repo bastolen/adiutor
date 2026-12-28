@@ -169,8 +169,10 @@ import {
   addApp,
   approveApp,
   disconnect,
+  disconnectFromApp,
   editApp,
   getApp,
+  listAppConnections,
   listApps,
   listOwnConnections,
   listUserConnections,
@@ -587,6 +589,8 @@ interface World {
    * connection of the acting user's and one of the outsider's (decision 0086).
    */
   oauth: { app: string; removable: string; ownConnection: string; othersConnection: string };
+  /** An app of each company's own (decision 0106), with a connection of the outsider's to it. */
+  companyApps: Record<'own' | 'other', { app: string; connection: string }>;
   /**
    * The keys of two projects (decision 0088): one company A has Work access to, with the acting
    * user one of its staff members when they're on the staff, and one only company B has access to.
@@ -2017,6 +2021,46 @@ function listOperations(): Operation[] {
     ],
     ['renew app secret', (w) => renewAppSecret(ctx, w.actor, w.oauth.app)],
     ['remove app', (w) => removeApp(ctx, w.actor, w.oauth.removable)],
+    ...((['own', 'other'] as const).flatMap((which) => [
+      [`list company apps (${which})`, (w: World) => listApps(ctx, w.actor, w[which].id)],
+      [
+        `view company app (${which})`,
+        (w: World) => getApp(ctx, w.actor, w.companyApps[which].app, w[which].id),
+      ],
+      [
+        `list who is connected to a company app (${which})`,
+        (w: World) =>
+          listAppConnections(ctx, w.actor, {
+            company: w[which].id,
+            app: w.companyApps[which].app,
+          }),
+      ],
+      [
+        `add company app (${which})`,
+        (w: World) => addApp(ctx, w.actor, { ...NEW_APP, kind: 'confidential' }, w[which].id),
+      ],
+      [
+        `change company app (${which})`,
+        (w: World) => editApp(ctx, w.actor, w.companyApps[which].app, NEW_APP, w[which].id),
+      ],
+      [
+        `renew company app secret (${which})`,
+        (w: World) => renewAppSecret(ctx, w.actor, w.companyApps[which].app, w[which].id),
+      ],
+      [
+        `disconnect someone from a company app (${which})`,
+        (w: World) =>
+          disconnectFromApp(ctx, w.actor, {
+            company: w[which].id,
+            app: w.companyApps[which].app,
+            connection: w.companyApps[which].connection,
+          }),
+      ],
+      [
+        `remove company app (${which})`,
+        (w: World) => removeApp(ctx, w.actor, w.companyApps[which].app, w[which].id),
+      ],
+    ]) satisfies [string, (w: World) => Promise<unknown>][]),
     ['list own apps', (w) => listOwnConnections(ctx, w.actor)],
     [
       'allow an app',
@@ -2660,6 +2704,12 @@ const READS: ReadonlySet<string> = new Set([
   "list a user's API tokens",
   'list apps',
   'view app',
+  'list company apps (own)',
+  'list company apps (other)',
+  'view company app (own)',
+  'view company app (other)',
+  'list who is connected to a company app (own)',
+  'list who is connected to a company app (other)',
   'list own apps',
   "list a user's apps",
   'view company hours (own)',
@@ -3305,6 +3355,23 @@ const EXPECTED: Record<string, string> = {
   'change app': 'FFFFFFA',
   'renew app secret': 'FFFFFFA',
   'remove app': 'FFFFFFA',
+  // A company's own apps (decision 0106) are its Admins' and staff Admins', like a copy of its data.
+  'list company apps (own)': 'FFAFFFA',
+  'list company apps (other)': 'NNNFFFA',
+  'view company app (own)': 'FFAFFFA',
+  'view company app (other)': 'NNNFFFA',
+  'list who is connected to a company app (own)': 'FFAFFFA',
+  'list who is connected to a company app (other)': 'NNNFFFA',
+  'add company app (own)': 'FFAFFFA',
+  'add company app (other)': 'NNNFFFA',
+  'change company app (own)': 'FFAFFFA',
+  'change company app (other)': 'NNNFFFA',
+  'renew company app secret (own)': 'FFAFFFA',
+  'renew company app secret (other)': 'NNNFFFA',
+  'disconnect someone from a company app (own)': 'FFAFFFA',
+  'disconnect someone from a company app (other)': 'NNNFFFA',
+  'remove company app (own)': 'FFAFFFA',
+  'remove company app (other)': 'NNNFFFA',
   'list own apps': 'AAAAAAA',
   'allow an app': 'AAAAAAA',
   'disconnect own app': 'AAAAAAA',
@@ -3880,6 +3947,42 @@ async function storeOAuth(userId: string, outsider: string): Promise<World['oaut
 }
 
 /**
+ * Stores an app of a company's own and a connection to it.
+ *
+ * @param companyId - The company.
+ * @param person - Whose connection.
+ * @returns The app's and the connection's IDs.
+ */
+async function storeCompanyApp(
+  companyId: string,
+  person: string,
+): Promise<World['companyApps']['own']> {
+  const app = firstRow(
+    await db
+      .insert(oauthApp)
+      .values({
+        ...NEW_APP,
+        scopes: ['read'],
+        kind: 'confidential',
+        audience: 'company',
+        companyId,
+        secretHash: `matrix-company-${companyId}`,
+        secretStart: 'ads_matr',
+      })
+      .returning({ id: oauthApp.id }),
+    'the company’s app',
+  ).id;
+  const connection = firstRow(
+    await db
+      .insert(oauthGrant)
+      .values({ appId: app, userId: person, scopes: ['read'] })
+      .returning({ id: oauthGrant.id }),
+    'the connection to it',
+  ).id;
+  return { app, connection };
+}
+
+/**
  * Creates the world for one role.
  *
  * @param role - The role to act as.
@@ -4073,6 +4176,10 @@ async function createWorld(role: MatrixRole): Promise<World> {
       others: await storeApiToken(outsider),
     },
     oauth: await storeOAuth(actor.id, outsider),
+    companyApps: {
+      own: await storeCompanyApp(own.id, outsider),
+      other: await storeCompanyApp(other.id, outsider),
+    },
     projects: await storeMatrixProjects(actor, outsider, ownAdmin, own.id, other.id),
     raiseFor: {
       own: await raiseForKey(own.id, ownAdmin),

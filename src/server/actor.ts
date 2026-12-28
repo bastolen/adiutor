@@ -169,6 +169,20 @@ export interface Actor {
    * one company to them while it's deactivated (`closedToMembers`).
    */
   readsForCopyOf?: string;
+  /**
+   * The one company this actor counts in (decision 0106): set only on whom a
+   * company's app acts as (`actorForApp`), whose staff role and other
+   * memberships are left out, and never by {@link loadActor}. A change that
+   * reads their rights again keeps to it (`assertStillManages`).
+   */
+  onlyCompany?: string;
+  /**
+   * Whether the person behind an actor kept to one company (`onlyCompany`) works
+   * on requests as staff. Without their staff role they'd look like anyone at
+   * the company, so what the staff may never do there, answering the
+   * solution they send (`answerSolution`), is refused by this.
+   */
+  worksOnRequestsAsStaff?: boolean;
 }
 
 /**

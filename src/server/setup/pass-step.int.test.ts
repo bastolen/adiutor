@@ -5,7 +5,7 @@
  */
 import { describe, expect, it, onTestFinished } from 'vitest';
 
-import { brandImage, oauthApp } from '@/db/schema';
+import { brandImage, company, oauthApp } from '@/db/schema';
 import { env } from '@/lib/env';
 import { OPTIONAL_STEP_KEYS, type OptionalStepKey, type SetupGuide } from '@/lib/setup';
 import { environmentCredentials } from '@/lib/sign-in/providers';
@@ -223,12 +223,25 @@ describe('isSetupStepSet', () => {
     expect(found).toEqual([step]);
   });
 
-  it("counts neither someone's own reply, a removed app, someone without a role, nor a revoked invitation", async () => {
+  it("counts neither someone's own reply, a removed app or a company's, someone without a role, nor a revoked invitation", async () => {
     const actor = await admin();
     await addSavedReply(ctx, actor, { title: 'Thanks', body: 'Hi' });
     const { app } = await registerApp(actor);
     await removeApp(ctx, actor, app.id);
-    await expect(db.$count(oauthApp)).resolves.toBe(1);
+    // A company's own app is its Admins' doing, and the step doesn't show it.
+    const own = await createCompany(db);
+    await addApp(
+      ctx,
+      actor,
+      {
+        name: 'Adiutor Tests own app',
+        kind: 'public',
+        scopes: ['read'],
+        redirectUris: ['https://app.adiutor.test/callback'],
+      },
+      own.id,
+    );
+    await expect(db.$count(oauthApp)).resolves.toBe(2);
     await createUser(db, 'pat@adiutor.test');
     await inviteByEmail(ctx, actor, {
       companyId: null,
@@ -239,6 +252,7 @@ describe('isSetupStepSet', () => {
     await revokeInvitation(ctx, actor, { companyId: null, invitationId: items[0]?.id ?? '' });
 
     await expect(isSetupStepSet(ctx, actor, 'extras')).resolves.toBe(false);
+    await db.delete(company);
     await expect(isSetupStepSet(ctx, actor, 'people')).resolves.toBe(false);
   });
 

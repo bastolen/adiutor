@@ -75,6 +75,7 @@ describe('database rules', () => {
     'job_run_status_valid',
     'job_run_trigger_valid',
     'job_state_last_status_valid',
+    'oauth_app_audience_valid',
     'oauth_app_kind_valid',
     'oauth_app_scopes_valid',
     'oauth_grant_scopes_valid',

@@ -81,7 +81,7 @@ export default async function ConsentStep({
     requestStaffName(),
   ]);
   const params = paramsFromQuery(query);
-  const check = await checkAuthorizeRequest(appContext, params);
+  const check = await checkAuthorizeRequest(appContext, actor, params);
   if (check.kind === 'error') {
     redirect(check.url);
   }
@@ -90,8 +90,14 @@ export default async function ConsentStep({
   }
   const { request } = check;
   const writes = request.scopes.includes('write');
+  // A company's app says whose it is, and that it reaches that company alone.
+  const company = request.app.company?.name;
+  let may = writes ? t('mayWrite', { staff }) : t('mayRead', { staff });
+  if (company !== undefined) {
+    may = writes ? t('mayWriteCompany', { company }) : t('mayReadCompany', { company });
+  }
   // Not allowing it changes nothing here: the link goes straight back to the app.
-  const { url: denyUrl } = await denyApp(appContext, params);
+  const { url: denyUrl } = await denyApp(appContext, actor, params);
 
   return (
     <RecentConfirmationProvider
@@ -103,7 +109,11 @@ export default async function ConsentStep({
         <IconTile icon={AppWindow} tone="primary" size="lg" />
         <AuthHeading
           title={t('heading', { app: request.app.name })}
-          description={t('description', { staff })}
+          description={
+            company === undefined
+              ? t('description', { staff })
+              : t('descriptionCompany', { company })
+          }
         />
         <dl className="flex flex-col gap-4 text-sm">
           <div>
@@ -114,9 +124,7 @@ export default async function ConsentStep({
           </div>
           <div>
             <dt className="font-medium text-foreground">{t('mayLabel')}</dt>
-            <dd className="text-muted-foreground">
-              {writes ? t('mayWrite', { staff }) : t('mayRead', { staff })}
-            </dd>
+            <dd className="wrap-anywhere text-muted-foreground">{may}</dd>
           </div>
           <div>
             <dt className="font-medium text-foreground">{t('returnLabel')}</dt>

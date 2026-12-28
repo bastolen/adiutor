@@ -5,8 +5,9 @@
  * the API reads no cookie. A token is refused while the API is off, once
  * it's revoked or expired, and when its owner is deactivated or lacks the MFA
  * their role requires; an app's token (decision 0086) also once its
- * connection has ended or its app was removed. Every refusal looks the same to
- * the caller.
+ * connection has ended or its app was removed, and while the app isn't for its
+ * owner (decision 0106). A company's app acts as its owner in that company
+ * alone. Every refusal looks the same to the caller.
  */
 import { and, eq, gt, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 
@@ -15,6 +16,7 @@ import { API_TOKEN_PREFIX, type ApiScope } from '@/lib/api-tokens';
 import { mustSetUpMfa } from '@/lib/authz/mfa';
 
 import { type Actor, loadActor } from '../actor';
+import actorForApp from '../app-actor';
 import connectionLive from '../connection-live';
 import type { ServiceContext } from '../context';
 import { readApiEnabled } from './setting';
@@ -28,7 +30,10 @@ const LAST_USED_EVERY_MS = 60_000;
 
 /** A call's token and the owner it acts as. */
 export interface ApiCaller {
-  /** The token's owner, as they are now, without a session. */
+  /**
+   * The token's owner, as they are now, without a session; for a company's app, only as someone
+   * at that company (`actorForApp`).
+   */
   actor: Actor;
   /** The token. */
   token: {
@@ -70,7 +75,8 @@ export function bearerToken(header: string | null): string | null {
  * @param ctx - Service context.
  * @param header - The call's `Authorization` header.
  * @returns The caller, or `null` when the call doesn't count: no token, an unknown, revoked or
- *   expired one, the API off, or an owner who is deactivated, gone or lacks required MFA.
+ *   expired one, the API off, an owner who is deactivated, gone or lacks required MFA, or an
+ *   app that isn't for them or whose company is deactivated.
  */
 export async function callerOf(
   ctx: ServiceContext,
@@ -92,6 +98,8 @@ export async function callerOf(
         grantId: apiToken.grantId,
         appId: oauthApp.id,
         appName: oauthApp.name,
+        audience: oauthApp.audience,
+        companyId: oauthApp.companyId,
       })
       .from(apiToken)
       .leftJoin(oauthGrant, eq(oauthGrant.id, apiToken.grantId))
@@ -112,9 +120,23 @@ export async function callerOf(
   if (!enabled || !found) {
     return null;
   }
-  const actor = await loadActor(ctx.db, found.userId);
-  if (!actor || actor.deactivatedAt !== null || mustSetUpMfa(actor)) {
+  const owner = await loadActor(ctx.db, found.userId);
+  if (!owner || owner.deactivatedAt !== null || mustSetUpMfa(owner)) {
     return null;
+  }
+  let actor = owner;
+  if (found.grantId !== null) {
+    const asApp =
+      found.audience === null
+        ? null
+        : await actorForApp(ctx.db, owner, {
+            audience: found.audience,
+            companyId: found.companyId,
+          });
+    if (asApp?.state !== 'ok') {
+      return null;
+    }
+    actor = asApp.actor;
   }
   // At most once a minute, so a busy tool doesn't write on every call.
   await ctx.db

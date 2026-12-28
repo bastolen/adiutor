@@ -192,7 +192,9 @@ an MFA reset, signing out everywhere, deactivating, reactivating and deleting an
 changes, a changed company role and a removal from a company, the pauses after too many wrong
 passwords (`password_sign_in_paused`) or codes (`two_factor_locked`), a staff member signing in
 as the recipient (`impersonation_started`), and an access token made, or one revoked by a staff Admin
-(`api_token_created`, `api_token_revoked`, see [API](api.md)). Each kind's subject, heading
+(`api_token_created`, `api_token_revoked`, see [API](api.md)), and an app connected, or disconnected by a
+staff Admin, by an Admin of the company it belongs to, or because a token of it was used twice
+(`app_connected`, `app_disconnected`, `app_disconnected_by_company`, `app_token_reused`). Each kind's subject, heading
 and text are ICU messages in `emails.securityNotice.<kind>`, and the footer and the advice for when
 it wasn't them are `select`s on the kind (`reason`, `ifNotYou`). The advice follows who can have
 made the change: one the recipient can make themself ends with what to do if it wasn't them (reset
