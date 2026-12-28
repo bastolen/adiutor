@@ -12,8 +12,11 @@ import { randomUUID } from 'node:crypto';
 import { type Page } from '@playwright/test';
 
 import {
+  addOAuthApp,
   findUserId,
+  removeOAuthAppsNamed,
   removeProject,
+  setApi,
   setProjects,
   storeOwnRequest,
   storeProject,
@@ -263,7 +266,7 @@ test('what sits under the name gets a column of its own from 1536px', async ({ p
 });
 
 test('no table scrolls sideways from tablet to desktop widths', async ({ page, putBack }) => {
-  // Fifteen pages at six widths, one after another.
+  // Sixteen pages at six widths, one after another.
   test.setTimeout(180_000);
   const userId = await findUserId(CLIENT_WATCHER.email);
   // The Admin is signed in, so their own page lists at least one device.
@@ -298,6 +301,15 @@ test('no table scrolls sideways from tablet to desktop widths', async ({ page, p
     }),
     PLATFORM_ADMIN.email,
   );
+  // A company's own app, with someone connected to it.
+  const appName = `Adiutor Tests Measured ${key}`;
+  putBack(() => setApi(false));
+  putBack(() => removeOAuthAppsNamed(appName));
+  await setApi(true);
+  const appId = await addOAuthApp(appName, 'http://127.0.0.1/callback', {
+    company: COMPANY_SLUG,
+    connectedBy: CLIENT_WATCHER.email,
+  });
   // The staff member with no name and a long address is the widest row.
   const paths = [
     '/admin/users',
@@ -305,6 +317,7 @@ test('no table scrolls sideways from tablet to desktop widths', async ({ page, p
     '/admin/settings/staff',
     '/admin/companies',
     membersPath,
+    `/companies/${COMPANY_SLUG}/apps/${appId}`,
     `/admin/users/${userId}/companies`,
     `/admin/users/${adminId}/activity`,
     '/account/activity',

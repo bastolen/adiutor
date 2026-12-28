@@ -1464,6 +1464,28 @@ test.describe('in forced-colours mode', () => {
         await expectAccessible(page);
       });
 
+      test('a company’s Apps tab and an app’s page, with someone connected', async ({
+        page,
+        putBack,
+      }) => {
+        const name = 'E2E App looked at';
+        putBack(() => setApi(false));
+        putBack(() => removeOAuthAppsNamed(name));
+        await setApi(true);
+        const id = await addOAuthApp(name, 'http://127.0.0.1/callback', {
+          company: COMPANY_SLUG,
+          connectedBy: CLIENT_WATCHER.email,
+        });
+        await page.goto(`/companies/${COMPANY_SLUG}/apps`);
+        await expect(page.getByRole('link', { name })).toBeVisible();
+        await expectAccessible(page);
+        await page.goto(`/companies/${COMPANY_SLUG}/apps/${id}`);
+        await expect(page.getByRole('region', { name: 'Connected people' })).toContainText(
+          CLIENT_WATCHER.name,
+        );
+        await expectAccessible(page);
+      });
+
       test('the hours report, with a bundle of reserved hours', async ({ page, putBack }) => {
         putBack(() => setLoggingTime(false));
         putBack(() => removeBundles(COMPANY_SLUG));

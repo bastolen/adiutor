@@ -20,6 +20,7 @@ import { getApp } from '@/server/oauth';
 import { globalPermissionMetadata } from '@/server/page-metadata';
 
 import AppDetailsCard from '../../../../_apps/app-details-card';
+import { appCardPath, appPath } from '../../../../_apps/paths';
 import RemoveAppCard from '../../../../_apps/remove-app-card';
 
 /**
@@ -51,14 +52,14 @@ async function AppSettings({ params }: { params: Promise<{ appId: string }> }) {
     <ClientMessages namespaces={['apps']}>
       <RecentConfirmationProvider
         required={actor.canConfirmSessions}
-        returnTo={`/admin/settings/apps/${encodeURIComponent(app.id)}`}
+        returnTo={appPath(null, app.id)}
         {...confirmationWindow(actor.mfaConfirmedUntil)}
       >
-        <TextLink href="/admin/settings/integrations#oauth-apps" className="self-start text-sm">
+        <TextLink href={appCardPath(null)} className="self-start text-sm">
           {t('back')}
         </TextLink>
-        <AppDetailsCard app={app} />
-        <RemoveAppCard app={{ id: app.id, name: app.name }} />
+        <AppDetailsCard app={app} company={null} />
+        <RemoveAppCard app={{ id: app.id, name: app.name }} company={null} />
       </RecentConfirmationProvider>
     </ClientMessages>
   );

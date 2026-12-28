@@ -327,6 +327,7 @@
       "kind": "Elige dónde funciona la app.",
       "scopes": "Elige lo que puede pedir la app.",
       "audience": "Elige para quién es la app.",
+      "audienceChanged": "Alguien cambió mientras tanto para quién es esta app. Cierra este cuadro para verlo y vuelve a editar la app.",
       "redirectUris": "Añade de 1 a {max, number} direcciones de retorno, una por línea.",
       "redirectUri": "{problem, select, fragment {{address} tiene un fragmento (#), y una dirección de retorno no puede tenerlo.} credentials {{address} contiene un nombre o una contraseña, y una dirección de retorno no puede tenerlos.} insecure {{address} usa http, que solo puede usar una dirección de loopback (127.0.0.1 o [::1]). Usa https.} scheme {{address} usa un esquema que esta app no puede usar: una app en un servidor usa https, y una app en un dispositivo también puede usar su propio esquema con un punto, como dev.adiutor.sync:/callback.} other {{address} no es una dirección completa, como https://adiutor.dev/callback.}}",
       "tooManyApps": "Hay {count, number} apps registradas, el máximo posible. Quita primero una que ya no se use.",

@@ -237,7 +237,7 @@ async function Integrations({ actor }: { actor: Actor }) {
               />
             </ListRow>
             <ListRow name={tApps('card.title')} items={apps}>
-              <AddAppDialog />
+              <AddAppDialog company={null} />
             </ListRow>
             <ApiRow on={apiOn} name={t('api.title')} note={t('api.description')} />
           </SettingList>

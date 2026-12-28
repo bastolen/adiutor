@@ -23,16 +23,19 @@ import RenewSecretDialog from './renew-secret-dialog';
  *
  * @param props - Component props.
  * @param props.app - The app.
+ * @param props.company - The company's URL name, or `null` for an app of the staff's.
  */
-export default function AppDetailsCard({ app }: { app: AppView }) {
+export default function AppDetailsCard({ app, company }: { app: AppView; company: string | null }) {
   const t = useTranslations('apps');
   return (
     <Card
-      id="app"
+      // Both kinds of app page can be kept in the browser at once.
+      id={company === null ? 'app' : 'company-app'}
       title={app.name}
       description={t('page.detailsDescription')}
       actions={
         <EditAppDialog
+          company={company}
           id={app.id}
           app={{
             name: app.name,
@@ -51,7 +54,9 @@ export default function AppDetailsCard({ app }: { app: AppView }) {
         >
           <CopyButton value={app.id} label={t('page.copyClientId')} size="sm" />
         </SettingRow>
-        <SettingRow name={t('page.audience')} value={t(`audience.${app.audience}`)} />
+        {app.audience !== 'company' && (
+          <SettingRow name={t('page.audience')} value={t(`audience.${app.audience}`)} />
+        )}
         <SettingRow name={t('page.kind')} value={t(`kind.${app.kind}`)} />
         <SettingRow
           name={t('page.access')}
@@ -81,7 +86,7 @@ export default function AppDetailsCard({ app }: { app: AppView }) {
               : t('page.secretStart', { start: app.secretStart })
           }
         >
-          {app.kind === 'confidential' && <RenewSecretDialog id={app.id} />}
+          {app.kind === 'confidential' && <RenewSecretDialog company={company} id={app.id} />}
         </SettingRow>
         <SettingRow name={t('page.added')} value={<RelativeTime date={app.createdAt} />} />
       </SettingList>

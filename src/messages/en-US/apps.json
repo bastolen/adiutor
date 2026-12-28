@@ -11,8 +11,7 @@
     "connections": "{count, plural, =0 {No one has connected it} one {1 person has connected it} other {# people have connected it}}",
     "audience": {
       "everyone": "For everyone",
-      "staff": "Staff only",
-      "company": "For the company"
+      "staff": "Staff only"
     },
     "kind": {
       "confidential": "Runs on a server",
@@ -40,6 +39,7 @@
       "accessReadHint": "It may ask to read what the person who allows it can read.",
       "accessWrite": "Read and write",
       "accessWriteHint": "It may also ask to raise requests, reply, change statuses, answer solutions, add notes and log time for them, as far as they may.",
+      "accessWriteHintCompany": "It may also ask to raise requests, reply, change statuses and answer solutions for them, as far as they may.",
       "redirectLabel": "Redirect addresses",
       "redirectHint": "One per line, at most {max, number}. Use https, or http://127.0.0.1 for a tool on the same device. An app on a device may also use its own scheme, like dev.adiutor.sync:/callback. People are only sent back to exactly these addresses."
     },
@@ -83,6 +83,7 @@
       "button": "Edit",
       "title": "Edit {name}",
       "description": "Taking away Read and write disconnects the people who allowed the app to write. Making it staff only disconnects everyone who isn’t on the staff. Other changes apply from now on.",
+      "descriptionCompany": "Taking away Read and write disconnects the people who allowed the app to write. Other changes apply from now on.",
       "confirm": "Save",
       "saved": "{count, plural, =0 {App saved.} one {App saved. 1 person was disconnected.} other {App saved. # people were disconnected.}}"
     },
@@ -99,6 +100,41 @@
       "description": "Everyone who connected this app is disconnected at once, and it can’t ask for access again. This can’t be undone.",
       "confirm": "Remove app",
       "removedToast": "App removed."
+    },
+    "company": {
+      "title": "Apps",
+      "description": "Apps that only people at {company} can connect to their own account. Each person allows an app themselves. It reaches only what they see at {company}, and never does more than they may there.",
+      "summary": "{kind} · {access}",
+      "empty": "No apps yet. Add one when a tool should work with the requests of {company}.",
+      "deactivated": "While the company is deactivated its apps are paused, and none can be added. They work again once it’s reactivated."
+    },
+    "people": {
+      "title": "Connected people",
+      "rows": "people",
+      "description": "Everyone who allowed this app. They’re told by email when you disconnect them. A connection ends by itself after {days, plural, one {# day} other {# days}} without use.",
+      "empty": {
+        "title": "No one has connected it",
+        "description": "People connect it from the app itself."
+      },
+      "columns": {
+        "name": "Name",
+        "access": "Allowed",
+        "connected": "Connected",
+        "lastUsed": "Last used",
+        "actions": "Actions"
+      },
+      "unnamed": "Someone without a name",
+      "connected": "Connected {date}",
+      "lastUsed": "Last used {date}",
+      "endsOn": "Ends {date}",
+      "endsNever": "Until disconnected",
+      "disconnect": "Disconnect",
+      "disconnectNamed": "Disconnect {name}",
+      "disconnectTitle": "Disconnect {name}?",
+      "disconnectDescription": "{app} can no longer act as {name}. They’re told by email, and can connect it again from the app.",
+      "disconnectYouDescription": "{app} can no longer act as you. You can connect it again from the app.",
+      "disconnected": "{name} is disconnected.",
+      "disconnectedPlain": "Person disconnected."
     }
   }
 }

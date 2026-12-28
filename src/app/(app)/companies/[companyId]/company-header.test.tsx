@@ -56,18 +56,20 @@ describe('CompanyHeader', () => {
       'requests:view',
       'requests:view-internal',
       'members:view',
+      'company:apps',
       'company:copy',
       'company:update',
       'hours:view',
     ]);
     const staff = { company: COMPANY, permissions, role: null };
-    render(<CompanyHeader {...staff} slaTab hoursTab />);
+    render(<CompanyHeader {...staff} slaTab hoursTab appsTab />);
 
     expect(tabs()).toEqual([
       ['Requests', '/companies/adiutor-tests'],
       ['SLA', '/companies/adiutor-tests/sla'],
       ['Hours', '/companies/adiutor-tests/hours'],
       ['Members', '/companies/adiutor-tests/members'],
+      ['Apps', '/companies/adiutor-tests/apps'],
       ['Data', '/companies/adiutor-tests/data'],
       ['Settings', '/companies/adiutor-tests/settings'],
     ]);
@@ -79,7 +81,7 @@ describe('CompanyHeader', () => {
       permissions: new Set<Permission>(['requests:view', 'hours:view']),
       role: null,
     };
-    const { unmount } = render(<CompanyHeader {...staff} slaTab hoursTab={false} />);
+    const { unmount } = render(<CompanyHeader {...staff} slaTab hoursTab={false} appsTab />);
     expect(tabs().map(([name]) => name)).toEqual(['Requests', 'SLA']);
     unmount();
 
@@ -89,6 +91,7 @@ describe('CompanyHeader', () => {
         permissions={new Set<Permission>(['requests:view'])}
         slaTab
         hoursTab
+        appsTab
       />,
     );
     expect(tabs().map(([name]) => name)).toEqual(['Requests', 'SLA']);
@@ -100,12 +103,14 @@ describe('CompanyHeader', () => {
       permissions: new Set<Permission>(['requests:view']),
       role: 'watcher' as const,
     };
-    const { unmount } = render(<CompanyHeader {...watcher} slaTab={false} hoursTab={false} />);
+    const { unmount } = render(
+      <CompanyHeader {...watcher} slaTab={false} hoursTab={false} appsTab />,
+    );
     // One tab is no tabs at all.
     expect(screen.queryByRole('navigation', { name: 'Company sections' })).not.toBeInTheDocument();
     unmount();
 
-    render(<CompanyHeader {...watcher} slaTab hoursTab={false} />);
+    render(<CompanyHeader {...watcher} slaTab hoursTab={false} appsTab />);
     expect(tabs()).toEqual([
       ['Requests', '/companies/adiutor-tests'],
       ['SLA', '/companies/adiutor-tests/sla'],
@@ -123,15 +128,41 @@ describe('CompanyHeader', () => {
       ]),
       role: 'admin' as const,
     };
-    const { unmount } = render(<CompanyHeader {...admin} slaTab={false} hoursTab={false} />);
+    const { unmount } = render(
+      <CompanyHeader {...admin} slaTab={false} hoursTab={false} appsTab />,
+    );
     expect(tabs().map(([name]) => name)).toEqual(['Requests', 'Members']);
     unmount();
 
-    render(<CompanyHeader {...admin} slaTab={false} hoursTab />);
+    render(<CompanyHeader {...admin} slaTab={false} hoursTab appsTab />);
     expect(tabs()).toEqual([
       ['Requests', '/companies/adiutor-tests'],
       ['Hours', '/companies/adiutor-tests/hours'],
       ['Members', '/companies/adiutor-tests/members'],
     ]);
+  });
+
+  it('leaves the Apps tab out while the API is off, or without the permission', () => {
+    const admin = {
+      company: COMPANY,
+      permissions: new Set<Permission>(['requests:view', 'members:view', 'company:apps']),
+      role: 'admin' as const,
+    };
+    const { unmount } = render(
+      <CompanyHeader {...admin} slaTab={false} hoursTab={false} appsTab={false} />,
+    );
+    expect(tabs().map(([name]) => name)).toEqual(['Requests', 'Members']);
+    unmount();
+
+    render(
+      <CompanyHeader
+        {...admin}
+        permissions={new Set<Permission>(['requests:view', 'members:view'])}
+        slaTab={false}
+        hoursTab={false}
+        appsTab
+      />,
+    );
+    expect(tabs().map(([name]) => name)).toEqual(['Requests', 'Members']);
   });
 });

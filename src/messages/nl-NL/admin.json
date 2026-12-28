@@ -264,7 +264,8 @@
         "disconnectTitle": "{name} ontkoppelen?",
         "disconnectDescription": "{name} kan het account van {user} dan niet meer bereiken. {user} krijgt een e-mail en kan de app opnieuw koppelen vanuit de app zelf.",
         "disconnected": "{name} is ontkoppeld.",
-        "disconnectedPlain": "App ontkoppeld."
+        "disconnectedPlain": "App ontkoppeld.",
+        "company": "Eigen app van {company}"
       }
     },
     "addUser": {

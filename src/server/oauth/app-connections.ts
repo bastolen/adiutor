@@ -28,6 +28,8 @@ export interface AppConnection {
   id: string;
   /** The person's user ID, for the link to their page, only for readers with `users:view`. */
   userId: string | null;
+  /** Whether it's the reader's own: ending it tells nobody by email. */
+  you: boolean;
   /** The person's name, or `null` when they have none to show: never their address. */
   name: string | null;
   /** What they allowed. */
@@ -113,6 +115,7 @@ export async function listAppConnections(
     ...page,
     items: page.items.map((row) => ({
       ...row,
+      you: row.userId === actor.id,
       userId: seesUsers ? row.userId : null,
       name: visibleName(row.name),
     })),

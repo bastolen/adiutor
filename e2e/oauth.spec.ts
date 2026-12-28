@@ -4,7 +4,9 @@
  * from where it's shown once; a Client allows an app on the consent page,
  * which sends them back to it with a code that the app exchanges for the
  * API's tokens, refreshes, and loses on a Disconnect from the Security page;
- * a refresh token used twice ends the connection. The API is off again after
+ * a refresh token used twice ends the connection. A company's Admin adds an
+ * app of the company's own (decision 0106), which a colleague connects, an
+ * outsider can't, and the Admin disconnects again. The API is off again after
  * each test, as on a fresh install, and every app a test adds is removed.
  */
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
@@ -13,9 +15,23 @@ import type { APIRequestContext, Page } from '@playwright/test';
 
 import { defined } from '../src/lib/defined';
 import expectAccessible from './support/axe';
-import { addOAuthApp, removeOAuthAppsNamed, setApi } from './support/db';
+import {
+  addOAuthApp,
+  backdateMfaConfirmation,
+  createCompany,
+  removeOAuthAppsNamed,
+  setApi,
+  storePerson,
+} from './support/db';
 import { PLATFORM_ADMIN, REQUESTS_CLIENT } from './support/fixtures';
-import { signIn, toasts } from './support/helpers';
+import {
+  createFreshAccount,
+  freshAddress,
+  setUpAuthenticator,
+  signIn,
+  toasts,
+  useOwnClientIp,
+} from './support/helpers';
 import { expect, test } from './support/test';
 
 /** Where the test's app on a device listens, which the browser never reaches. */
@@ -225,4 +241,139 @@ test('a refresh token used twice ends the connection', async ({ page, putBack, r
   expect(refused.status()).toBe(401);
   await page.goto('/account/security');
   await expect(page.getByRole('region', { name: 'Apps' })).not.toContainText(name);
+});
+
+test('a company’s Admin adds an app that a colleague can connect, and an outsider can’t', async ({
+  browser,
+  page,
+  putBack,
+  request,
+}) => {
+  // Three people, one of them with a new authenticator: room beyond the 30-second default on CI.
+  test.setTimeout(90_000);
+  await setApi(true);
+  const id = randomUUID().slice(0, 8);
+  const name = `Adiutor Tests Desk ${id}`;
+  const slug = `adiutor-tests-apps-${id}`;
+  putBack(() => removeOAuthAppsNamed(name));
+  const companyId = await createCompany({ name: 'Adiutor Tests Apps', slug });
+  const colleague = {
+    name: 'Apps Colleague Tester',
+    email: freshAddress('apps-colleague'),
+    password: 'apps-colleague-password',
+  };
+  await storePerson(colleague, companyId);
+  const adminEmail = freshAddress('apps-admin');
+  await createFreshAccount(page, {
+    companyId,
+    email: adminEmail,
+    name: 'Apps Admin Tester',
+    password: 'apps-admin-password',
+    role: 'admin',
+    landsOn: '/account/security?setup=required',
+  });
+  await setUpAuthenticator(page, 'apps-admin-password');
+
+  // The Admin adds it on the company's Apps tab.
+  await page.goto(`/companies/${slug}`);
+  await page
+    .getByRole('navigation', { name: 'Company sections' })
+    .getByRole('link', { name: 'Apps' })
+    .click();
+  const card = page.getByRole('region', { name: 'Apps' });
+  await expect(card).toContainText('No apps yet');
+  await expectAccessible(page);
+  await card.getByRole('button', { name: 'Add app' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add an app' });
+  await expect(dialog.getByRole('radio', { name: 'Only the staff' })).toHaveCount(0);
+  await dialog.getByRole('textbox', { name: 'Name' }).fill(name);
+  await dialog.getByRole('radio', { name: 'Runs on a device, without a secret' }).check();
+  await dialog.getByRole('radio', { name: 'Read and write' }).check();
+  await dialog.getByRole('textbox', { name: 'Redirect addresses' }).fill(REDIRECT_URI);
+  await expectAccessible(page);
+  await dialog.getByRole('button', { name: 'Add app' }).click();
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(toasts(page)).toContainText('App added.');
+  await card.getByRole('link', { name }).click();
+  await expect(page).toHaveURL(new RegExp(`/companies/${slug}/apps/[\\w-]+$`));
+  const clientId = new URL(page.url()).pathname.split('/').at(-1) ?? '';
+  const people = page.getByRole('region', { name: 'Connected people' });
+  await expect(people).toContainText('No one has connected it');
+
+  // An outsider gets what an unknown app gets.
+  const outsiderContext = await browser.newContext();
+  const outsider = await outsiderContext.newPage();
+  await useOwnClientIp(outsider);
+  await signIn(outsider, REQUESTS_CLIENT);
+  const query = new URLSearchParams({
+    response_type: 'code',
+    client_id: clientId,
+    redirect_uri: REDIRECT_URI,
+    scope: 'read',
+    code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+    code_challenge_method: 'S256',
+  });
+  await outsider.goto(`/oauth/authorize?${query}`);
+  await expect(outsider.getByRole('main')).not.toContainText(name);
+  await expect(outsider.getByRole('button', { name: 'Allow' })).toHaveCount(0);
+  await outsiderContext.close();
+
+  // The colleague connects it, and it acts as them at the company.
+  const colleagueContext = await browser.newContext();
+  const theirs = await colleagueContext.newPage();
+  await useOwnClientIp(theirs);
+  await signIn(theirs, colleague);
+  const { code, verifier } = await allow(theirs, clientId, '30 days');
+  const { body } = await askToken(
+    request,
+    { grant_type: 'authorization_code', code, redirect_uri: REDIRECT_URI, code_verifier: verifier },
+    clientId,
+  );
+  /**
+   * Asks the API who the app acts as.
+   *
+   * @returns The answer.
+   */
+  const me = () =>
+    request.get('/api/v1/me', { headers: { Authorization: `Bearer ${body.access_token}` } });
+  expect((await me()).status()).toBe(200);
+  await theirs.goto('/account/security');
+  await expect(theirs.getByRole('region', { name: 'Apps' })).toContainText(
+    'Adiutor Tests Apps’s own app',
+  );
+  await colleagueContext.close();
+
+  // The Admin sees them by name, never their address, and disconnects them.
+  await page.reload();
+  await expect(people).toContainText(colleague.name);
+  await expect(people).not.toContainText(colleague.email);
+  await expectAccessible(page);
+  // Confirming long ago, editing asks for it first, and comes back to the table as it was.
+  await backdateMfaConfirmation(adminEmail, 20);
+  await page.goto(`/companies/${slug}/apps/${clientId}?sort=connected&dir=asc`);
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(page).toHaveURL((url) =>
+    (url.searchParams.get('callbackURL') ?? '').startsWith(
+      `/companies/${slug}/apps/${clientId}?sort=connected`,
+    ),
+  );
+  await page.goBack();
+
+  await people.getByRole('button', { name: `Disconnect ${colleague.name}` }).click();
+  await page
+    .getByRole('alertdialog', { name: `Disconnect ${colleague.name}?` })
+    .getByRole('button', { name: 'Disconnect' })
+    .click();
+  await expect(toasts(page)).toContainText(`${colleague.name} is disconnected.`);
+  await expect(people).toContainText('No one has connected it');
+  expect((await me()).status()).toBe(401);
+
+  // Removing the app goes back to the list.
+  await page.getByRole('button', { name: 'Remove app' }).click();
+  await page
+    .getByRole('alertdialog', { name: `Remove ${name}?` })
+    .getByRole('button', { name: 'Remove app' })
+    .click();
+  await expect(toasts(page)).toContainText('App removed.');
+  await expect(card).toContainText('No apps yet');
 });

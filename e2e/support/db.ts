@@ -2193,15 +2193,42 @@ export async function revokeApiTokensNamed(name: string): Promise<void> {
  *
  * @param name - Its name, unique to the test.
  * @param redirectUri - The one address people are sent back to.
+ * @param own - For a company's own app (decision 0106).
+ * @param own.company - The company's URL name.
+ * @param own.connectedBy - The address of someone who is connected to it.
  * @returns Its client ID.
  */
-export async function addOAuthApp(name: string, redirectUri: string): Promise<string> {
+export async function addOAuthApp(
+  name: string,
+  redirectUri: string,
+  own?: { company: string; connectedBy: string },
+): Promise<string> {
+  const companyId = own ? await findCompanyId(own.company) : null;
   return withTestDatabase(async (db) => {
-    const rows = await db
-      .insert(schema.oauthApp)
-      .values({ name, kind: 'public', scopes: ['read', 'write'], redirectUris: [redirectUri] })
-      .returning({ id: schema.oauthApp.id });
-    return firstRow(rows, 'the app').id;
+    const { id } = firstRow(
+      await db
+        .insert(schema.oauthApp)
+        .values({
+          name,
+          kind: 'public',
+          audience: companyId === null ? 'everyone' : 'company',
+          companyId,
+          scopes: ['read', 'write'],
+          redirectUris: [redirectUri],
+        })
+        .returning({ id: schema.oauthApp.id }),
+      'the app',
+    );
+    if (own) {
+      const people = await db
+        .select({ id: schema.user.id })
+        .from(schema.user)
+        .where(eq(schema.user.email, own.connectedBy));
+      await db
+        .insert(schema.oauthGrant)
+        .values({ appId: id, userId: firstRow(people, 'the person').id, scopes: ['read'] });
+    }
+    return id;
   });
 }
 

@@ -22,6 +22,7 @@ afterEach(() => {
 const CONNECTION = {
   id: '01890a5d-ac96-774b-bcce-b302099a8057',
   appName: 'Adiutor Sync',
+  company: null,
   changes: false,
   createdAt: new Date('2027-01-05T12:00:00Z'),
   expiresAt: new Date('2027-04-05T12:00:00Z'),
@@ -38,6 +39,7 @@ describe('AppsCard', () => {
     expect(row).toHaveTextContent('Connected');
     expect(row).toHaveTextContent('Ends');
     expect(row).toHaveTextContent('Last used');
+    expect(row).not.toHaveTextContent('own app');
     expect(screen.getByText(/after 90 days without use/)).toBeInTheDocument();
     expect(within(row).getByRole('button', { name: 'Disconnect Adiutor Sync' })).toBeEnabled();
 
@@ -45,8 +47,13 @@ describe('AppsCard', () => {
     expect(screen.getByRole('listitem')).toHaveTextContent('Reads and writes');
     expect(screen.getByRole('listitem')).toHaveTextContent('Until you disconnect it');
 
+    rerender(<AppsCard connections={[{ ...CONNECTION, company: 'Adiutor Tests' }]} />);
+    expect(screen.getByRole('listitem')).toHaveTextContent('Adiutor Tests’s own app');
+
     rerender(<AppsCard connections={[]} />);
-    expect(screen.getByText(/No apps are connected/)).toHaveTextContent(/An app .+ registered/);
+    expect(screen.getByText(/No apps are connected/)).toHaveTextContent(
+      'asks to connect from the app itself',
+    );
   });
 
   it('asks before it disconnects an app', async () => {

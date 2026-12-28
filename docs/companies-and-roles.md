@@ -180,12 +180,17 @@ companies' people) follow its tasks.
   no companies, so the card is their way to a company and from one company to another. Someone
   who is in no company gets no card.
 - **A company's tabs:** **Requests** (its list and board), **SLA** (its SLA: for the staff always,
-  for its people once it has one; see [SLAs](slas.md#a-companys-sla)), **Members** (`members:view`)
-  **Data** (`company:copy`: the company's Admins and the staff Admins, who also see it for a
+  for its people once it has one; see [SLAs](slas.md#a-companys-sla)), **Members** (`members:view`),
+  **Apps** (`company:apps`: the company's Admins and the staff Admins, only while the API is on,
+  `showsCompanyApps`), **Data** (`company:copy`: the company's Admins and the staff Admins, who also see it for a
   deactivated company), and **Settings** (`company:update`); one tab alone shows no tabs. Data makes
   and downloads a copy of the company's data, as a ZIP, with a second step each time; staff Admins
   (`company:copy-staff`) also the staff's copy, with what only the staff see (see
-  [A copy of a company's data](company-copy.md)).
+  [A copy of a company's data](company-copy.md)). Apps (`/companies/<URL name>/apps`) lists the
+  company's own apps ([decision 0106](decisions/0106-apps-per-company.md)) and adds one; each app's
+  page (`/companies/<URL name>/apps/[appId]`) has its controls and who is connected, by name, with
+  **Disconnect**. In a deactivated company the staff Admins still see them, but add none. Both share
+  their cards and dialogs with Settings (`src/app/(app)/_apps`).
 - **Company addresses:** a company's pages are at `/companies/<URL name>` (its `slug`, e.g.
   `/companies/adiutor/members`), and its ID works there too (`getCompanyAccess` takes either; a
   company the user can't see is "not found" either way). The app's links use the URL name; emails

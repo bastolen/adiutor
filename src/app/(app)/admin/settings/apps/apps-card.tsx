@@ -1,6 +1,6 @@
 /**
- * @file The Apps card of Settings' Integrations tab: the apps staff Admins
- * register so that people can connect them to their accounts (decision 0086),
+ * @file The Apps card of Settings' Integrations tab: the staff's own apps, which
+ * people connect to their accounts (decision 0086; a company's are on its Apps tab),
  * with adding one (each app's page stays at `/admin/settings/apps/[appId]`).
  * Staff Admins only (`staff:manage`).
  */
@@ -18,6 +18,7 @@ import { requestStaffName } from '@/server/branding';
 import { listApps } from '@/server/oauth';
 
 import AppList from '../../../_apps/app-list';
+import { appListPath } from '../../../_apps/paths';
 
 /**
  * Loads and shows the apps. Adding one needs a recent second step, so the card
@@ -41,10 +42,10 @@ export default async function AppsCard({ searchParams }: { searchParams: Promise
       {appRemoved && <ToastOnArrival message={t('remove.removedToast')} param="appRemoved" />}
       <RecentConfirmationProvider
         required={actor.canConfirmSessions}
-        returnTo="/admin/settings/integrations"
+        returnTo={appListPath(null)}
         {...confirmationWindow(actor.mfaConfirmedUntil)}
       >
-        <AppList apps={apps} apiOn={apiOn} staff={staff} />
+        <AppList apps={apps} apiOn={apiOn} staff={staff} company={null} />
       </RecentConfirmationProvider>
     </ClientMessages>
   );

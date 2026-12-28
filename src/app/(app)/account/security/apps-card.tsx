@@ -3,8 +3,9 @@
  * person allowed to act as them through the API, each with what it may do,
  * when it was connected, when it ends and when it was last used, and a
  * Disconnect button. Shown only while a staff Admin allows the API. Apps
- * are registered by staff Admins and connect from the app itself, so the
- * card has no button that adds one. Its text comes from
+ * are registered by staff Admins, or by a company's Admins for their company
+ * (decision 0106), and connect from the app itself, so the card has no button
+ * that adds one. Its text comes from
  * `account.security.apps`.
  */
 'use client';
@@ -12,7 +13,6 @@
 import { Plug } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { useStaffName } from '@/components/brand/staff-name';
 import Card from '@/components/ui/card';
 import IconRow from '@/components/ui/icon-row';
 import RowAction from '@/components/ui/row-action';
@@ -28,6 +28,8 @@ export interface AppConnectionRow {
   id: string;
   /** The app's name. */
   appName: string;
+  /** The company whose own app it is, or `null` for one of the staff's. */
+  company: string | null;
   /** Whether the app may change things too (the `write` scope), not only read. */
   changes: boolean;
   /** When the person connected it. */
@@ -47,7 +49,6 @@ export interface AppConnectionRow {
  */
 export default function AppsCard({ connections }: { connections: readonly AppConnectionRow[] }) {
   const t = useTranslations('account.security.apps');
-  const staff = useStaffName();
   const locale = useLocale();
   const timeZone = useReaderTimeZone();
   return (
@@ -59,7 +60,7 @@ export default function AppsCard({ connections }: { connections: readonly AppCon
     >
       {connections.length === 0 ? (
         <p className="border-t border-border px-6 py-4 text-sm text-muted-foreground">
-          {t('none', { staff })}
+          {t('none')}
         </p>
       ) : (
         <ul className="divide-y divide-border border-t border-border">
@@ -85,6 +86,12 @@ export default function AppsCard({ connections }: { connections: readonly AppCon
                 />
               }
             >
+              {connection.company !== null && (
+                <>
+                  {t('company', { company: connection.company })}
+                  {' · '}
+                </>
+              )}
               {connection.changes ? t('changes') : t('reads')}
               {' · '}
               {t('connected', { date: formatDate(connection.createdAt, locale, timeZone) })}

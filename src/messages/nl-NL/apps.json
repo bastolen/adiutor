@@ -2,17 +2,16 @@
   "apps": {
     "card": {
       "title": "Apps",
-      "description": "Apps die mensen met hun eigen account verbinden, zoals een integratie van een bedrijf of een tool die de medewerkers uitdelen. Elke persoon geeft zelf toestemming aan een app, en die doet nooit meer dan diegene mag.",
-      "apiOff": "Apps kunnen pas verbinden als toegangstokens zijn ingeschakeld, verderop op deze pagina.",
+      "description": "Apps die mensen aan hun eigen account koppelen, zoals een integratie van een bedrijf of een tool die de medewerkers uitdelen. Elke persoon geeft zelf toestemming aan een app, en die doet nooit meer dan diegene mag.",
+      "apiOff": "Apps kunnen pas koppelen als toegangstokens zijn ingeschakeld, verderop op deze pagina.",
       "listLabel": "Apps",
       "empty": "Nog geen apps. Voeg er een toe als een tool of integratie namens de mensen die ermee werken bij {staff} moet kunnen."
     },
     "summary": "{audience} · {kind} · {access}",
-    "connections": "{count, plural, =0 {Niemand heeft hem verbonden} one {1 persoon heeft hem verbonden} other {# mensen hebben hem verbonden}}",
+    "connections": "{count, plural, =0 {Niemand heeft hem gekoppeld} one {1 persoon heeft hem gekoppeld} other {# mensen hebben hem gekoppeld}}",
     "audience": {
       "everyone": "Voor iedereen",
-      "staff": "Alleen medewerkers",
-      "company": "Voor het bedrijf"
+      "staff": "Alleen medewerkers"
     },
     "kind": {
       "confidential": "Draait op een server",
@@ -27,9 +26,9 @@
       "nameHint": "Mensen zien deze naam als hun toestemming voor de app wordt gevraagd.",
       "audienceLegend": "Voor wie hij is",
       "everyone": "Iedereen",
-      "everyoneHint": "Iedereen met een account mag hem verbinden.",
+      "everyoneHint": "Iedereen met een account mag hem koppelen.",
       "staff": "Alleen de medewerkers",
-      "staffHint": "Alleen medewerkers mogen hem verbinden. Hij werkt niet meer voor iemand die geen medewerker meer is.",
+      "staffHint": "Alleen medewerkers mogen hem koppelen. Hij werkt niet meer voor iemand die geen medewerker meer is.",
       "kindLegend": "Waar hij draait",
       "confidential": "Draait op een server, met een geheim",
       "confidentialHint": "Een integratie op een server die een geheim kan bewaren. Ze krijgt een clientgeheim, dat één keer wordt getoond.",
@@ -40,13 +39,14 @@
       "accessReadHint": "Hij mag vragen om te lezen wat de persoon die toestemming geeft zelf kan lezen.",
       "accessWrite": "Lezen en schrijven",
       "accessWriteHint": "Hij mag ook vragen om namens hen verzoeken aan te maken, te reageren, statussen te wijzigen, oplossingen te beantwoorden, notities toe te voegen en tijd te registreren, voor zover zij dat mogen.",
+      "accessWriteHintCompany": "Hij mag ook vragen om namens hen verzoeken aan te maken, te reageren, statussen te wijzigen en oplossingen te beantwoorden, voor zover zij dat mogen.",
       "redirectLabel": "Omleidingsadressen",
       "redirectHint": "Eén per regel, hooguit {max, number}. Gebruik https, of http://127.0.0.1 voor een tool op hetzelfde apparaat. Een app op een apparaat mag ook een eigen schema gebruiken, zoals dev.adiutor.sync:/callback. Mensen worden alleen teruggestuurd naar precies deze adressen."
     },
     "add": {
       "button": "App toevoegen",
       "title": "Een app toevoegen",
-      "description": "Een app toevoegen verbindt niemand. Mensen geven er zelf toestemming voor en kunnen die weer intrekken.",
+      "description": "Een app toevoegen koppelt niemand. Mensen geven er zelf toestemming voor en kunnen die weer intrekken.",
       "confirm": "App toevoegen",
       "added": "App toegevoegd."
     },
@@ -71,7 +71,7 @@
       "kind": "Draait op",
       "access": "Mag vragen om",
       "redirects": "Omleidingsadressen",
-      "connections": "Verbonden door",
+      "connections": "Gekoppeld door",
       "added": "Toegevoegd",
       "secret": "Clientgeheim",
       "secretStart": "Begint met {start}",
@@ -82,23 +82,59 @@
     "edit": {
       "button": "Bewerken",
       "title": "{name} bewerken",
-      "description": "Als je Lezen en schrijven wegneemt, worden de mensen losgekoppeld die de app toestemming gaven om te schrijven. Als je de app alleen voor de medewerkers maakt, wordt iedereen losgekoppeld die geen medewerker is. Andere wijzigingen gelden vanaf nu.",
+      "description": "Als je Lezen en schrijven wegneemt, worden de mensen ontkoppeld die de app toestemming gaven om te schrijven. Als je de app alleen voor de medewerkers maakt, wordt iedereen ontkoppeld die geen medewerker is. Andere wijzigingen gelden vanaf nu.",
+      "descriptionCompany": "Als je Lezen en schrijven wegneemt, worden de mensen ontkoppeld die de app toestemming gaven om te schrijven. Andere wijzigingen gelden vanaf nu.",
       "confirm": "Opslaan",
-      "saved": "{count, plural, =0 {App opgeslagen.} one {App opgeslagen. 1 persoon is losgekoppeld.} other {App opgeslagen. # mensen zijn losgekoppeld.}}"
+      "saved": "{count, plural, =0 {App opgeslagen.} one {App opgeslagen. 1 persoon is ontkoppeld.} other {App opgeslagen. # mensen zijn ontkoppeld.}}"
     },
     "renew": {
       "button": "Geheim vernieuwen",
       "title": "Het clientgeheim vernieuwen?",
-      "description": "Het oude geheim werkt meteen niet meer, dus de app kan geen nieuwe toegang krijgen tot hij het nieuwe heeft. Mensen die verbonden zijn, blijven verbonden.",
+      "description": "Het oude geheim werkt meteen niet meer, dus de app kan geen nieuwe toegang krijgen tot hij het nieuwe heeft. Mensen die hem hebben gekoppeld, blijven gekoppeld.",
       "confirm": "Geheim vernieuwen",
       "renewed": "Clientgeheim vernieuwd."
     },
     "remove": {
       "button": "App verwijderen",
       "title": "{name} verwijderen?",
-      "description": "Iedereen die deze app heeft verbonden, wordt meteen losgekoppeld, en hij kan niet opnieuw om toegang vragen. Dit kan niet ongedaan worden gemaakt.",
+      "description": "Iedereen die deze app heeft gekoppeld, wordt meteen ontkoppeld, en hij kan niet opnieuw om toegang vragen. Dit kan niet ongedaan worden gemaakt.",
       "confirm": "App verwijderen",
       "removedToast": "App verwijderd."
+    },
+    "company": {
+      "title": "Apps",
+      "description": "Apps die alleen mensen van {company} aan hun eigen account kunnen koppelen. Elke persoon geeft zelf toestemming aan een app. Die ziet alleen wat diegene bij {company} ziet, en doet nooit meer dan diegene daar mag.",
+      "summary": "{kind} · {access}",
+      "empty": "Nog geen apps. Voeg er een toe als een tool met de verzoeken van {company} moet werken.",
+      "deactivated": "Zolang het bedrijf is gedeactiveerd, zijn de apps ervan gepauzeerd en kun je er geen toevoegen. Ze werken weer zodra het bedrijf opnieuw is geactiveerd."
+    },
+    "people": {
+      "title": "Gekoppelde mensen",
+      "rows": "mensen",
+      "description": "Iedereen die deze app toestemming gaf. Ze krijgen een e-mail als je ze ontkoppelt. Een koppeling eindigt vanzelf na {days, plural, one {# dag} other {# dagen}} zonder gebruik.",
+      "empty": {
+        "title": "Niemand heeft hem gekoppeld",
+        "description": "Mensen koppelen hem vanuit de app zelf."
+      },
+      "columns": {
+        "name": "Naam",
+        "access": "Toegestaan",
+        "connected": "Gekoppeld",
+        "lastUsed": "Laatst gebruikt",
+        "actions": "Acties"
+      },
+      "unnamed": "Iemand zonder naam",
+      "connected": "Gekoppeld op {date}",
+      "lastUsed": "Laatst gebruikt op {date}",
+      "endsOn": "Loopt af op {date}",
+      "endsNever": "Tot de app wordt ontkoppeld",
+      "disconnect": "Ontkoppelen",
+      "disconnectNamed": "{name} ontkoppelen",
+      "disconnectTitle": "{name} ontkoppelen?",
+      "disconnectDescription": "{app} kan dan niet meer namens {name} handelen. Diegene krijgt een e-mail en kan de app opnieuw koppelen vanuit de app zelf.",
+      "disconnectYouDescription": "{app} kan dan niet meer namens jou handelen. Je kunt de app opnieuw koppelen vanuit de app zelf.",
+      "disconnected": "{name} is ontkoppeld.",
+      "disconnectedPlain": "Persoon ontkoppeld."
     }
   }
 }

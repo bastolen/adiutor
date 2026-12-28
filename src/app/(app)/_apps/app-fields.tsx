@@ -1,12 +1,13 @@
 /**
  * @file The fields of an app's form, for adding one and for changing one: its
- * name, who it's for, where it runs (only when adding), what it may ask for and its
- * redirect addresses. Their text comes from `apps.fields`,
- * which the page passes through `ClientMessages`.
+ * name, who it's for (the staff's own apps only), where it runs (only when
+ * adding), what it may ask for and its redirect addresses. Their text comes
+ * from `apps.fields`, which the page passes through `ClientMessages`.
  */
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 
 import RadioField from '@/components/ui/radio-field';
 import TextField from '@/components/ui/text-field';
@@ -36,14 +37,21 @@ export interface EditedApp {
 interface AppFieldsProps {
   /** The app to change; without one, the fields are for a new app, which also picks its kind. */
   app?: EditedApp;
+  /** Whether it's a company's own app, which is always its company's and never works as staff. */
+  forCompany: boolean;
 }
 
 /**
- * The fields, posted as `name`, `audience` (`everyone` or `staff`), `kind` (new apps only), `access` (`read` or
+ * The fields, posted as `name`, `audience` (`everyone` or `staff`, not for a
+ * company's app), `kind` (new apps only), `access` (`read` or
  * `write`, which includes reading) and `redirectUris` (one address per line).
+ * An edit also posts `audienceFrom`, whom the app was for when the form
+ * opened, so that saving never undoes a colleague's change unnoticed.
  */
-export default function AppFields({ app = undefined }: AppFieldsProps) {
+export default function AppFields({ app = undefined, forCompany }: AppFieldsProps) {
   const t = useTranslations('apps.fields');
+  // As the form opened with it, also when the page behind it is refreshed meanwhile.
+  const [audienceFrom] = useState(app?.audience);
   const writes = app?.scopes.includes('write') ?? false;
   return (
     <>
@@ -56,19 +64,26 @@ export default function AppFields({ app = undefined }: AppFieldsProps) {
         autoComplete="off"
         required
       />
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-3 text-sm font-medium text-foreground">{t('audienceLegend')}</legend>
-        {STAFF_APP_AUDIENCES.map((audience) => (
-          <RadioField
-            key={audience}
-            name="audience"
-            value={audience}
-            label={t(audience)}
-            description={t(`${audience}Hint`)}
-            defaultChecked={audience === (app?.audience ?? 'everyone')}
-          />
-        ))}
-      </fieldset>
+      {!forCompany && audienceFrom !== undefined && (
+        <input type="hidden" name="audienceFrom" value={audienceFrom} />
+      )}
+      {!forCompany && (
+        <fieldset className="flex flex-col gap-3">
+          <legend className="mb-3 text-sm font-medium text-foreground">
+            {t('audienceLegend')}
+          </legend>
+          {STAFF_APP_AUDIENCES.map((audience) => (
+            <RadioField
+              key={audience}
+              name="audience"
+              value={audience}
+              label={t(audience)}
+              description={t(`${audience}Hint`)}
+              defaultChecked={audience === (app?.audience ?? 'everyone')}
+            />
+          ))}
+        </fieldset>
+      )}
       {!app && (
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-3 text-sm font-medium text-foreground">{t('kindLegend')}</legend>
@@ -97,7 +112,7 @@ export default function AppFields({ app = undefined }: AppFieldsProps) {
           name="access"
           value="write"
           label={t('accessWrite')}
-          description={t('accessWriteHint')}
+          description={t(forCompany ? 'accessWriteHintCompany' : 'accessWriteHint')}
           defaultChecked={writes}
         />
       </fieldset>

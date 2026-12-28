@@ -74,6 +74,12 @@ export default function AppsCard({
                 />
               }
             >
+              {connection.company !== null && (
+                <>
+                  {t('company', { company: connection.company })}
+                  {' · '}
+                </>
+              )}
               {connection.scopes.includes('write') ? t('changes') : t('reads')}
               {' · '}
               {t('connected', { date: formatDate(connection.createdAt, locale, timeZone) })}

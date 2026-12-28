@@ -15,7 +15,7 @@ import { NewRequestButton } from '../../_requests/request-list';
 import CompanyTabs from './company-tabs';
 
 /** A company page tab's route segment, below the company's own page. */
-type TabSegment = 'sla' | 'hours' | 'members' | 'data' | 'settings';
+type TabSegment = 'sla' | 'hours' | 'members' | 'apps' | 'data' | 'settings';
 
 /**
  * The company page tabs, with the route segment each opens (`null` for the
@@ -30,6 +30,7 @@ const TABS: readonly {
   { segment: 'sla', permission: 'requests:view' },
   { segment: 'hours', permission: 'hours:view' },
   { segment: 'members', permission: 'members:view' },
+  { segment: 'apps', permission: 'company:apps' },
   { segment: 'data', permission: 'company:copy' },
   { segment: 'settings', permission: 'company:update' },
 ];
@@ -54,6 +55,8 @@ interface CompanyHeaderProps {
    * always, to the company's Admins once it has a bundle.
    */
   hoursTab: boolean;
+  /** Whether the Apps tab is shown (`showsCompanyApps`): while the API is on. */
+  appsTab: boolean;
 }
 
 /**
@@ -69,19 +72,26 @@ export default function CompanyHeader({
   role,
   slaTab,
   hoursTab,
+  appsTab,
 }: CompanyHeaderProps) {
   const t = useTranslations('companies');
   const tRoles = useTranslations('roles');
+  const tApps = useTranslations('apps');
   const labels = {
     requests: t('header.requests'),
     sla: t('sla.title'),
     hours: t('hours.title'),
     members: t('members.title'),
+    apps: tApps('company.title'),
     data: t('data.title'),
     settings: t('settings.title'),
   };
-  // The SLA and Hours tabs show only when the layout says so, whatever the permissions.
-  const flagged: Partial<Record<TabSegment, boolean>> = { sla: slaTab, hours: hoursTab };
+  // The SLA, Hours and Apps tabs show only when the layout says so, whatever the permissions.
+  const flagged: Partial<Record<TabSegment, boolean>> = {
+    sla: slaTab,
+    hours: hoursTab,
+    apps: appsTab,
+  };
   const tabs = TABS.filter(
     (tab) =>
       permissions.has(tab.permission) && (tab.segment === null || flagged[tab.segment] !== false),

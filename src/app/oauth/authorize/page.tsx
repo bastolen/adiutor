@@ -1,6 +1,6 @@
 /**
  * @file The consent page, served at `/oauth/authorize` (decision 0086): an
- * app a staff Admin registered sends a person here to ask for their account.
+ * app that a staff Admin or a company's Admin registered sends a person here to ask for their account.
  * The page shows the app, what it may do and where the person goes back to,
  * lets them choose how long it stays connected, and allows it or not. A
  * request the page can't answer shows why, without sending anyone anywhere;

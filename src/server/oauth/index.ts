@@ -15,6 +15,7 @@ export {
   type NewApp,
   removeApp,
   renewAppSecret,
+  showsCompanyApps,
 } from './apps';
 export {
   approveApp,

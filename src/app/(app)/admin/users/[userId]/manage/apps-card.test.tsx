@@ -22,6 +22,7 @@ const CONNECTION = {
   id: '01890a5d-ac96-774b-bcce-b302099a8057',
   appId: '01890a5d-ac96-774b-bcce-b302099a8058',
   appName: 'Adiutor Sync',
+  company: 'Adiutor Tests',
   scopes: ['read' as const, 'write' as const],
   createdAt: new Date('2027-01-05T12:00:00Z'),
   expiresAt: null,
@@ -37,6 +38,7 @@ describe('AppsCard on the Manage tab', () => {
     expect(row).toHaveTextContent('Adiutor Sync');
     expect(row).toHaveTextContent('Reads and writes');
     expect(row).toHaveTextContent('Until disconnected');
+    expect(row).toHaveTextContent('Adiutor Tests’s own app');
 
     rerender(<AppsCard userName="Pat" connections={[]} timeZone="UTC" />);
     expect(screen.getByText('No apps connected.')).toBeInTheDocument();

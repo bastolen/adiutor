@@ -264,7 +264,8 @@
         "disconnectTitle": "¿Desconectar {name}?",
         "disconnectDescription": "{name} ya no podrá acceder a la cuenta de {user}. Se avisa a {user} por correo y puede volver a conectarla desde la app.",
         "disconnected": "{name} está desconectada.",
-        "disconnectedPlain": "App desconectada."
+        "disconnectedPlain": "App desconectada.",
+        "company": "App propia de {company}"
       }
     },
     "addUser": {
