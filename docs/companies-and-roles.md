@@ -27,6 +27,7 @@ and screens for company users talk about their company by name and about **reque
 | Manage any company's users                |   ✓   |    ✓    |    –    |    –    |
 | Manage every project (`projects:manage`)  |   ✓   |    ✓    |    –    |    –    |
 | Delete for good (`requests:delete`)       |   ✓   |    –    |    –    |    –    |
+| A company's own apps (`company:apps`)     |   ✓   |    –    |    –    |    –    |
 | Copy a company's data (`company:copy`)    |   ✓   |    –    |    –    |    –    |
 | The staff's copy (`company:copy-staff`)   |   ✓   |    –    |    –    |    –    |
 | View all companies and their users        |   ✓   |    ✓    |    ✓    |    ✓    |
@@ -72,6 +73,8 @@ signed in as someone, only their request work can be done, and it records the st
 | Company                                         | Admin | Client | Watcher |
 | ----------------------------------------------- | :---: | :----: | :-----: |
 | Invite and manage users                         |   ✓   |   –    |    –    |
+| Manage the company's own apps (`company:apps`)  |   ✓   |   –    |    –    |
+| Connect the company's own apps                  |   ✓   |   ✓    |    ✓    |
 | Copy the company's data (`company:copy`)        |   ✓   |   –    |    –    |
 | Raise requests, reply, close and reopen them    |   ✓   |   ✓    |    –    |
 | Subscribe colleagues to a request               |   ✓   |   –    |    –    |

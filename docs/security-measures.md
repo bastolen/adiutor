@@ -316,13 +316,16 @@ whether it's unknown, expired, revoked, the API is off, or its owner is deactiva
 their role requires. Deactivating an account revokes its tokens for good, and a promotion to a role
 that requires MFA revokes those made without a second step that counts for it. See [API](api.md).
 
-Apps connect through OAuth (decision 0086) only once a staff Admin has registered them, and get
+Apps connect through OAuth (decision 0086) only once a staff Admin, or a company's Admin for that
+company alone, has registered them, and get
 those same tokens: an hour's access token and a refresh token that works once, both stored only as
 hashes, like the codes and the client secrets. Every app proves the code with PKCE (S256), redirect
 addresses match exactly (a loopback address in all but its port), a code or refresh token sent
 again ends the connection, and allowing an app is a lasting way in, which needs a recent
 confirmation like making a token. A connection ends with the account, at the end its person chose,
-and after 90 days without use. See [Apps (OAuth)](api.md#apps-oauth).
+and after 90 days without use. A company's own app acts as its person at that company alone, without
+their staff role or other companies, and a staff-only app only for the staff, checked at every call
+([decision 0106](decisions/0106-apps-per-company.md)). See [Apps (OAuth)](api.md#apps-oauth).
 
 ## Names
 
@@ -1017,7 +1020,7 @@ deadlocking:
    renames at once record a chain), and giving it an SLA (`setCompanySla`, which then takes the
    SLA's row `FOR SHARE`, so archiving the SLA waits for it); inserts that only point at the
    company (memberships, invitations, audit events) don't wait. Planning and cancelling a company's
-   deletion, and every step of the `planned-deletions` job on it, take its row first too
+   deletion, adding an app of the company's own (`addApp`, which counts its apps under the lock), and every step of the `planned-deletions` job on it, take its row first too
    (`src/server/people/company-deletion.ts`; `FOR UPDATE` to delete the company itself), so they
    take turns with each other and with reactivating it.
 2. `user` rows, in ID order, in one statement: the staff, the target and the actor `FOR UPDATE`
@@ -1218,6 +1221,14 @@ deadlocking:
     while the copy waited for it. A step that has read what's going finds its row gone and stores
     nothing, so a copy a deletion threw away is never stored to afterwards.
 11. Sessions and audit events, last.
+
+An app's rows (`oauth_app`, then its `oauth_grant` rows) come after the user and membership rows:
+allowing an app (`connect` in `src/server/oauth/authorize.ts`) takes the person's row
+`FOR NO KEY UPDATE` and then the app's `FOR SHARE`, and every change to an app checks the acting
+user's rights before it takes the app's row. The person's row isn't taken `FOR UPDATE`: a change to
+the app that ends that person's earlier connection holds the app's row and records an audit event
+that points at them, and the two would deadlock. Exchanging a code or refresh token takes the
+person's row `FOR KEY SHARE` before the connection's.
 
 The other rows of `setting` (the staff's settings and setup's) are locked by settings changes
 (`writeSettings`, `FOR UPDATE` in key order, with the rows a check compares them with) and by setup,

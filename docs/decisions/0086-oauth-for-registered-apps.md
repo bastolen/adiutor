@@ -1,6 +1,6 @@
 # 0086. OAuth for registered apps
 
-- **Status:** Accepted
+- **Status:** Accepted; a company's Admins register apps for their company too since [0106](0106-apps-per-company.md)
 - **Date:** 2026-12-16
 
 ## Context

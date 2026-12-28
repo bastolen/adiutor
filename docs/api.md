@@ -158,7 +158,8 @@ refresh token grant, nothing else (no implicit, password or client credentials g
 Connect).
 
 - **Apps** (`oauth_app`, `apps.ts`) are registered by staff Admins (`staff:manage`) on Settings ›
-  Integrations, never by themselves. The client ID is the row's ID. A _confidential_ app runs on a
+  Integrations, or by a company's Admins for their company alone (see [Whom an app is
+  for](#whom-an-app-is-for)), never by themselves. The client ID is the row's ID. A _confidential_ app runs on a
   server and gets a client secret (`ads_` and 32 random bytes, kept as a SHA-256 hash, shown once,
   renewed with `renewAppSecret`); a _public_ app runs on a device, keeps no secret and proves itself
   with PKCE alone. Its kind is fixed once added. Redirect addresses (at most 10) are checked by
@@ -168,14 +169,14 @@ Connect).
   scope it lost; removing an app (`removeApp`) ends them all and keeps its row. Audited as
   `oauth_app_added`, `oauth_app_changed`, `oauth_app_secret_renewed` and `oauth_app_removed`.
 - **The consent page** (`/oauth/authorize`, signed in; `authorize.ts`). `checkAuthorizeRequest`
-  shows a fault on the page, sending nobody anywhere, for an unknown or removed app, a redirect
+  shows a fault on the page, sending nobody anywhere, for an unknown or removed app or one that isn't for the person, a redirect
   address the app didn't register, or the API being off; any other fault goes back to the app as
   `error`, its `state` and `iss` (RFC 9207). Allowing (`approveApp`) is a lasting way in, like
   making a token: refused while signed in as someone and until the MFA the role requires is set up,
   it needs a confirmation from the last 15 minutes or a fresh sign-in, is rate-limited
   (`oauthApprovalsPerUser`) and allows at most 25 live connections per person
-  (`MAX_CONNECTIONS_PER_USER`), locking the app's row so a staff Admin's change at the same moment
-  is seen. A connection whose code expired unexchanged gave out nothing: it neither shows nor counts
+  (`MAX_CONNECTIONS_PER_USER`), locking the person's row and then the app's, so a change to the app, or to the person's
+  roles, at the same moment is seen. A connection whose code expired unexchanged gave out nothing: it neither shows nor counts
   (`neverExchanged`), and the retention job ends it (`code_unused`). The person chooses how long it lasts (30 days, 90 days, a year or
   until they disconnect it). It stores the connection (`oauth_grant`, with the session's MFA facts)
   and a code that works once for 2 minutes (`oauth_code`, only its hash, bound to the redirect
@@ -185,8 +186,9 @@ Connect).
 - **The token endpoint** (`POST /api/oauth/token`, `token.ts`) takes a form only (8 KiB at most) and
   answers in JSON nobody keeps, with RFC 6749's errors. A confidential app proves itself with
   `client_secret_basic` or `client_secret_post` (compared by hash, in constant time). Each exchange
-  checks the person again (active, no MFA left to set up), the app, the connection and the API
-  (off: `temporarily_unavailable`, which leaves the refresh token unused). It gives an access token
+  checks the person again (active, no MFA left to set up, someone the app is for), the app, the connection and the API
+  (off, or a company's app whose company is deactivated: `temporarily_unavailable`, which leaves the
+  refresh token unused). It gives an access token
   for an hour (or until the connection ends) and a refresh token (`adr_`, a hash in
   `oauth_refresh_token`) that works once: every refresh gives a new one. A code or refresh token
   sent again ends the connection (`code_reused`, `token_reused`), and the person is emailed
@@ -205,6 +207,30 @@ Connect).
   audited as `oauth_grant_revoked` with a `reason`. A connection ends at the end the person chose,
   and always after 90 days without use (`CONNECTION_IDLE_DAYS`, `connectionLive()`): `callerOf`
   notes each use at most once a minute, as getting a token does.
+
+### Whom an app is for
+
+An app is for everyone, only the staff, or the people at one company (`oauth_app.audience` and
+`company_id`, [decision 0106](decisions/0106-apps-per-company.md)):
+
+- **Who manages it:** staff Admins the staff's own apps, for which they choose everyone or only the
+  staff; a company's Admins and staff Admins that company's (`company:apps`). The services in
+  `apps.ts` take the company, or `null` for the staff's, and `owner.ts` checks the right, again in the
+  change's transaction, and keeps every query to that owner's apps. A company has at most 10 apps
+  (`MAX_COMPANY_OAUTH_APPS`), the staff 50 (`MAX_OAUTH_APPS`), and none can be added to a deactivated
+  company.
+- **Who may connect it:** `isAppFor` (`src/lib/oauth/audience.ts`), with the person's roles as they are
+  now. A company's app takes a membership there, whatever its role; a staff role alone doesn't count.
+- **Whom it acts as:** `actorForApp` (`src/server/app-actor.ts`), at each call. A company's app gets its
+  person without their staff role and their other companies (`Actor.onlyCompany`), so it reaches that
+  company's requests as someone there and nothing else; `/me` and the companies list show the same.
+- **When it ends:** leaving the company or the staff ends the connections
+  (`endConnectionsOutsideAudience`, `left_company`, `no_longer_staff`), and so does making an app
+  staff-only for those who aren't staff (`audience_narrowed`). While the company is deactivated they
+  only wait. Deleting the company deletes its apps.
+- **Who is connected** (`app-connections.ts`): those who manage a company's app see the people by name
+  only (their ID with `users:view`) and may disconnect one, who is emailed that an Admin of the company
+  did it (`app_disconnected_by_company`), or which staff member (`app_disconnected`).
 
 The calls that don't count (`invalid_client`, `invalid_grant`) count against
 `oauthTokenMissesPerIp` (60 in 15 minutes per IP address). `/api/oauth` and the metadata are in the
