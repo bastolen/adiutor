@@ -275,7 +275,7 @@ companies' people) follow its tasks.
   - **Overview** (`/admin/users/[id]`): the account, its sign-in security (two-step verification,
     passkeys, password, connected provider accounts and, for providers that can prove MFA,
     whether they have 2FA; staff Admins also see each account's name at its provider, a GitHub
-    username or Google email address), and the staff access.
+    username or Google or Microsoft address), and the staff access.
   - **Companies** (`…/companies`): their companies and roles.
   - **Activity** (`…/activity`, Admins and Managers): the signed-in devices (Admins) and the
     recent activity from the audit log.
@@ -303,7 +303,7 @@ companies' people) follow its tasks.
   Admins can also (each confirmed in a dialog, logged and emailed to the user; signing out
   everywhere on the Activity tab, the rest on the Manage tab):
   - **reset two-step verification** for a lost phone (optionally removing passkeys too), which
-    also disconnects their GitHub and Google accounts and needs the Admin's confirmation with
+    also disconnects their GitHub, Google and Microsoft accounts and needs the Admin's confirmation with
     their own second step from the last 15 minutes, which the button asks for before its dialog
     opens (see [Locked out](mfa.md#locked-out));
   - **sign the user out everywhere** (which also forgets the devices they trusted);
@@ -442,7 +442,7 @@ that finishes the setup
 Once these are done, five optional steps open, in any order. Each shows Settings' own cards and
 dialogs, which save at once, so there is no form of the step's own to submit:
 
-4. **Email and sign-in** (`/setup/email`): the mail server, incoming mail, and GitHub and Google.
+4. **Email and sign-in** (`/setup/email`): the mail server, incoming mail, and GitHub, Google and Microsoft.
 5. **Branding** (`/setup/branding`): the logo, the icon, the brand colours, and light and dark mode.
 6. **Requests and features** (`/setup/requests`): request numbers, logged time, ratings, projects
    and attachments.

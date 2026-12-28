@@ -152,6 +152,9 @@ export function upgradeEnvironment(): Record<string, string> {
     GITHUB_CLIENT_SECRET: '',
     GOOGLE_CLIENT_ID: '',
     GOOGLE_CLIENT_SECRET: '',
+    MICROSOFT_CLIENT_ID: '',
+    MICROSOFT_CLIENT_SECRET: '',
+    MICROSOFT_TENANT_ID: '',
     // The spec sends its own client address, read with the defaults (`e2e/support/test.ts`).
     CLIENT_IP_HEADERS: '',
     TRUSTED_PROXIES: '',

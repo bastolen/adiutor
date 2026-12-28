@@ -139,7 +139,7 @@
     },
     "signInProviderChanged": {
       "subject": "{change, select, turned_on {Signing in with {provider} was set up on {staff}} turned_off {Signing in with {provider} was turned off on {staff}} other {Signing in with {provider} changed on {staff}}}",
-      "reason": "You’re receiving this because you’re a staff Admin on {staff}: staff Admins are told whenever signing in with GitHub or Google changes.",
+      "reason": "You’re receiving this because you’re a staff Admin on {staff}: staff Admins are told whenever signing in with GitHub, Google or Microsoft changes.",
       "heading": "{change, select, turned_on {Signing in with {provider} is on} turned_off {Signing in with {provider} is off} other {Signing in with {provider} changed}}",
       "madeBy": "{change, select, turned_on {{by} set up signing in with {provider} on {staff}.} turned_off {{by} turned off signing in with {provider} on {staff}.} other {{by} changed the client ID or secret for signing in with {provider} on {staff}.}}",
       "made": "{change, select, turned_on {Signing in with {provider} was set up on {staff}.} turned_off {Signing in with {provider} was turned off on {staff}.} other {The client ID or secret for signing in with {provider} was changed on {staff}.}}",
@@ -283,7 +283,7 @@
       "mfa_reset": {
         "subject": "Your two-step verification for {staff} was reset",
         "heading": "Your two-step verification was reset",
-        "body": "An administrator turned off two-step verification for your account on {staff}, usually because a phone was lost. Any GitHub or Google accounts connected to your account were disconnected, and you were signed out everywhere. Set up two-step verification again on your Security page."
+        "body": "An administrator turned off two-step verification for your account on {staff}, usually because a phone was lost. Any GitHub, Google or Microsoft accounts connected to your account were disconnected, and you were signed out everywhere. Set up two-step verification again on your Security page."
       },
       "signed_out_everywhere": {
         "subject": "You were signed out of {staff}",

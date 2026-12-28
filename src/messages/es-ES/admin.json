@@ -178,11 +178,11 @@
         "description": "Cada cambio queda registrado en el registro de auditoría y el usuario recibe un correo.",
         "reset": {
           "title": "Restablecer la verificación en dos pasos",
-          "descriptionAvailable": "Para un teléfono perdido, o una cuenta de GitHub o Google que no es suya: desactiva la verificación en dos pasos y desconecta GitHub y Google, para que pueda iniciar sesión y configurarla de nuevo.",
-          "descriptionNone": "Nada que restablecer: no tiene verificación en dos pasos, llaves de acceso ni cuentas de GitHub o Google conectadas.",
+          "descriptionAvailable": "Para un teléfono perdido, o una cuenta de GitHub, Google o Microsoft que no es suya: desactiva la verificación en dos pasos y desconecta GitHub, Google y Microsoft, para que pueda iniciar sesión y configurarla de nuevo.",
+          "descriptionNone": "Nada que restablecer: no tiene verificación en dos pasos, llaves de acceso ni cuentas de GitHub, Google o Microsoft conectadas.",
           "label": "Restablecer",
           "dialogTitle": "¿Restablecer la verificación en dos pasos de {name}?",
-          "dialogDescriptionWithAccounts": "Su aplicación de autenticación y sus códigos de respaldo dejan de funcionar, sus cuentas de GitHub y Google conectadas se desconectan y se cierra su sesión en todas partes. Si su rol lo exige, se le pedirá configurar MFA de nuevo en su próximo inicio de sesión.",
+          "dialogDescriptionWithAccounts": "Su aplicación de autenticación y sus códigos de respaldo dejan de funcionar, sus cuentas de GitHub, Google y Microsoft conectadas se desconectan y se cierra su sesión en todas partes. Si su rol lo exige, se le pedirá configurar MFA de nuevo en su próximo inicio de sesión.",
           "dialogDescription": "Su aplicación de autenticación y sus códigos de respaldo dejan de funcionar y se cierra su sesión en todas partes. Si su rol lo exige, se le pedirá configurar MFA de nuevo en su próximo inicio de sesión.",
           "confirmLabel": "Restablecer la verificación en dos pasos",
           "removePasskeys": "{count, plural, one {Quitar también su llave de acceso} other {Quitar también sus # llaves de acceso}}",
@@ -1102,8 +1102,8 @@
       },
       "signInProviders": {
         "card": {
-          "title": "Iniciar sesión con GitHub o Google",
-          "description": "Permite que quienes tienen una cuenta aquí también inicien sesión con GitHub o Google. Se conecta solo cuando la dirección de correo es la misma."
+          "title": "Proveedores de inicio de sesión",
+          "description": "Permite que quienes tienen una cuenta aquí también inicien sesión con GitHub, Google o Microsoft. Se conecta solo cuando la dirección de correo es la misma y el proveedor la ha verificado."
         },
         "clientIdNote": "ID de cliente {clientId}",
         "needsSecret": "Falta el secreto",
@@ -1115,11 +1115,21 @@
           "label": "Dirección de retorno",
           "hints": {
             "github": "Escríbela en GitHub como «Authorization callback URL».",
-            "google": "Escríbela en Google como URI de redireccionamiento autorizado."
+            "google": "Escríbela en Google como URI de redireccionamiento autorizado.",
+            "microsoft": "Escríbela en Microsoft como URI de redirección de tipo Web."
           }
         },
         "clientId": "ID de cliente",
         "clientSecret": "Secreto de cliente",
+        "directory": {
+          "idLabel": "ID de directorio (inquilino)",
+          "idHint": "Solo el directorio en el que está registrada tu propia app, junto al ID de cliente en la página de la app en {provider}. Las empresas nunca tienen que dar el suyo.",
+          "legend": "Quién puede iniciar sesión",
+          "any": "Cualquiera con una cuenta de {provider}",
+          "anyHint": "Cuentas profesionales, educativas y personales de cualquier directorio, todas con esta única app.",
+          "directory": "Solo las cuentas de este directorio",
+          "directoryHint": "Para cuando todas las personas que lo usan tienen una cuenta allí."
+        },
         "secretHint": "Se guarda cifrado y no se vuelve a mostrar.",
         "secretSaved": "Hay un secreto de cliente guardado. Deja esto vacío para conservarlo mientras el ID de cliente siga siendo el mismo.",
         "whoIsTold": "Al guardar, primero se prueban el ID y el secreto de cliente en {provider} y después se avisa a todos los administradores del personal, también a ti.",

@@ -681,7 +681,7 @@ test('an Admin sees GitHub sign-in set up, and turns it off knowing whose second
   await expect(page.getByRole('button', { name: 'Set up GitHub' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Turn off GitHub' })).toHaveCount(0);
   // The button that was pressed is gone, so the keyboard goes on from its card.
-  await expect(page.getByRole('heading', { name: 'Sign in with GitHub or Google' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Sign-in providers' })).toBeFocused();
   await waitForEmailAbout(
     PLATFORM_ADMIN.email,
     `Signing in with GitHub was turned off on ${STAFF_NAME}`,

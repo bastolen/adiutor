@@ -37,8 +37,8 @@
       "email": {
         "name": "E-mail en inloggen",
         "pageTitle": "E-mail en inloggen · Installatie",
-        "intro": "Zonder mailserver krijgt niemand een uitnodiging of een inloglink. Inloggen met GitHub of Google is extra.",
-        "summary": "De mailserver, en inloggen met GitHub of Google."
+        "intro": "Zonder mailserver krijgt niemand een uitnodiging of een inloglink. Inloggen met GitHub, Google of Microsoft is extra.",
+        "summary": "De mailserver, en inloggen met GitHub, Google of Microsoft."
       },
       "branding": {
         "name": "Huisstijl",
@@ -128,7 +128,7 @@
     },
     "otherAddress": {
       "title": "Dit is niet het adres van de server",
-      "description": "Je hebt deze pagina geopend op {opened}, maar de server is ingesteld op {origin}. Passkeys en inloggen met GitHub of Google werken alleen daar.",
+      "description": "Je hebt deze pagina geopend op {opened}, maar de server is ingesteld op {origin}. Passkeys en inloggen met GitHub, Google of Microsoft werken alleen daar.",
       "action": "{origin} openen"
     },
     "checks": {
@@ -154,8 +154,8 @@
         "name": "Adres",
         "secure": "Mensen bereiken {staff} op {origin}, via een beveiligde verbinding.",
         "local": "{staff} staat op {origin}, dat alleen deze computer bereikt.",
-        "insecure": "Het adres is {origin}, zonder beveiligde verbinding. Passkeys en inloggen met GitHub of Google hebben https nodig.",
-        "other": "Je hebt deze pagina geopend op {opened}, maar de server is ingesteld op {origin}. Links in e-mails gaan daarheen, en passkeys en inloggen met GitHub of Google werken alleen daar."
+        "insecure": "Het adres is {origin}, zonder beveiligde verbinding. Passkeys en inloggen met GitHub, Google of Microsoft hebben https nodig.",
+        "other": "Je hebt deze pagina geopend op {opened}, maar de server is ingesteld op {origin}. Links in e-mails gaan daarheen, en passkeys en inloggen met GitHub, Google of Microsoft werken alleen daar."
       },
       "jobs": {
         "name": "Achtergrondtaken",

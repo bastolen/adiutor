@@ -7,7 +7,7 @@ steps are in [Multi-factor authentication](mfa.md), the protections around sign-
 ## Sign-in methods
 
 On `/auth`: email and password, passkey, magic link, and the OAuth providers
-in `OAUTH_PROVIDERS` (`src/lib/sign-in/oauth-providers.ts`: GitHub and Google), each shown while it's
+in `OAUTH_PROVIDERS` (`src/lib/sign-in/oauth-providers.ts`: GitHub, Google and Microsoft), each shown while it's
 on: its credentials are in the server's environment, or a staff Admin saved them in Settings
 (`src/server/auth/providers.ts`, read for each request;
 [decision 0096](decisions/0096-sign-in-providers-in-settings.md)). Saved passkeys are also offered in the browser's
@@ -203,7 +203,7 @@ the sort and page of its tables, and the anchor of the card where they clicked. 
 - the step-up page before a change that needs a recent confirmation, also when a server action
   asks for it, e.g. **Resend** on a staff invitation goes to
   `/auth/verify?callbackURL=%2Fadmin%2Fstaff%3Finv-page%3D2%23invitations&for=change`;
-- connecting GitHub or Google from the Security page, which returns to `#connected-accounts`;
+- connecting GitHub, Google or Microsoft from the Security page, which returns to `#connected-accounts`;
 - the email verification link, which returns to the Profile tab's card
   (`/account?verified=1#profile`);
 - signing in again, with every method (password and its code step, passkey, email link,
@@ -249,7 +249,7 @@ a click, so there's no card to come back to.
 
 ## When signing in fails
 
-When signing in fails with nowhere to go back to (a GitHub or Google sign-in that took too
+When signing in fails with nowhere to go back to (a GitHub, Google or Microsoft sign-in that took too
 long or was started in another tab, an account that couldn't be connected), Better Auth sends
 people to `/sign-in-error` (`onAPIError.errorURL` in `src/lib/auth.ts`, public in
 `src/proxy.ts`). Built like the 404 page, it explains what happened in plain words, in the reader's
@@ -283,7 +283,7 @@ for developers, never reaches the user:
    "Signing in failed. Please try again."
 
 The guards word the other refusals they throw in the request's language too, for clients other
-than the app's forms. A code in the URL (`?error=` after a GitHub or Google sign-in or an email
+than the app's forms. A code in the URL (`?error=` after a GitHub, Google or Microsoft sign-in or an email
 link) gets its message from `signInErrorText`, a refused "Confirm with GitHub" on the step-up page
 from `reverifyErrorText`, and the sign-in error page tries the provider errors first
 (`src/app/sign-in-error/messages.ts`). The Security page's forms use the same functions
@@ -293,11 +293,11 @@ page (`ClientMessages`).
 
 ## Automatic linking
 
-Signing in with a GitHub or Google account that isn't connected yet
+Signing in with a GitHub, Google or Microsoft account that isn't connected yet
 connects it to the Adiutor account with the same email, when the provider verified the
 address. An Adiutor address that wasn't verified yet (registered by staff, welcome link not
 used) is then marked verified; there's no public sign-up, so nobody else can have set up that
-account in advance. A GitHub or Google account that's already connected always signs in to the
+account in advance. A GitHub, Google or Microsoft account that's already connected always signs in to the
 Adiutor account it's connected to, whatever its email. The next page says so, naming the
 account, with a link to the Security page to
 disconnect it ("Not you?", `ProviderLinkedNotice`, from a short-lived cookie, removed when
@@ -310,6 +310,14 @@ the user confirms it on the Security page within 15 minutes of confirming with t
 `src/server/auth/auth-events/provider-accounts.ts`). So whoever controls the inbox can't get past
 the existing second step this way. Confirming a session with GitHub never links an account (see
 [Confirm with GitHub](mfa.md#confirm-with-github)).
+
+Microsoft doesn't vouch for an address by itself: whoever runs a directory there decides which
+addresses its accounts have. So a Microsoft account is only connected this way when its ID token says
+that the owner of the address's domain was verified (`xms_edov`, an optional claim the operator adds
+to the app at Microsoft). Otherwise its address is left out before anything is looked up, and the
+sign-in is refused as for an address without an account; connecting it on the Security page works
+whatever its address ([decision 0105](decisions/0105-signing-in-with-microsoft.md),
+`src/server/auth/auth-guards/microsoft.ts`).
 
 Trusting the provider's verified address is deliberate: the risk and what limits it are in
 [decision 0002](decisions/0002-trusted-provider-email-addresses.md).
@@ -375,7 +383,7 @@ toast), the step-up page says it in its form, and the control still works.
 
 Deactivated accounts can't sign in (a Better Auth hook refuses their sessions with "This account
 is deactivated. Contact an administrator.", `ACCOUNT_DEACTIVATED`) and count as signed out
-everywhere. A GitHub or Google sign-in is refused earlier, with the same message, before Better
+everywhere. A GitHub, Google or Microsoft sign-in is refused earlier, with the same message, before Better
 Auth connects a new provider account, marks the address verified or stores a token
 (`checkIncomingUser` in `src/server/auth/auth-events/reverify.ts`, from `user.validateUserInfo`, after the
 re-verify check so a refused "Confirm with GitHub" says nothing about another user): a provider
@@ -566,9 +574,9 @@ projects, **Emails about tasks** (`setOwnTaskEmails` in `src/server/people/task-
   (`src/server/auth/sign-in-change-lock.ts`, also taken by a reset): two sent at the same moment (removing both passkeys
   from two tabs) can't both pass the check; the second is told to try again in a moment, and
   a provider connected meanwhile waits for confirmation.
-- **Connected accounts:** connect or disconnect GitHub and Google while signed in; the provider
+- **Connected accounts:** connect or disconnect GitHub, Google and Microsoft while signed in; the provider
   account's email may differ from yours. Each account shows its name at the provider (the
-  GitHub username, the Google email address: `PROVIDER_ACCOUNT_NAME_CLAIMS` in
+  GitHub username, the Google email address, the address someone signs in to Microsoft with: `PROVIDER_ACCOUNT_NAME_CLAIMS` in
   `src/lib/sign-in/oauth-providers.ts`), which also tells several accounts of one provider apart. The
   name is stored when the account is connected and refreshed at every sign-in with it (Better
   Auth hands the provider's profile only to `user.validateUserInfo`, which notes it for the
@@ -577,7 +585,7 @@ projects, **Emails about tasks** (`setOwnTaskEmails` in `src/server/people/task-
   refused there). Accounts connected before names were stored show none until their next
   sign-in.
 - **Pictures:** the same noting keeps the address of the account's picture at the provider
-  (`account.accountImage`: GitHub's `avatar_url`, Google's `picture`, `PROVIDER_IMAGE_CLAIMS`),
+  (`account.accountImage`: GitHub's `avatar_url`, Google's `picture`, `PROVIDER_IMAGE_CLAIMS`; Microsoft gives none),
   but only an `https` address on the provider's own picture hosts (`isProviderImageUrl`). Someone
   shows the picture of the confirmed account they connected first that has one, or the provider's
   they choose on the account page, or their initials (`pictureAccount` in

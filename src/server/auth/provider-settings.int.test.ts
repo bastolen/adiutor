@@ -1,5 +1,5 @@
 /**
- * @file Integration tests for GitHub and Google in Settings (decision 0096):
+ * @file Integration tests for the sign-in providers in Settings (decision 0096):
  * what the card shows, saving credentials (tried first, the secret encrypted
  * and kept only for its client ID, with a confirmation, a limit and an audit
  * event), turning a provider off, and that every change counts at once for
@@ -53,9 +53,10 @@ let admin: Actor;
 const check = vi.fn<CheckProviderCredentials>();
 
 beforeEach(async () => {
-  // Settings decides for both providers.
+  // Settings decides for every provider.
   turnOffGitHubSignIn();
   environmentCredentials.google = null;
+  environmentCredentials.microsoft = null;
   check.mockReset().mockResolvedValue(undefined);
   await createStaffSettings(db);
   admin = await staffActor(db, 'platform_admin', 'jane@adiutor.test');
@@ -277,6 +278,7 @@ describe('getSignInProviderSettings', () => {
         provider: 'github',
         source: 'settings',
         clientId: 'adiutor-tests-client',
+        directory: null,
         callbackUrl: 'https://adiutor.test/api/auth/callback/github',
         secretUnreadable: false,
         losingMfa: 0,
@@ -286,7 +288,18 @@ describe('getSignInProviderSettings', () => {
         provider: 'google',
         source: 'environment',
         clientId: 'from-env',
+        directory: null,
         callbackUrl: 'https://adiutor.test/api/auth/callback/google',
+        secretUnreadable: false,
+        losingMfa: 0,
+        keepsOwnMfa: false,
+      },
+      {
+        provider: 'microsoft',
+        source: 'settings',
+        clientId: null,
+        directory: null,
+        callbackUrl: 'https://adiutor.test/api/auth/callback/microsoft',
         secretUnreadable: false,
         losingMfa: 0,
         keepsOwnMfa: false,
@@ -406,6 +419,7 @@ describe('openProviderCredentials', () => {
     expect(await openProviderCredentials(db)).toEqual({
       github: { clientId: 'from-env', clientSecret: 'env-secret' },
       google: null,
+      microsoft: null,
     });
   });
 
@@ -422,10 +436,73 @@ describe('openProviderCredentials', () => {
     expect(await openProviderCredentials(db)).toEqual({
       github: null,
       google: { clientId: 'google-client', clientSecret: 'google-secret' },
+      microsoft: null,
     });
     expect(error).toHaveBeenCalledExactlyOnceWith(
       'The client secret of github sign-in could not be decrypted.',
     );
     error.mockRestore();
+  });
+});
+
+describe('a provider whose accounts live in directories', () => {
+  /** The directory the app belongs to. */
+  const DIRECTORY = '00000000-aaaa-4bbb-8ccc-000000000001';
+
+  /** The form for Microsoft. */
+  const MICROSOFT = { provider: 'microsoft', directoryId: ` ${DIRECTORY.toUpperCase()} ` };
+
+  it.each([
+    ['any', false],
+    ['directory', true],
+  ])('is tried with and keeps its directory, for %s account', async (accounts, only) => {
+    await save({ ...MICROSOFT, accounts });
+
+    const directory = { id: DIRECTORY, only };
+    expect(check).toHaveBeenCalledExactlyOnceWith(
+      'microsoft',
+      { clientId: 'adiutor-tests-client', clientSecret: 'adiutor-tests-secret', directory },
+      expect.stringContaining('/api/auth/callback/microsoft'),
+    );
+    const shown = await getSignInProviderSettings(ctx, admin);
+    expect(shown.map(({ provider, directory: of }) => [provider, of])).toEqual([
+      ['github', null],
+      ['google', null],
+      ['microsoft', directory],
+    ]);
+  });
+
+  it.each([
+    [{ directoryId: '' }],
+    [{ directoryId: 'common' }],
+    [{ directoryId: `${DIRECTORY}/../common` }],
+    [{ accounts: '' }],
+    [{ accounts: 'everyone' }],
+  ])('is refused with %j', async (wrong) => {
+    await expect(save({ ...MICROSOFT, accounts: 'any', ...wrong })).rejects.toThrow(ZodError);
+    expect(check).not.toHaveBeenCalled();
+  });
+
+  it('is recorded as opened when it stops being for one directory only', async () => {
+    await save({ ...MICROSOFT, accounts: 'directory' });
+    await save({ ...MICROSOFT, accounts: 'any' });
+    await save({ ...MICROSOFT, accounts: 'any' });
+    await save({ ...MICROSOFT, accounts: 'directory' });
+
+    const events = await auditEvents(db, { action: 'sign_in_provider_changed' });
+    const plain = { staff: true, providerId: 'microsoft' };
+    expect(events.map(({ details }) => details)).toHaveLength(4);
+    expect(events.filter(({ details }) => 'openedToAnyDirectory' in (details as object))).toEqual([
+      expect.objectContaining({ details: { ...plain, openedToAnyDirectory: true } }),
+    ]);
+  });
+
+  it('is the only one that keeps a directory', async () => {
+    await save({ directoryId: DIRECTORY, accounts: 'directory' });
+
+    expect(check.mock.calls[0]?.[1]).toEqual({
+      clientId: 'adiutor-tests-client',
+      clientSecret: 'adiutor-tests-secret',
+    });
   });
 });

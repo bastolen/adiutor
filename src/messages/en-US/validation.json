@@ -308,7 +308,9 @@
     "signInProvider": {
       "provider": "Choose a provider from the list.",
       "clientId": "Enter the client ID as the provider shows it, without spaces.",
-      "clientSecret": "Enter the client secret as the provider shows it, without spaces."
+      "clientSecret": "Enter the client secret as the provider shows it, without spaces.",
+      "directoryId": "Enter the directory (tenant) ID as the provider shows it, e.g. 00000000-0000-0000-0000-000000000000.",
+      "accounts": "Choose who can sign in."
     },
     "savedReplyTitle": {
       "empty": "Enter a title for the saved reply.",

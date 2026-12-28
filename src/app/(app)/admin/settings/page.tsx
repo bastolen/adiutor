@@ -5,7 +5,7 @@
  * format, light and dark mode, and whether the staff run projects (decision 0088); the Email
  * card (`email/`) the mail server and the mailbox replies come in, high on
  * the first tab since nobody gets a sign-in link without a mail server; the
- * next card (`sign-in/`) signing in with GitHub and Google (decision 0096); the
+ * next card (`sign-in/`) signing in with GitHub, Google and Microsoft (decision 0096); the
  * Branding card (`appearance/`) the logo, the browser tab icon and the brand
  * colours. Each is a row with its value now and a dialog that changes it.
  * Platform Admins only (`staff:manage`). The heading and tabs come from the

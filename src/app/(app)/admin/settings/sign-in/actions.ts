@@ -1,6 +1,6 @@
 /**
  * @file Server actions of the sign-in providers' rows on Settings' General
- * tab (decision 0096): saving GitHub's or Google's credentials, once the
+ * tab (decision 0096): saving a provider's credentials, once the
  * provider has accepted them, and turning its sign-in off. Both need a
  * recent confirmation first (to the step-up page and back to the card).
  */
@@ -27,7 +27,7 @@ const CARD = '/admin/settings#sign-in-providers';
  * which turns its sign-in on.
  *
  * @param _previous - The previous result (unused).
- * @param formData - The provider, client ID and client secret.
+ * @param formData - The provider, client ID, client secret and, for one that has them, the directory.
  * @returns A confirmation, or why it failed.
  */
 export async function saveSignInProviderAction(
@@ -42,6 +42,8 @@ export async function saveSignInProviderAction(
         provider,
         clientId: field(formData, 'clientId'),
         clientSecret: field(formData, 'clientSecret'),
+        directoryId: field(formData, 'directoryId'),
+        accounts: field(formData, 'accounts'),
       }),
     );
     refresh();

@@ -37,6 +37,8 @@ account. What limits it:
 This depends on [0001](0001-invitation-only-sign-up.md): without public sign-up, nobody else can
 have set up the account in advance.
 
+For Microsoft, what counts as verified is stricter: see [0105](0105-signing-in-with-microsoft.md).
+
 Details: [Automatic linking](../authentication.md#automatic-linking).
 
 ## Alternatives considered

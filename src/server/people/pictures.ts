@@ -24,6 +24,7 @@ import { account, user } from '@/db/schema';
 import { personalDataShown } from '@/lib/authz/impersonation';
 import {
   isOAuthProvider,
+  isPictureProvider,
   isProviderImageUrl,
   type OAuthProvider,
 } from '@/lib/sign-in/oauth-providers';
@@ -246,7 +247,7 @@ export async function ownPictureChoices(
   return {
     choices,
     source,
-    shown: shownProvider && isOAuthProvider(shownProvider) ? shownProvider : 'initials',
+    shown: isPictureProvider(shownProvider) ? shownProvider : 'initials',
   };
 }
 

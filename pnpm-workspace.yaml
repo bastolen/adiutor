@@ -18,8 +18,8 @@ minimumReleaseAge: 4320
 # Advisories checked and found unreachable, so `pnpm audit` (and the CI step) stays quiet until a new
 # one appears. Remove an entry once its fix lands (see "Security advisories" in
 # docs/ci-and-releases.md).
-auditConfig:
-  ignoreGhsas:
+audit:
+  ignore:
     # esbuild <= 0.24.2: its development server answers any website's requests. Only drizzle-kit's
     # old esbuild 0.18 (through @esbuild-kit) has it, and nothing starts that server. Drops out with
     # drizzle-kit 1.0, which Renovate will propose once it's stable.
@@ -40,9 +40,7 @@ overrides:
   # there. Goes away once html-to-text and mailparser use htmlparser2 11 or later, which Renovate
   # will propose.
   'htmlparser2>domutils': ^4.1.0
-
-# ssh2's optional cpu-features, which only picks the order of its ciphers: unbuilt (as nothing is
-# built here), its entry file requires a native file that isn't there, which keeps Next's
-# development server rebuilding and reloading every page that imports ssh2.
-ignoredOptionalDependencies:
-  - cpu-features
+  # ssh2's optional cpu-features, which only picks the order of its ciphers, is left out (`-`):
+  # unbuilt (as nothing is built here), its entry file requires a native file that isn't there, which
+  # keeps Next's development server rebuilding and reloading every page that imports ssh2.
+  'ssh2>cpu-features:optional': '-'

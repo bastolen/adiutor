@@ -48,6 +48,7 @@ const OFF: SignInProviderSettings = {
   provider: 'github',
   source: 'settings',
   clientId: null,
+  directory: null,
   callbackUrl: CALLBACK,
   secretUnreadable: false,
   losingMfa: 0,
@@ -235,5 +236,58 @@ describe('ProviderRow', () => {
     expect(within(dialog).getByText('https://adiutor.test/api/auth/callback/google')).toBeVisible();
     expect(within(dialog).getByText('adiutor-tests-client')).toBeVisible();
     expect(within(dialog).queryByRole('textbox')).toBeNull();
+  });
+
+  it('asks for Microsoft’s directory and who can sign in, starting from what’s saved', async () => {
+    const user = userEvent.setup();
+    vi.mocked(saveSignInProviderAction).mockResolvedValue({ ok: true, message: 'Saved.' });
+    const id = '00000000-aaaa-4bbb-8ccc-000000000001';
+    renderInLocale(
+      'en-US',
+      <ProviderRow settings={{ ...ON, provider: 'microsoft', directory: { id, only: true } }} />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Edit Microsoft' }));
+    const dialog = screen.getByRole('dialog', { name: 'Sign in with Microsoft' });
+    expect(within(dialog).getByRole('textbox', { name: /Directory \(tenant\) ID/ })).toHaveValue(
+      id,
+    );
+    const group = within(dialog).getByRole('group', { name: 'Who can sign in' });
+    expect(
+      within(group).getByRole('radio', { name: 'Only accounts in this directory' }),
+    ).toBeChecked();
+
+    await user.click(within(group).getByRole('radio', { name: 'Anyone with a Microsoft account' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Test and save' }));
+
+    await waitFor(() => expect(saveSignInProviderAction).toHaveBeenCalledOnce());
+    const sent = vi.mocked(saveSignInProviderAction).mock.calls[0]?.[1];
+    expect([sent?.get('directoryId'), sent?.get('accounts')]).toEqual([id, 'any']);
+  });
+
+  it('asks for no directory at a provider without them', async () => {
+    const user = userEvent.setup();
+    renderInLocale('en-US', <ProviderRow settings={OFF} />);
+
+    await user.click(screen.getByRole('button', { name: 'Set up GitHub' }));
+
+    expect(screen.queryByRole('textbox', { name: /Directory/ })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Who can sign in' })).toBeNull();
+  });
+
+  it.each([
+    [null, 'Anyone with a Microsoft account'],
+    [{ id: '00000000-aaaa-4bbb-8ccc-000000000001', only: true }, 'Only accounts in this directory'],
+  ])('says who the environment lets in with Microsoft (%j)', async (directory, who) => {
+    const user = userEvent.setup();
+    renderInLocale(
+      'en-US',
+      <ProviderRow settings={{ ...ON, provider: 'microsoft', source: 'environment', directory }} />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'View Microsoft' }));
+
+    expect(screen.getByText(who)).toBeVisible();
+    expect(screen.queryAllByText('Directory (tenant) ID')).toHaveLength(directory ? 1 : 0);
   });
 });

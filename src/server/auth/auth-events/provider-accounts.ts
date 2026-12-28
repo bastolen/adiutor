@@ -1,5 +1,5 @@
 /**
- * @file The hooks for provider accounts (GitHub, Google): no OAuth tokens kept,
+ * @file The hooks for provider accounts (GitHub, Google, Microsoft): no OAuth tokens kept,
  * their account names and pictures, whether a new one is confirmed, their provider MFA
  * kept up to date, and the audit events and notices when one is connected
  * or disconnected.
@@ -297,7 +297,7 @@ export function stepUpOutcomeOf(checked: ProviderMfaCheck | null): ProviderStepU
  *
  * @param data - The account about to be created.
  * @param data.userId - Its user.
- * @param data.providerId - `github` or `google`.
+ * @param data.providerId - `github`, `google` or `microsoft`.
  * @param ctx - The endpoint creating it.
  * @returns The account data with `confirmed`, when it was decided.
  */
@@ -330,7 +330,7 @@ async function withConfirmation<T extends { userId: string; providerId: string }
 }
 
 /**
- * Before a GitHub or Google account is connected: decides whether it counts
+ * Before a GitHub, Google or Microsoft account is connected: decides whether it counts
  * right away. Better Auth connects one at sign-in when its verified email
  * matches an account, and whoever controls that inbox can create a GitHub or
  * Google account for the address. So when the account already has a second
@@ -346,7 +346,7 @@ async function withConfirmation<T extends { userId: string; providerId: string }
  *
  * @param data - The account about to be created.
  * @param data.userId - Its user.
- * @param data.providerId - `credential`, `github` or `google`.
+ * @param data.providerId - `credential`, `github`, `google` or `microsoft`.
  * @param ctx - The endpoint creating it.
  * @returns The account data to store.
  */
@@ -380,7 +380,7 @@ async function hasOtherSignInMethod(userId: string): Promise<boolean> {
 }
 
 /**
- * After a provider account is created (GitHub or Google connected, or a
+ * After a provider account is created (GitHub, Google or Microsoft connected, or a
  * password set for the first time). A provider connected while signing in
  * with it is recorded as such, and the next page says so (see
  * `ProviderLinkedNotice`). A re-verify never connects one: it's refused
@@ -389,7 +389,7 @@ async function hasOtherSignInMethod(userId: string): Promise<boolean> {
  * @param created - The new account.
  * @param created.id - Its row ID.
  * @param created.userId - Its user.
- * @param created.providerId - `credential`, `github` or `google`.
+ * @param created.providerId - `credential`, `github`, `google` or `microsoft`.
  * @param created.confirmed - Whether it counts yet (see {@link beforeAccountCreate}).
  * @param created.accountName - Its name at the provider, if known (see {@link withProfile}).
  * @param ctx - The endpoint that created it.
@@ -444,13 +444,13 @@ export async function afterAccountCreate(
 }
 
 /**
- * After a provider account is removed. Only disconnecting GitHub or Google
+ * After a provider account is removed. Only disconnecting GitHub, Google or Microsoft
  * on the Security page (`/unlink-account`) is recorded here; Better Auth also
  * removes accounts in other ways (e.g. when an account is deleted).
  *
  * @param deleted - The removed account.
  * @param deleted.userId - Its user.
- * @param deleted.providerId - `github` or `google` (or `credential`).
+ * @param deleted.providerId - `github`, `google` or `microsoft` (or `credential`).
  * @param ctx - The endpoint that removed it.
  */
 export async function afterAccountDelete(

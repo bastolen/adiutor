@@ -51,6 +51,7 @@ const FALLBACKS: SettingValues = {
   'email.imap': null,
   'sign_in.github': null,
   'sign_in.google': null,
+  'sign_in.microsoft': null,
 };
 
 describe('the settings', () => {

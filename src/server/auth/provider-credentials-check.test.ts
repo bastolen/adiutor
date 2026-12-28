@@ -1,5 +1,5 @@
 /**
- * @file Tests for asking GitHub and Google whether a client ID and secret
+ * @file Tests for asking the sign-in providers whether a client ID and secret
  * are right: what's sent, and what each answer means.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -76,6 +76,50 @@ describe('checkProviderCredentials', () => {
     answerWith(Response.json(body, { status }));
 
     await expect(checkProviderCredentials(provider, CREDENTIALS, CALLBACK)).rejects.toMatchObject({
+      failure,
+    });
+  });
+
+  /** Microsoft's credentials, with the directory they're checked in. */
+  const MICROSOFT = {
+    ...CREDENTIALS,
+    directory: { id: '00000000-aaaa-4bbb-8ccc-000000000001', only: false },
+  };
+
+  it('asks Microsoft for a token of the app’s own, in its own directory', async () => {
+    const fetchSpy = answerWith(Response.json({ access_token: 'adiutor-tests-token' }));
+
+    await expect(checkProviderCredentials('microsoft', MICROSOFT, CALLBACK)).resolves.toBe(
+      undefined,
+    );
+
+    const [url, init] = fetchSpy.mock.calls[0] ?? [];
+    expect(url).toBe(
+      'https://login.microsoftonline.com/00000000-aaaa-4bbb-8ccc-000000000001/oauth2/v2.0/token',
+    );
+    expect(init).toMatchObject({ method: 'POST', redirect: 'error' });
+    expect(Object.fromEntries(init?.body as URLSearchParams)).toEqual({
+      client_id: 'adiutor-tests-client',
+      client_secret: 'adiutor-tests-secret',
+      grant_type: 'client_credentials',
+      scope: 'https://graph.microsoft.com/.default',
+    });
+  });
+
+  it.each([
+    [401, { error: 'invalid_client' }, 'refused'],
+    [400, { error: 'unauthorized_client' }, 'directory'],
+    [400, { error: 'invalid_request' }, 'directory'],
+    [503, {}, 'unreachable'],
+    // What Microsoft says to a made-up code, also for an app that doesn't exist.
+    [400, { error: 'invalid_grant' }, 'unexpected'],
+    [200, {}, 'unexpected'],
+    [400, { access_token: 'adiutor-tests-token' }, 'unexpected'],
+    [200, { error: 'invalid_client', access_token: 'adiutor-tests-token' }, 'refused'],
+  ] as const)('Microsoft answering %i %j is %s', async (status, body, failure) => {
+    answerWith(Response.json(body, { status }));
+
+    await expect(checkProviderCredentials('microsoft', MICROSOFT, CALLBACK)).rejects.toMatchObject({
       failure,
     });
   });

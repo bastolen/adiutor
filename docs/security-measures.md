@@ -775,14 +775,15 @@ read every sign-in link, password reset link and emailed code Adiutor sends, so:
   operator who doesn't want that sets `SMTP_URL`, which the tab then only shows, without its
   password.
 
-## GitHub and Google sign-in
+## Sign-in providers
 
-A staff Admin sets up signing in with GitHub and Google on the General tab of Settings, unless the
+A staff Admin sets up signing in with GitHub, Google and Microsoft on the General tab of Settings, unless the
 server's environment has a provider's client ID and secret
 ([decision 0096](decisions/0096-sign-in-providers-in-settings.md), `src/server/auth/provider-settings.ts`):
 
 - **Changing it needs the staff Admin's second step from the last 15 minutes**, and is in the audit
-  log (`sign_in_provider_changed`, `sign_in_provider_turned_off`, with the provider only). Every
+  log (`sign_in_provider_changed`, `sign_in_provider_turned_off`, with the provider, and whether it was opened from one
+  directory's accounts to anyone's). Every
   active staff Admin is told by email, the one who made it too (`tellStaffAdminsOfProviderChange`,
   queued in the change's transaction as `sign-in-provider-changed`). The transaction checks first that
   they're still a staff Admin (`assertStillManages`), since trying the credentials takes seconds.
@@ -793,9 +794,17 @@ server's environment has a provider's client ID and secret
   provider still counts for the MFA rules, so an email link alone can't set up a new second step,
   but nobody can sign in with it until a staff Admin gives the secret again or the environment does.
 - **Credentials are tried before they're saved** (`checkProviderCredentials`): a made-up code goes
-  to the provider's own token endpoint, a fixed address, without following redirects and within 8
+  to the provider's own token endpoint (Microsoft refuses such a code before it looks at the client,
+  so there it's a request for a token of the app's own, which is thrown away), a fixed address, without following redirects and within 8
   seconds. A failure is named by its kind only (through `checkBeforeSaving`), and the tries are
   limited per staff Admin (`providerChecksPerUser`).
+- **An address from Microsoft counts only when Microsoft verified the owner of its domain**
+  ([decision 0105](decisions/0105-signing-in-with-microsoft.md), `microsoftAddress` in
+  `src/server/auth/auth-guards/microsoft.ts`): anyone with a directory of their own can give an
+  account there someone else's address. Any other address never reaches a lookup, so it connects
+  nothing, and the answer is the same whether or not someone has an account with it. The ID of a
+  directory is a GUID only (`directoryFormSchema`, `MICROSOFT_TENANT_ID`), since it goes into the
+  address Adiutor asks at.
 - **Every request reads what's on now** (`src/server/auth/providers.ts`), so turning a provider off
   stops sign-ins that are under way too. Better Auth gets the providers for that request only
   (`socialProvidersFor`), always without sign-up and without taking a token from the browser.
@@ -985,7 +994,7 @@ network, or the cloud's metadata service and the credentials it hands out. So
 ## Provider tokens aren't kept
 
 Refresh and ID tokens are never stored, nor the access tokens of
-providers that can't prove MFA (Google). A provider that can (GitHub) keeps its access token only
+providers that can't prove MFA (Google, Microsoft). A provider that can (GitHub) keeps its access token only
 until the request that stored it has checked the account's two-factor authentication
 (`withoutKeptTokens` in `src/server/auth/auth-events/provider-accounts.ts`; when connecting from the Security page, the
 user comes from the signed session cookie; the `leftover-provider-tokens` job, every 5 minutes, clears any a refused sign-in left).

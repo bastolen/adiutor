@@ -42,12 +42,27 @@ function GoogleIcon() {
 }
 
 /**
+ * The Microsoft logo, four squares in its brand colours. Decorative.
+ */
+function MicrosoftIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 23 23" width="16" height="16">
+      <path fill="#F25022" d="M1 1h10v10H1z" />
+      <path fill="#7FBA00" d="M12 1h10v10H12z" />
+      <path fill="#00A4EF" d="M1 12h10v10H1z" />
+      <path fill="#FFB900" d="M12 12h10v10H12z" />
+    </svg>
+  );
+}
+
+/**
  * Each provider's icon, and the only way to get one (the map's type makes a
  * missing one a compile error).
  */
 const PROVIDER_ICONS: Record<OAuthProvider, () => React.JSX.Element> = {
   github: GitHubIcon,
   google: GoogleIcon,
+  microsoft: MicrosoftIcon,
 };
 
 export default PROVIDER_ICONS;

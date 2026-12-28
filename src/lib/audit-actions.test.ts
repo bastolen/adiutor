@@ -118,6 +118,15 @@ describe('describeAuditEvent', () => {
     ).toBe('Used an invite link');
   });
 
+  it('says when sign-in with a provider stopped being for one directory only', () => {
+    expect(t(describeAuditEvent('sign_in_provider_changed', { openedToAnyDirectory: true }))).toBe(
+      'Opened signing in with a provider from one directory’s accounts to anyone’s',
+    );
+    expect(t(describeAuditEvent('sign_in_provider_changed', {}))).toBe(
+      'Changed how people sign in with a provider',
+    );
+  });
+
   it('tells someone who kept their role from someone who joined', () => {
     expect(
       t(describeAuditEvent('member_joined', { role: 'client', kept: true, invited: 'admin' })),

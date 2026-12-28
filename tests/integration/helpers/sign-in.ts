@@ -77,7 +77,7 @@ export async function startAuthenticatorSetup(db: Database, userId: string): Pro
 }
 
 /**
- * Connects a GitHub or Google account to a user, as Better Auth stores it.
+ * Connects a GitHub, Google or Microsoft account to a user, as Better Auth stores it.
  *
  * @param db - Test database.
  * @param userId - The user.

@@ -121,7 +121,7 @@ export async function passwordAction(
 }
 
 /**
- * Confirms a GitHub or Google account that was connected while signing in
+ * Confirms a GitHub, Google or Microsoft account that was connected while signing in
  * with it, so it counts as a second step. Without a recent confirmation with
  * the existing second step, it sends the user to confirm first.
  *
@@ -147,7 +147,7 @@ export async function confirmProviderAction(
 }
 
 /**
- * Disconnects a GitHub or Google account from the signed-in user. Better Auth
+ * Disconnects a GitHub, Google or Microsoft account from the signed-in user. Better Auth
  * requires a recent sign-in for this, and the guards a recent confirmation
  * with the second step, if the account has one; without it, the user is sent
  * to confirm first.

@@ -4,7 +4,7 @@
  * the viewer may. Signing in as the user (staff Admins, Managers and Support,
  * when the rules allow it for this user, or saying why not), and, for staff
  * Admins on someone else's page, the account access (reset two-step
- * verification, which also disconnects their GitHub and Google accounts and
+ * verification, which also disconnects their GitHub, Google and Microsoft accounts and
  * needs the Admin's recent confirmation, deactivate, and reactivate, which
  * needs it too when the account gets a staff role or a company's Admin role
  * back), their access tokens and connected apps (decision 0086) for the API while it's on, and deleting the

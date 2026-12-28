@@ -1,5 +1,5 @@
 /**
- * @file The job that clears OAuth tokens a GitHub or Google sign-in left
+ * @file The job that clears OAuth tokens a GitHub, Google or Microsoft sign-in left
  * behind. They're only needed during the request that stored them (see
  * `withoutKeptTokens` in `src/server/auth/auth-events/provider-accounts.ts`);
  * a request that failed halfway can leave them, and any still there after

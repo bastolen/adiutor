@@ -13,7 +13,7 @@ and whether a provider's sign-in is on also decides whose MFA counts ([MFA](../m
 
 ## Decision
 
-How it's guarded is in [Security measures](../security-measures.md#github-and-google-sign-in). The
+How it's guarded is in [Security measures](../security-measures.md#sign-in-providers). The
 choices behind it:
 
 - **Staff Admins set each provider up on the General tab of Settings, and the environment wins**

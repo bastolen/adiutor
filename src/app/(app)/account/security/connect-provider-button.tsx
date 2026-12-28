@@ -1,5 +1,5 @@
 /**
- * @file Button that connects a GitHub or Google account to the signed-in
+ * @file Button that connects a GitHub, Google or Microsoft account to the signed-in
  * user, coming back to the card it's in (the Connected accounts card).
  */
 'use client';

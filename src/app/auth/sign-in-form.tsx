@@ -204,7 +204,7 @@ export default function SignInForm({ providers }: SignInFormProps) {
   }, []);
 
   // Makes the buttons usable again when the browser shows the page from its
-  // back/forward cache (e.g. Back from GitHub or Google).
+  // back/forward cache (e.g. Back from GitHub, Google or Microsoft).
   usePageRestored(() => setRunning(null));
 
   /**

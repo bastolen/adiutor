@@ -268,6 +268,7 @@
       "changedMeanwhile": "The saved client secret can’t be kept: someone changed this provider while you were saving. Try again.",
       "check": {
         "refused": "The provider refused the client ID or the client secret. Check them.",
+        "directory": "The provider doesn’t know an app with this client ID in that directory. Check both IDs.",
         "callback": "The provider doesn’t know this site’s callback address. Add it there, then try again.",
         "unreachable": "The provider couldn’t be reached, so the credentials weren’t checked. Try again in a moment.",
         "unexpected": "The provider gave an unexpected answer, so the credentials weren’t checked. Try again later."

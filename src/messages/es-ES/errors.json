@@ -268,6 +268,7 @@
       "changedMeanwhile": "No se puede conservar el secreto de cliente guardado: alguien ha cambiado este proveedor mientras guardabas. Vuelve a intentarlo.",
       "check": {
         "refused": "El proveedor rechazó el ID de cliente o el secreto de cliente. Compruébalos.",
+        "directory": "El proveedor no conoce ninguna app con este ID de cliente en ese directorio. Comprueba los dos ID.",
         "callback": "El proveedor no conoce la dirección de retorno de este sitio. Añádela allí y vuelve a intentarlo.",
         "unreachable": "No se pudo contactar con el proveedor, así que no se comprobaron las credenciales. Vuelve a intentarlo en un momento.",
         "unexpected": "El proveedor dio una respuesta inesperada, así que no se comprobaron las credenciales. Vuelve a intentarlo más tarde."

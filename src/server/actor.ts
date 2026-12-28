@@ -64,7 +64,7 @@ export interface Actor {
   email: string;
   /**
    * Whether the email address is verified (by its link, a password reset, or
-   * a GitHub or Google sign-in with the same verified address).
+   * a GitHub, Google or Microsoft sign-in with the same verified address).
    */
   emailVerified: boolean;
   /** Their staff role (staff), or `null` for company users. */

@@ -439,7 +439,7 @@ import {
 const { ctx, db, sent, storage } = setupTestContext();
 
 /** An environment that chooses no sign-in provider's credentials, so Settings decides. */
-const NO_PROVIDERS = { github: null, google: null };
+const NO_PROVIDERS = { github: null, google: null, microsoft: null };
 
 /**
  * Downloads an attached file, refusing as "not found" when there's none for

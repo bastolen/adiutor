@@ -86,9 +86,8 @@ confirmed). A sign-in is judged by the account that signed in, found by its ID a
 the profile of that sign-in (`refreshSignedInProviderMfa` in
 `src/server/auth/auth-events/provider-accounts.ts`), never by another account of the user's that
 holds a token (a sign-in with it at the same moment would lend its 2FA); when that account can't
-be told, nothing is checked and the sign-in doesn't count as confirmed. Google can't, so a Google
-account never
-counts. A provider's MFA only counts while its sign-in is on, from the server's environment or
+be told, nothing is checked and the sign-in doesn't count as confirmed. Google and Microsoft can't, so such an
+account never counts. A provider's MFA only counts while its sign-in is on, from the server's environment or
 Settings (`loadAvailableProviders`, read for each request). Until an account meets it, every app
 page sends them to the Security page (`getActor()` in `src/server/authz.ts`), or, for a staff Admin
 whose guided setup isn't done yet, to its step for it, which shows the same cards
@@ -108,7 +107,7 @@ Each session records whether, and with what, it had a second factor
 with 2FA (the method is the provider's ID, e.g. `github`), or a trusted device. Whether that's enough is decided when the session is read, with the user's role
 at that moment, so a promotion or a deactivated company takes effect in sessions that already
 exist. A password without the code step, an email link, a provider that can't prove MFA
-(Google), or a provider account without 2FA doesn't. A session confirmed with a provider keeps
+(Google, Microsoft), or a provider account without 2FA doesn't. A session confirmed with a provider keeps
 counting after that provider's sign-in is turned off. **Anyone with MFA** who has such a session is sent to the step-up page (`/auth/verify`)
 to confirm it before they continue, from every page (`isSessionMfaVerified`). The one exception
 is a session the link in an email about a request started (`fromRequestLink`, `mustStepUp`;
@@ -257,8 +256,8 @@ account without strong MFA, since the page that sent them explains what's missin
 An Admin resets two-step verification on the user's detail page (`resetUserMfa` in
 `src/server/people/user-admin/`). The reset turns off two-step verification (the authenticator
 app, its backup codes and email codes), removes the user's passkeys if the Admin ticks that, and
-disconnects every GitHub and Google account connected to theirs, confirmed or not. Someone who
-once verified the user's address at GitHub or Google can connect their own account by signing in
+disconnects every GitHub, Google and Microsoft account connected to theirs, confirmed or not. Someone who
+once verified the user's address at GitHub, Google or Microsoft can connect their own account by signing in
 with it (see [Automatic linking](authentication.md#automatic-linking)); with 2FA on there, it can
 become the user's only second step, and then only that person can confirm a session with it, so
 neither the user nor the Security page could remove it. The reset also signs the user out

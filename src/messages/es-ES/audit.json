@@ -150,6 +150,7 @@
       "impersonationSessionEnded": "La sesión como un usuario terminó con la propia sesión del miembro del personal",
       "inviteLinkClaimUndone": "Enlace de invitación disponible de nuevo porque no se pudo enviar el correo",
       "memberJoinedKept": "Invitación usada conservando el rol que ya tenía",
+      "signInProviderOpened": "Abrió el inicio de sesión con un proveedor de las cuentas de un directorio a las de cualquiera",
       "webhookTurnedOffFailing": "Webhook desactivado después de que sus envíos fallaran durante días",
       "webhookTurnedOffGone": "Webhook desactivado porque su receptor ya no existe",
       "webhookTurnedOffUnreadable": "Webhook desactivado porque su dirección o su secreto no se pueden leer"

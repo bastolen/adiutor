@@ -78,7 +78,13 @@ const ANY = { any: sql`1` };
  * @returns Whether there is.
  */
 function hasEmail(looking: Looking): Promise<boolean> {
-  return isAnyChanged(looking.db, ['email.smtp', 'email.imap', 'sign_in.github', 'sign_in.google']);
+  return isAnyChanged(looking.db, [
+    'email.smtp',
+    'email.imap',
+    'sign_in.github',
+    'sign_in.google',
+    'sign_in.microsoft',
+  ]);
 }
 
 /**

@@ -178,11 +178,11 @@
         "description": "Elke wijziging wordt vastgelegd in het auditlog en de gebruiker krijgt een e-mail.",
         "reset": {
           "title": "Verificatie in twee stappen resetten",
-          "descriptionAvailable": "Voor een kwijtgeraakte telefoon, of een GitHub- of Google-account dat niet van diegene is: zet verificatie in twee stappen uit en ontkoppelt GitHub en Google, zodat diegene kan inloggen en het opnieuw kan instellen.",
-          "descriptionNone": "Niets om te resetten: er is geen verificatie in twee stappen, geen passkeys en geen gekoppeld GitHub- of Google-account.",
+          "descriptionAvailable": "Voor een kwijtgeraakte telefoon, of een GitHub-, Google- of Microsoft-account dat niet van diegene is: zet verificatie in twee stappen uit en ontkoppelt GitHub, Google en Microsoft, zodat diegene kan inloggen en het opnieuw kan instellen.",
+          "descriptionNone": "Niets om te resetten: er is geen verificatie in twee stappen, geen passkeys en geen gekoppeld GitHub-, Google- of Microsoft-account.",
           "label": "Resetten",
           "dialogTitle": "Verificatie in twee stappen van {name} resetten?",
-          "dialogDescriptionWithAccounts": "De authenticator-app en back-upcodes werken niet meer, de gekoppelde GitHub- en Google-accounts worden ontkoppeld en diegene wordt overal uitgelogd. Als de rol het vereist, wordt diegene bij de volgende keer inloggen gevraagd MFA opnieuw in te stellen.",
+          "dialogDescriptionWithAccounts": "De authenticator-app en back-upcodes werken niet meer, de gekoppelde GitHub-, Google- en Microsoft-accounts worden ontkoppeld en diegene wordt overal uitgelogd. Als de rol het vereist, wordt diegene bij de volgende keer inloggen gevraagd MFA opnieuw in te stellen.",
           "dialogDescription": "De authenticator-app en back-upcodes werken niet meer en diegene wordt overal uitgelogd. Als de rol het vereist, wordt diegene bij de volgende keer inloggen gevraagd MFA opnieuw in te stellen.",
           "confirmLabel": "Verificatie in twee stappen resetten",
           "removePasskeys": "{count, plural, one {Verwijder ook de passkey} other {Verwijder ook de # passkeys}}",
@@ -1102,8 +1102,8 @@
       },
       "signInProviders": {
         "card": {
-          "title": "Inloggen met GitHub of Google",
-          "description": "Laat mensen die hier een account hebben ook inloggen met GitHub of Google. Het wordt vanzelf gekoppeld als het e-mailadres hetzelfde is."
+          "title": "Inlogproviders",
+          "description": "Laat mensen die hier een account hebben ook inloggen met GitHub, Google of Microsoft. Het wordt vanzelf gekoppeld als het e-mailadres hetzelfde is en de provider het heeft geverifieerd."
         },
         "clientIdNote": "Client-ID {clientId}",
         "needsSecret": "Geheim nodig",
@@ -1115,11 +1115,21 @@
           "label": "Callbackadres",
           "hints": {
             "github": "Vul dit bij GitHub in als ‘authorization callback URL’.",
-            "google": "Vul dit bij Google in als geautoriseerde omleidings-URI."
+            "google": "Vul dit bij Google in als geautoriseerde omleidings-URI.",
+            "microsoft": "Vul dit bij Microsoft in als omleidings-URI van het type Web."
           }
         },
         "clientId": "Client-ID",
         "clientSecret": "Clientgeheim",
+        "directory": {
+          "idLabel": "Map-id (tenant)",
+          "idHint": "Alleen de map waarin jullie eigen app is geregistreerd, naast de client-ID op de pagina van de app bij {provider}. Bedrijven hoeven die van hen nooit te geven.",
+          "legend": "Wie kan inloggen",
+          "any": "Iedereen met een {provider}-account",
+          "anyHint": "Werk-, school- en persoonlijke accounts uit elke map, allemaal via deze ene app.",
+          "directory": "Alleen accounts in deze map",
+          "directoryHint": "Voor als iedereen die het gebruikt daar een account heeft."
+        },
         "secretHint": "Wordt versleuteld bewaard en nooit meer getoond.",
         "secretSaved": "Er is een clientgeheim opgeslagen. Laat dit leeg om het te houden zolang de client-ID hetzelfde blijft.",
         "whoIsTold": "Bij het opslaan worden de client-ID en het geheim eerst bij {provider} geprobeerd, en daarna horen alle beheerders van de medewerkers het, jij ook.",

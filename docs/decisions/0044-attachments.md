@@ -81,7 +81,7 @@ How to set it up is in [Deploying](../deploying.md#attachments). The choices beh
 - The integration tests run the S3 and SFTP drivers against real servers (SeaweedFS and OpenSSH
   in `compose.yaml`), locally and in CI.
 - `ssh2` runs in plain JavaScript: its native cipher code isn't built, and its optional
-  `cpu-features` isn't installed (`ignoredOptionalDependencies`), since an unbuilt one kept Next's
+  `cpu-features` isn't installed (an override in `pnpm-workspace.yaml`), since an unbuilt one kept Next's
   development server reloading every page that imports `ssh2`.
 
 - A staff Admin can make the server connect to any address it reaches by saving a storage, which

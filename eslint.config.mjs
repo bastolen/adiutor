@@ -611,12 +611,12 @@ const TEST_FILES = ['**/*.test.{ts,tsx}', '**/test-helpers.ts'];
 /**
  * Provider IDs are never compared inline (CLAUDE.md, "Authentication and
  * permissions"): `isMfaProvider`, the configured lists and `PROVIDER_LABELS`
- * say which providers exist. A string `'github'` or `'google'` outside the
+ * say which providers exist. A string `'github'`, `'google'` or `'microsoft'` outside the
  * files that declare the providers is such a comparison. Types (`'github'` in
  * a type) are left alone.
  */
 const providerIdSyntax = {
-  selector: ':not(TSLiteralType) > Literal[value=/^(github|google)$/]',
+  selector: ':not(TSLiteralType) > Literal[value=/^(github|google|microsoft)$/]',
   message:
     'Use the provider lists and helpers in src/lib/sign-in/oauth-providers.ts (isMfaProvider, PROVIDER_LABELS, ...) instead of a provider ID.',
 };

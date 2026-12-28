@@ -1,5 +1,5 @@
 /**
- * @file The "Sign in with GitHub or Google" card of Settings' General tab,
+ * @file The "Sign-in providers" card of Settings' General tab,
  * for staff Admins (decision 0096): a row per provider, which sets its
  * sign-in up, changes it or turns it off. While the server's environment
  * chooses a provider's credentials, its row only shows them. Every change

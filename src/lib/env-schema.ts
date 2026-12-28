@@ -175,6 +175,15 @@ const envSchema = z
     GOOGLE_CLIENT_ID: optionalString,
     GOOGLE_CLIENT_SECRET: optionalString,
     /**
+     * Microsoft Entra app credentials. Microsoft sign-in is enabled when the
+     * client ID and secret are set. With the ID of a directory (tenant) only
+     * its accounts can sign in; without one, any work, school or personal
+     * account can.
+     */
+    MICROSOFT_CLIENT_ID: optionalString,
+    MICROSOFT_CLIENT_SECRET: optionalString,
+    MICROSOFT_TENANT_ID: z.preprocess(emptyToUndefined, z.guid().optional()),
+    /**
      * SMTP connection URL for sending email, which wins over the mail server
      * saved on the General tab of Settings, e.g.
      * `smtps://user:password@smtp.adiutor.dev:465`, or

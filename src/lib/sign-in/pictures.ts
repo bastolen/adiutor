@@ -14,14 +14,14 @@
  * count: one linked at sign-in that the user hasn't confirmed never shows,
  * as it doesn't count for MFA either.
  */
-import { OAUTH_PROVIDERS, isOAuthProvider, type OAuthProvider } from './oauth-providers';
+import { isPictureProvider, PICTURE_PROVIDERS, type PictureProvider } from './oauth-providers';
 
 /**
  * What someone can choose to show: their initials, or the picture of their
  * account with a provider. Stored on the user (`user.avatarSource`); empty
  * until they choose, which means the default.
  */
-export const AVATAR_SOURCES = ['initials', ...OAUTH_PROVIDERS] as const;
+export const AVATAR_SOURCES = ['initials', ...PICTURE_PROVIDERS] as const;
 
 /** One choice of picture. */
 export type AvatarSource = (typeof AVATAR_SOURCES)[number];
@@ -61,11 +61,11 @@ export interface PictureAccount {
  */
 export function choiceAccounts<T extends PictureAccount>(
   accounts: readonly T[],
-): { providerId: OAuthProvider; account: T }[] {
+): { providerId: PictureProvider; account: T }[] {
   const confirmed = accounts.filter((found) => found.confirmed);
   return confirmed.flatMap((candidate) => {
     const { providerId } = candidate;
-    if (!isOAuthProvider(providerId)) {
+    if (!isPictureProvider(providerId)) {
       return [];
     }
     const ofProvider = confirmed.filter((found) => found.providerId === providerId);

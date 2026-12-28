@@ -3,7 +3,7 @@
  * companies and their devices), the signed-in devices of a user (and the signed-in
  * user's own, as far as a staff member signed in as them may see them), the last-Admin
  * rule, what Admins can do to an account (reset two-step verification, which
- * also disconnects GitHub and Google accounts, sign out everywhere,
+ * also disconnects GitHub, Google and Microsoft accounts, sign out everywhere,
  * deactivate, reactivate, delete), and deactivating your own account.
  *
  * Every change is recorded in the audit log, emails the user, and refuses

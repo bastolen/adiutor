@@ -1,7 +1,7 @@
 /**
  * @file The warning on the setup's steps that set up a way to sign in, when
  * the page was opened at another address than the server's: a passkey made
- * there, or an app registered at GitHub or Google, wouldn't work.
+ * there, or an app registered at GitHub, Google or Microsoft, wouldn't work.
  */
 'use client';
 

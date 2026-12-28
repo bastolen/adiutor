@@ -1,6 +1,6 @@
 /**
  * @file Facts about a user's sign-in methods (password and connected
- * OAuth provider accounts, e.g. GitHub and Google), and the user's own
+ * OAuth provider accounts, e.g. GitHub, Google and Microsoft), and the user's own
  * changes to them that don't reach the guards before Better Auth's requests:
  * confirming a provider account, setting a first password and changing the
  * password.
