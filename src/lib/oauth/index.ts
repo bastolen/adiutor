@@ -1,8 +1,16 @@
 /**
  * @file OAuth for registered apps (decision 0086), the parts free of server
- * code: the kinds of app, lifetimes and limits, the rules for redirect
- * addresses and the scopes an app asks for. The module's public API.
+ * code: the kinds of app, who one is for (decision 0106), lifetimes and
+ * limits, the rules for redirect addresses and the scopes an app asks for. The module's public API.
  */
+export {
+  type AppAudience,
+  isAppFor,
+  OAUTH_AUDIENCES,
+  type OAuthAudience,
+  STAFF_APP_AUDIENCES,
+  type StaffAppAudience,
+} from './audience';
 export {
   matchesAnyRedirectUri,
   redirectUriMatches,
